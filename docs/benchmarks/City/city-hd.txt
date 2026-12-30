@@ -1,0 +1,12 @@
+metropolis w=1920 h=1080 frames=540 mode=0 adapter=NVIDIA GeForce RTX 4060
+plots=81141 occupied=202808 homes=7245 wells=302 gates=25 towers=53 landmarks=4 image_bytes=69905052 view_bytes=3338800 layout=5176504172623315113 scene_init_ms=72.744900
+update_and_gpu_wait n=26 mean_ms=0.504604 p50_ms=0.468900 p95_ms=0.735700 p99_ms=0.752300 max_ms=0.752300 worst_index=2
+redraws=26 redrawn_pixels=80832 changed_pixels=1839687 equal_images=27 zoom_picks=14 old_view_intact=1 ferry=1 night=1 hidden_far_side=1
+city_cpu n=540 mean_ms=0.783935 p50_ms=0.532300 p95_ms=2.341200 p99_ms=3.360500 max_ms=4.014200 worst_index=407
+city_frame n=540 mean_ms=1.213358 p50_ms=0.756300 p95_ms=3.057100 p99_ms=15.370100 max_ms=15.775600 worst_index=1
+city_close n=222 mean_ms=1.582196 p50_ms=1.072000 p95_ms=2.156600 p99_ms=15.507500 max_ms=15.775600 worst_index=1
+city_blend n=44 mean_ms=3.071275 p50_ms=2.974300 p95_ms=4.299500 p99_ms=4.453700 max_ms=4.453700 worst_index=22
+city_far n=274 mean_ms=0.616167 p50_ms=0.407600 p95_ms=1.985200 p99_ms=2.483900 max_ms=3.557800 worst_index=14
+tick=140 agents=17277 peak_instances=34291 checked=4728530 submitted=1105129 peak_candidates=67456 over_60hz=0 coarse_frames=492 pending_frames=539 camera_rebakes=0
+process working_set_bytes=201936896 peak_working_set_bytes=209866752 private_bytes=462172160
+result=PASS

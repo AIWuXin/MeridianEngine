@@ -1,0 +1,4 @@
+#pragma once
+namespace meridian::d3d11 {
+inline constexpr char shader_code[] = R"meridian(@MERIDIAN_SHADER@)meridian";
+}

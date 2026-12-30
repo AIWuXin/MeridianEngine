@@ -1,0 +1,23 @@
+blocks-large.txt  meridian_blocks 1000 360 8
+city-hd.txt  meridian_metropolis 1920 540 0
+city-uhd.txt  meridian_metropolis 3840 540 1
+street-open.txt  meridian_street_shift 100000 0 511 1 1
+street-shut.txt  meridian_street_shift 100000 1 0 1 1
+street-reload.txt  meridian_street_shift 100000 1 511 1 1
+street-jobs.txt  meridian_street_shift 100000 1 511 2 1
+street-tables.txt  meridian_street_shift 100000 1 511 3 1
+street-wide.txt  meridian_street_shift 100000 1 511 1 0
+street-proof.txt  meridian_street_audit 100000
+district-rush.txt  meridian_networks 10 100000 4 0 1
+district-sun.txt  meridian_networks 10 100000 4 6000 0
+district-8t.txt  meridian_networks 10 100000 8 0 0
+linked-open.txt  meridian_linked 8 8192 16 4 0
+linked-trunk.txt  meridian_linked 8 8192 16 4 2
+linked-local.txt  meridian_linked 8 8192 16 4 3
+linked-shut.txt  meridian_linked 8 8192 16 4 1
+linked-solo.txt  meridian_linked 8 8192 16 1 1
+linked-one.txt  meridian_linked 8 8192 1 4 1
+linked-wide.txt  meridian_linked 16 8192 16 8 1
+street-hd.txt  meridian_street_live 1920 960
+street-uhd.txt  meridian_street_live 3840 960
+street-trace.txt  meridian_street_live 3840 960 1 1

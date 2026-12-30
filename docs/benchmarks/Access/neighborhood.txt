@@ -1,0 +1,8 @@
+mode=visits side=512 requests=250000 window=800 policy=0 restore=0 lead=0 terminals=256 threads=1 warmup=0
+prepare_ms=13.5984 storage_bytes=41037668
+loop_ms=106.791 updates=0 ticks=1151 over_12.5_ms=0
+submit_and_step n=1151 mean_ms=0.090031 p50_ms=0.119500 p95_ms=0.145900 p99_ms=0.164000 max_ms=0.222000 worst_index=752
+including_edits n=1151 mean_ms=0.090031 p50_ms=0.119500 p95_ms=0.145900 p99_ms=0.164000 max_ms=0.222000 worst_index=752
+peak_queued=44844 peak_paused=0 peak_moving=5714 peak_served=256 max_wait=330 storage_bytes=41037668
+process working_set_bytes=40148992 peak_working_set_bytes=40148992 private_bytes=45039616
+served=250000 remaining=0 wait_ticks=22465887 walk_ticks=4482072 queue_integral=22465887 moving_integral=4482072 digest=15524375573476882195 result=PASS

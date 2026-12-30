@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Meridian Engine @@VERSION@@ · 从码头到星球</title>
+<link rel="stylesheet" href="guide/site.css">
+<script src="guide/site.js" defer></script>
+</head>
+<body class="home" id="top">
+<a class="skip" href="#main">跳到正文</a>
+<header class="mast"><div class="bar">
+  <a class="brand" href="#top"><i aria-hidden="true"></i>Meridian <span>Engine</span></a>
+  <nav aria-label="主目录">
+    <a href="#movie">实录</a><a href="#proof">开桥对照</a><a href="#crossings">跨城</a><a href="#trials">动手试验</a><a href="#limits">性能</a>
+    <a href="guide/README.html">手册</a><a href="#delivery">交付文件</a>
+  </nav>
+</div></header>
+<main id="main">
+<section class="intro">
+  <div class="wrap hero">
+    <div class="headline">
+      <span class="eyebrow">自研城建模拟引擎　／　@@VERSION@@</span>
+      <h1>从一座港口<br>飞到整颗星球</h1>
+      <p>放大看居民排队过桥，拉远看三千万人的分布。再回到工坊，查查早晨的封桥让谁迟交了订单。</p>
+      <div class="actions"><a class="button" href="#movie">观看实录　@@DURATION@@</a>
+        <a class="button outline" href="guide/docs/VIEWER.html">查看操作手册</a></div>
+      <p class="start">Windows x64　打开 <a href="viewer/">viewer 文件夹</a><br>双击 <code>meridian_viewer.exe</code>，按 <kbd>4</kbd> 飞到轨道。</p>
+    </div>
+    <figure id="scale">
+      <picture><img id="still" src="source/docs/figures/harbor.png" alt="码头的两倍等距像素近景" width="1280" height="720" fetchpriority="high"></picture>
+      <figcaption>
+        <div role="group" aria-label="切换引擎实拍">
+          <button data-img="harbor" data-alt="码头的两倍等距像素近景" aria-pressed="true">港口</button>
+          <button data-img="city-gate" data-alt="从城门穿过双岸街区" aria-pressed="false">街区</button>
+          <button data-img="city-valley" data-alt="双岸全城与两条过河通道" aria-pressed="false">全城</button>
+          <button data-img="shifts-globe" data-alt="全球乡镇通勤分布" aria-pressed="false">人流</button>
+          <button data-img="orbit" data-alt="从轨道观察星环和大陆" aria-pressed="false">轨道</button>
+        </div>
+        <span id="description" aria-live="polite">码头的两倍等距像素近景</span>
+      </figcaption>
+    </figure>
+  </div>
+</section>
+<section class="wrap block" id="movie">
+  <div class="section-head"><div><span class="eyebrow">01　／　引擎实录</span><h2>沿着一次飞行，看看世界怎样运作</h2></div>
+    <div class="links"><a href="Meridian-Flight.mp4">打开 MP4</a><a href="Meridian-Flight.zh.srt" download>中文字幕</a></div></div>
+  <div class="cinema">
+    <video id="film" controls playsinline preload="none" poster="source/docs/figures/orbit.png"
+       width="1280" height="720" aria-label="引擎离屏实录，可开启中文字幕" src="Meridian-Flight.mp4"></video>
+    <nav id="chapters" aria-label="影片章节">@@CHAPTERS@@</nav>
+  </div>
+  <script type="application/json" id="cues">@@CUES@@</script>
+  <p class="note">画面取自引擎的离屏渲染。采集时会等地表细节就绪，按每秒 60 帧编码，无声。实际速度请参阅下方的运行记录。</p>
+</section>
+<section id="proof" class="band"><div class="wrap block">
+  <div class="section-head"><div><span class="eyebrow">02　／　双岸城 · 第 8,559 组</span><h2>为什么晚了 159 步才完工</h2></div>
+    <div class="links"><a href="guide/docs/METROPOLIS.html">路线与工单 ↗</a><a href="source/docs/benchmarks/Capital/capital-case.txt">原始记录 ↗</a></div>
+  </div>
+  <div class="comparison">
+    <figure>
+      <a id="case-link" href="source/docs/figures/capital-queue.png">
+        <img id="case-image" src="source/docs/figures/capital-queue.png" width="1280" height="720" loading="lazy" alt="第 310 步，主桥关闭，第 34,233 号居民在北桥排队">
+      </a>
+      <figcaption>
+        <div role="group" aria-label="实拍时刻" class="switch">
+          <button data-stop="310" aria-pressed="true">实拍 310 步</button>
+          <button data-stop="800" aria-pressed="false">实拍 800 步</button>
+        </div>
+        <div role="group" aria-label="实拍通行政策" class="switch">
+          <button data-policy="1" data-img="capital-queue" data-late="capital-late" aria-pressed="true">临时封桥</button>
+          <button data-policy="0" data-img="capital-open" data-late="capital-timely" aria-pressed="false">全程开放</button>
+        </div>
+      </figcaption>
+    </figure>
+    <div class="recorded">
+      <h3>一份工单，两个早晨</h3>
+      <p>同一名居民，多等了 31 步，又多走了 128 步。切换实拍，看他在排队还是已经到岗。拖动下方时间，比较四名成员的工作进度。</p>
+      <div class="scrub">
+        <label for="case-time">进度对照</label>
+        <output id="case-value" for="case-time">第 310 步</output>
+        <input type="range" id="case-time" min="0" max="1000" step="1" value="310" list="case-marks">
+        <datalist id="case-marks"><option value="310"><option value="781"><option value="800"><option value="940"></datalist>
+      </div>
+      <div class="pathway" data-road="1">
+        <div><strong>临时封桥</strong><span>0 / 2,146</span></div>
+        <progress max="2146" value="0" aria-label="封桥时工作进度"></progress>
+        <p>北桥排队 · 已等 16 步</p>
+      </div>
+      <div class="pathway" data-road="0">
+        <div><strong>全程开放</strong><span>264 / 2,146</span></div>
+        <progress max="2146" value="264" aria-label="开桥时工作进度"></progress>
+        <p>已到岗 · 4 人工作中</p>
+      </div>
+      <div class="jump" role="group" aria-label="跳到关键时刻">
+        <button data-moment="310">排队 310</button><button data-moment="781">完工 781</button>
+        <button data-moment="800">期限 800</button><button data-moment="940">完工 940</button>
+      </div>
+    </div>
+  </div>
+  <script type="application/json" id="case-data">@@PROOF@@</script>
+  <p class="note">进度按两次全球实测中的四条到岗记录计算。实拍只取第 310 和 800 步。用查看器按 <kbd>Shift</kbd> + <kbd>0</kbd> 重建首日，按 <kbd>C</kbd> 重跑另一种通行政策。</p>
+</div></section>
+<section id="crossings" class="wrap block">
+  <div class="section-head">
+    <div><span class="eyebrow">03　／　八城共用干线</span><h2>快线停航，为什么总耗时反而下降？</h2></div>
+    <div class="links"><a href="guide/docs/CONNECTED.html">分区和排队 ↗</a><a id="cross-log" href="source/docs/benchmarks/City/linked-trunk.txt">当前记录 ↗</a></div>
+  </div>
+  <div class="corridor">
+    <div>
+      <div class="edits" role="group" aria-label="选择跨城实验">
+        <button data-cross="open" aria-pressed="false">全程开放</button>
+        <button data-cross="trunk" aria-pressed="true">快线停航</button>
+        <button data-cross="local" aria-pressed="false">城内封桥</button>
+        <button data-cross="shut" aria-pressed="false">两处都关</button>
+      </div>
+      <div class="queue-frame">
+        <div class="queue-scale"><span id="cross-top"></span><span>排队人数</span><span>0</span></div>
+        <svg id="cross-plot" role="img" aria-label="每一步的实际排队人数。可拖动下方时间轴检查各部分数值。" viewBox="0 0 900 280" preserveAspectRatio="none">
+          <path stroke="#cad6d1" stroke-width="1" d="M0 0H900M0 70H900M0 140H900M0 210H900M0 280H900"/>
+          <path id="cross-street" fill="#506891"/>
+          <path id="cross-slow" fill="#d48335"/>
+          <path id="cross-quick" fill="#008575"/>
+          <path id="cross-normal" fill="none" stroke="#182a45" stroke-width="2" stroke-dasharray="5 4" vector-effect="non-scaling-stroke"/>
+          <line id="cross-cursor" stroke="#112b40" stroke-width="1.5" vector-effect="non-scaling-stroke" y1="0" y2="280"/>
+        </svg>
+        <div class="queue-axis"><span>0</span><span id="cross-mid"></span><span id="cross-end"></span></div>
+      </div>
+      <div class="queue-key">
+        <span>快线 <b id="fast-count"></b></span><span>慢路 <b id="slow-count"></b></span>
+        <span>市内与接驳 <b id="street-count"></b></span><span>常开总队列</span>
+      </div>
+      <div class="scrub">
+        <label for="cross-time">查看实际排队</label>
+        <output id="cross-tick" for="cross-time"></output>
+        <input id="cross-time" type="range" min="0" max="2300" value="630" step="1">
+      </div>
+      <p id="cross-readout" class="note" aria-live="polite"></p>
+    </div>
+    <div class="itinerary">
+      <h3>同一批 65,536 人，全程人均耗时</h3>
+      <p>快线航行 35 步，三步一班。慢路走 141 步，每步放行。旅客按固定路费和路程选路，不预估排队时长。</p>
+      <dl>
+        <div><dt>等待</dt><dd id="cross-wait"></dd></div>
+        <div><dt>移动</dt><dd id="cross-move"></dd></div>
+        <div><dt>全程</dt><dd id="cross-total"></dd></div>
+      </dl>
+      <p id="cross-effect"></p>
+      <p class="note">快线在第 380 步停航，第 710 步复航。第一城的主桥在第 593 步关闭，第 850 步重开。选择实验切换相应事件，拖动时间轴查看该步结束时的队列。</p>
+    </div>
+  </div>
+  <script type="application/json" id="cross-data">@@CROSSINGS@@</script>
+  <p class="note">本图只取独立八城实验。虚线始终是全程开放的总排队人数。旅客转到慢路后，节省的等待可能超过绕路本身的耗时。运力和选路规则变化时，结果也会改变。</p>
+</section>
+<section id="trials"><div class="wrap block">
+  <div class="section-head"><div><span class="eyebrow">04　／　交互查看器</span><h2>三次可以自己复查的实验</h2></div>
+    <a href="guide/docs/VIEWER.html">全部按键 ↗</a></div>
+  <div class="examples">
+    <article>
+      <a href="source/docs/figures/visits-after.png"><img src="source/docs/figures/visits-after.png" alt="居民前往新水井" width="1280" height="720" loading="lazy"></a>
+      <h3><kbd>F7</kbd> 加井能省多少时间</h3>
+      <p>点「加井并重跑」，同一批人再次从家门口出发。在聚落 957，累计节省的 3,784 人步中，有 3,416 来自减少排队。</p>
+      <a href="guide/docs/ACCESS_FLOW.html">查看取水对照 ↗</a>
+    </article>
+    <article>
+      <a href="source/docs/figures/inspection.png"><img src="source/docs/figures/inspection.png" alt="开桥与封桥时的四人协作记录" width="1280" height="720" loading="lazy"></a>
+      <h3><kbd>F4</kbd> 为什么这批货迟了</h3>
+      <p>点「封桥样例」比较第 4,263 组。有人少等了 1 步，却绕了 34 步路。整组完工时间从第 768 步推迟到第 802 步。</p>
+      <a href="guide/docs/HISTORY.html">追查一笔运单 ↗</a>
+    </article>
+    <article>
+      <a href="source/docs/figures/shifts-resident.png"><img src="source/docs/figures/shifts-resident.png" alt="聚落街道里某位通勤者的等待记录" width="1280" height="720" loading="lazy"></a>
+      <h3><kbd>Z</kbd> 从轨道找到一个人</h3>
+      <p>进入三千万人的全球实验，等名册就绪。按 <kbd>N</kbd> 飞向早高峰，按 <kbd>Tab</kbd> 换人，按 <kbd>P</kbd> 暂停。请预留至少 6 GiB 可用内存。</p>
+      <a href="guide/docs/SETTLEMENTS.html">了解乡镇通勤 ↗</a>
+    </article>
+  </div>
+</div></section>
+<section id="limits" class="band"><div class="wrap block">
+  <div class="section-head"><div><span class="eyebrow">05　／　测量边界</span><h2>三千万人里，谁在逐步通勤</h2></div>
+  <a href="guide/docs/BENCHMARKS.html">实验配置与复现 ↗</a></div>
+  <div class="bench">
+    <div>
+      <h3>全年综合实验</h3>
+      <p>三千万人各有持久身份，每天分批处理全体记录。1,184 万名乡镇通勤者走小路网。四座大城各有 4 万名早高峰通勤者，共计 1,200 万。其余 1,800 万人可按组跨区迁移。</p>
+      <p>750 万条工序中，4 万条等待四名工人陆续到岗。其他工序按各自的周期推进。地方取水、渡运与人口全员通勤都有各自的独立实验。</p>
+      <p>每组全年负载执行 216 万步。八倍速的模拟预算为每步 12.5 毫秒。全年测试不绘制画面。初始化、同步存读和末尾审计单独计时。</p>
+      <div class="links"><a href="guide/results.html">检索 @@CASES@@ 项记录</a><a href="source/docs/benchmarks/">原始日志</a></div>
+    </div>
+    <div class="bench-table">
+      <h3>单步耗时 <small>毫秒 · 点行名查看日志</small></h3>
+      <table><thead><tr><th>全年负载</th><th>平均</th><th>P99</th><th>最慢</th></tr></thead>
+        <tbody>@@TIMINGS@@</tbody></table>
+      <div class="key"><i></i> P99　<span></span> 最慢　<b></b> 12.5 毫秒预算</div>
+      <p class="note">@@OUTLIERS@@</p>
+      <p class="note">P99 表示 99% 的步耗时不超过该值。合成压力测试用于估算引擎成本，完整游戏规则和最终帧率还要另测。</p>
+    </div>
+  </div>
+  <div id="months" class="months">
+    <div class="month-head">
+      <h3>整年最慢的一步，发生在哪一天？</h3>
+      <label>选择负载 <select id="year-case"></select></label>
+    </div>
+    <div class="year-study">
+      <div>
+        <div class="month-axis"><span id="year-peak"></span><span>每月最慢一步 · 毫秒</span></div>
+        <div class="month-plot">
+          <div id="year-bars" role="group" aria-label="选择一个月，左右方向键切换"></div>
+          <div class="budget-rule" id="year-rule" aria-hidden="true"></div>
+        </div>
+        <div class="month-axis"><span>第 1 月</span><span>虚线为 12.5 毫秒预算</span><span>第 12 月</span></div>
+        <div class="month-links">
+          <button id="year-worst" type="button">跳到最慢月份</button>
+          <a id="year-link" href="source/docs/benchmarks/Year/year-capital.txt">本组原始日志 ↗</a>
+        </div>
+      </div>
+      <div class="month-facts" aria-live="polite">
+        <h4 id="year-days"></h4>
+        <dl>
+          <div><dt>每步平均</dt><dd id="year-mean"></dd></div>
+          <div><dt>最慢一步</dt><dd id="year-max"></dd></div>
+          <div><dt>超过预算</dt><dd id="year-over"></dd></div>
+          <div><dt>月末工作集</dt><dd id="year-working"></dd></div>
+        </dl>
+        <p id="year-event"></p>
+      </div>
+    </div>
+    <p class="note">点选月份查看该段的 18 万步。工作集含持续写入的测量数组，按月末采样。每个实验只记录了全年最慢 24 步的阶段耗时。阶段占比反映墙钟时间，期间可能有调度等待。</p>
+    <script type="application/json" id="year-data">@@WINDOWS@@</script>
+    <details class="evidence" id="paced">
+      <summary>边飞行边存档，4K 能赶上每次刷新吗？</summary>
+      <p>双岸联动，三千万人。每轮按八倍速实际跑 75 秒。模拟线程负责 6,000 步，同时准备次日的名额分配并后台保存。绘制线程按 60 Hz 运行，目标是 4,500 个刷新时段。</p>
+      @@PACED@@
+      <p class="note">耗时为毫秒，延迟完成步和错过刷新按次数统计。前两行是基准，后四行依次关闭、开启、开启、关闭静止街区复用。移动中的街道和人物仍需重绘。这是 i5-14600KF 与 RTX 4060 上的离屏实测，计入等待 GPU 完成的时间，未包含窗口合成。</p>
+      <div class="links"><a href="guide/docs/BENCHMARKS.html#实时飞行与八倍速">查看首秒与全程对照 ↗</a></div>
+    </details>
+    <details class="evidence" id="revisit">
+      <summary>同一批慢步骤，再跑三遍还会超时吗？</summary>
+      @@REVISIT@@
+      <div class="links">
+        <a href="source/docs/benchmarks/Year/year-local.txt">原年度记录 ↗</a>
+        <a href="source/docs/benchmarks/Revisit/year-local.txt">连续运行与读档复测 ↗</a>
+      </div>
+    </details>
+  </div>
+</div></section>
+<section id="delivery" class="night"><div class="wrap block">
+  <div class="section-head"><div><span class="eyebrow">06　／　独立项目</span><h2>按用途取用发布文件</h2></div>
+    <a href="SHA256SUMS.txt">校验清单 ↗</a></div>
+  <div class="assets">
+    <div><h3><a href="viewer/">交互查看器</a></h3><p>Windows x64。保留同目录的图集。独立运行，不依赖游戏工程。</p><a href="@@VIEWER@@" download>下载查看器 ZIP ↓</a></div>
+    <div><h3><a href="guide/docs/BUILD.html">C++20 开发包</a></h3><p>Windows x64 · MSVC。带 Release、Debug 库和 CMake 导出目标。</p><a href="@@SDK@@" download>下载 SDK ZIP ↓</a></div>
+    <div><h3><a href="guide/ARCHITECTURE.html">引擎源码和测试</a></h3><p>跨平台模拟、球面地理、像素批绘、D3D11 后端和独立示例。</p><a href="@@SOURCE@@" download>下载源码 ZIP ↓</a></div>
+  </div>
+  <p class="note">引擎在本地运行。世界设定、种族和生产规则归独立游戏项目管理。实验场景和图集归入源码包中的 labs 目录。</p>
+</div></section>
+</main>
+<footer><div class="bar"><span>MERIDIAN　/　@@VERSION@@</span><a href="#top">返回顶部 ↑</a></div></footer>
+</body></html>

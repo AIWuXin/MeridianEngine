@@ -1,0 +1,23 @@
+zoom.txt  meridian_zoom 2400 2048 12
+lookup-hd.txt  meridian_lookup 1920 64 0
+lookup-uhd.txt  meridian_lookup 3840 64 0
+straight.txt  meridian_predict 3 40 24 0 2
+turn.txt  meridian_predict 3 40 24 1 2
+narrow.txt  meridian_predict 3 12 8 1 2
+slow.txt  meridian_predict 8 40 24 1 2 24 48
+delayed.txt  meridian_predict 12 40 24 0 2 24 48
+prefetch.txt  meridian_predict 3 40 24
+guard-before.txt  meridian_predict 12 40 24 0 2 24 24 14 0
+guard-after.txt  meridian_predict 12 40 24 0 2 24 24 14 1
+edge-before.txt  meridian_predict 12 40 24 0 2 24 24 14 0 1
+edge-after.txt  meridian_predict 12 40 24 0 2 24 24 14 1 1
+edge.txt  meridian_predict 3 40 24 1 2 24 24 14 2 1
+ultra.txt  meridian_predict 3 120 72 1 2 24 24 14 3
+edge-ultra.txt  meridian_predict 3 120 72 1 2 24 24 14 3 1
+water.txt  meridian_water 10 4
+corridors.txt  meridian_corridors 10 30000 4 1
+world-routes.txt  meridian_world_routes 12000
+tides.txt  meridian_tides 40000
+spatial.txt  meridian_spatial 1000000 360
+patch.txt  meridian_layers 1000000 360 1
+patch-group.txt  meridian_layers 1000000 360 32

@@ -1,0 +1,8 @@
+traffic closure=1 reload=1 decision_limit=4294967295 runs=1 overlay=0 prepared=0 warmup_ticks=0
+checkpoint_ms=1.8458
+crossing seed=42 records=100000 nodes=3072 links=11974 sent=40000 delivered=40000 hops=2567778 last_tick=525 longest=330 wait_sum=2500941 peak_queue=14158 peak_pending=0 requeued=4068 on_closed_link=288 cache_hits=1748209 builds=8 invalidated=0 expanded=24576 digest=7242098063234032341
+active_ticks n=526 mean_ms=0.075725 p50_ms=0.055500 p95_ms=0.169800 p99_ms=0.306600 max_ms=1.209100 worst_index=110
+rush_ticks n=200 mean_ms=0.141577 p50_ms=0.128400 p95_ms=0.244100 p99_ms=0.869500 max_ms=1.209100 worst_index=110
+tick_100 n=1 mean_ms=1.103100 p50_ms=1.103100 p95_ms=1.103100 p99_ms=1.103100 max_ms=1.103100 worst_index=0
+one_rush_to_drain n=1 mean_ms=39.831200 p50_ms=39.831200 p95_ms=39.831200 p99_ms=39.831200 max_ms=39.831200 worst_index=0
+process working_set_bytes=9965568 peak_working_set_bytes=21479424 private_bytes=2723840

@@ -1,0 +1,7 @@
+recording people=1000000 workers=4 side=512 duration=800 ticks=6000 initial_terminals=1024
+commit_batch n=800 mean_ms=0.011946 p50_ms=0.011600 p95_ms=0.018700 p99_ms=0.024400 max_ms=0.043600 worst_index=272
+branch_tick=200 edits=1024 prefix_ms=0.011000 sorted_inputs=94274 merge_ms=7.007000
+expanded=0 commands=125792 words=1125792 pages=492 raw=8025444 compact=4906499 suffix=2453200 save_ms=6.789900 load_ms=9.185400 checksum=1787591346 resumed_tick=400 active=100158 queued=90138 checkpoint_compact=13665260 checkpoint_crc=3163842265 suffix_crc=1325041699 rebuild_ms=67.743700 mid_equal=20233434 final_equal=34130116 compared=1000000 waited=90506678 walked=8002138 queue_area=90506678 moving_area=8002138 last=1149 digest=5244858376055764599
+expanded=1 commands=125793 words=1126816 pages=492 raw=8029568 compact=4913700 suffix=2453200 save_ms=6.299700 load_ms=8.370700 checksum=2098736695 resumed_tick=400 active=8918 queued=1221 checkpoint_compact=15919343 checkpoint_crc=1742862106 suffix_crc=477382947 rebuild_ms=69.260300 mid_equal=18317394 final_equal=34130116 compared=1000000 waited=7784250 walked=6625510 queue_area=7784250 moving_area=6625510 last=817 digest=9183381636783782053
+process working_set_bytes=34480128 peak_working_set_bytes=431943680 private_bytes=27656192
+base_equal=1 repeated_receipts=2000000 before_total=98508816 after_total=14409760 before_last=1149 after_last=817 result=PASS

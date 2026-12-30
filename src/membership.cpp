@@ -1,0 +1,191 @@
+#include <meridian/membership.hpp>
+#include <algorithm>
+#include <stdexcept>
+#include <utility>
+
+namespace meridian {
+namespace {
+using U32=std::uint32_t;
+using U64=std::uint64_t;
+struct Bucket {
+    std::vector<U32> slots;
+    U64 units=0;
+};
+struct Edit {
+    GroupId group;
+    U32 slot,units;
+};
+}
+struct Membership::Impl {
+    detail::PagedArray<Assignment> slots;
+    std::vector<Bucket> groups;
+    U64 total=0;
+    U32 live=0;
+    bool load(U32 group_count) {
+        groups.resize(group_count);
+        std::vector<U32> counts(group_count);
+        for (U32 i=0;i<slots.size();++i) {
+            const auto [generation,g,units]=slots[i];
+            if (generation && !(generation&1u)) return false;
+            if (g==no_group) {
+                if (units) return false;
+                continue;
+            }
+            if (!generation || g>=group_count || !units) return false;
+            ++counts[g];
+            groups[g].units+=units;
+            ++live;
+            total+=units;
+        }
+        for (U32 i=0;i<group_count;++i) groups[i].slots.reserve(counts[i]);
+        for (U32 i=0;i<slots.size();++i) {
+            const auto g=slots[i].group;
+            if (g!=no_group) groups[g].slots.push_back(i);
+        }
+        return true;
+    }
+    bool valid(const Move& m) const noexcept {
+        const auto [id,from,to,n]=m;
+        if (!(id.generation&1u) || id.slot>=slots.size() ||
+            (to!=no_group && to>=groups.size())) return false;
+        const auto& old=slots[id.slot];
+        if (old.group!=from) return false;
+        if (from==no_group) return to!=no_group && n && id.generation>old.generation;
+        if (id.generation!=old.generation) return false;
+        if (to==no_group) return !n;
+        return to!=from || n;
+    }
+    Bucket merge(GroupId g,std::span<const Edit> changes) const {
+        const auto& src=groups[g];
+        Bucket next;
+        auto count=src.slots.size();
+        next.units=src.units;
+        for (auto e:changes) {
+            const auto old=slots[e.slot];
+            if (old.group==g) { --count; next.units-=old.units; }
+            if (e.units) { ++count; next.units+=e.units; }
+        }
+        next.slots.reserve(count);
+        auto first=src.slots.begin();
+        for (auto e:changes) {
+            const auto hit=std::lower_bound(first,src.slots.end(),e.slot);
+            next.slots.insert(next.slots.end(),first,hit);
+            first=hit;
+            if (first!=src.slots.end() && *first==e.slot) ++first;
+            if (e.units) next.slots.push_back(e.slot);
+        }
+        next.slots.insert(next.slots.end(),first,src.slots.end());
+        return next;
+    }
+};
+Membership::Membership(MembershipState state) {
+    if (!restore(std::move(state))) throw std::invalid_argument("invalid ownership records");
+}
+Membership::~Membership()=default;
+Membership::Membership(Membership&&) noexcept=default;
+Membership& Membership::operator=(Membership&&) noexcept=default;
+U32 Membership::size() const noexcept { return impl_->live; }
+U32 Membership::extent() const noexcept { return static_cast<U32>(impl_->slots.size()); }
+U32 Membership::groups() const noexcept { return static_cast<U32>(impl_->groups.size()); }
+U64 Membership::units() const noexcept { return impl_->total; }
+Membership::Frozen Membership::freeze() const {
+    Frozen result;
+    result.groups_=groups();
+    result.slots_=impl_->slots;
+    return result;
+}
+U64 Membership::detached_bytes(const Frozen& base) const noexcept {
+    return impl_->slots.detached_bytes(base.slots_);
+}
+Assignment Membership::at(U32 i) const {
+    if (i>=extent()) throw std::out_of_range("invalid slot");
+    return impl_->slots[i];
+}
+GroupId Membership::owner(Handle h) const noexcept {
+    if (h.slot>=extent()) return no_group;
+    const auto& s=impl_->slots[h.slot];
+    return s.generation==h.generation?s.group:no_group;
+}
+GroupView Membership::group(GroupId g) const {
+    auto& b=impl_->groups.at(g);
+    return {b.slots,b.units};
+}
+void Membership::grow(U32 n) {
+    if (n<extent()) throw std::invalid_argument("cannot forget generations");
+    impl_->slots.grow(n);
+}
+bool Membership::apply(std::span<const Move> input) {
+    if (input.empty()) return true;
+    if (input.size()>extent()) return false;
+    auto& p=*impl_;
+    std::vector<Move> moves(input.begin(),input.end());
+    std::sort(moves.begin(),moves.end(),[](auto& a,auto& b){return a.member.slot<b.member.slot;});
+    std::vector<Edit> edits;
+    edits.reserve(moves.size()*2);
+    U32 prev=UINT32_MAX;
+    for (auto m:moves) {
+        const auto i=m.member.slot;
+        if (i==prev || !p.valid(m)) return false;
+        prev=i;
+        if (m.from!=no_group && m.from!=m.to) edits.push_back({m.from,i,0});
+        if (m.to!=no_group) edits.push_back({m.to,i,m.units?m.units:p.slots[i].units});
+    }
+    std::sort(edits.begin(),edits.end(),[](auto& a,auto& b){
+        return std::tie(a.group,a.slot)<std::tie(b.group,b.slot);
+    });
+    std::vector<std::pair<U32,Bucket>> staged;
+    for (std::size_t begin=0;begin<edits.size();) {
+        const auto g=edits[begin].group;
+        auto end=begin+1;
+        while (end<edits.size() && edits[end].group==g) ++end;
+        staged.emplace_back(g,p.merge(g,std::span{edits}.subspan(begin,end-begin)));
+        begin=end;
+    }
+    // Allocation failure must leave both the reverse index and live rows
+    // untouched. No other writer can fork this version during apply().
+    for (auto m:moves) static_cast<void>(p.slots.edit(m.member.slot));
+    for (auto& [id,bucket]:staged) p.groups[id]=std::move(bucket);
+    for (auto m:moves) {
+        auto& old=p.slots.edit(m.member.slot);
+        const auto units=m.to==no_group?0:m.units?m.units:old.units;
+        if (m.from==no_group) ++p.live;
+        if (m.to==no_group) --p.live;
+        p.total=p.total-old.units+units;
+        old={m.member.generation,m.to,units};
+    }
+    return true;
+}
+MembershipState Membership::snapshot() const { return {groups(),impl_->slots.flatten()}; }
+bool Membership::restore(MembershipState state) {
+    if (state.slots.size()>UINT32_MAX) return false;
+    Frozen next;
+    next.groups_=state.groups;
+    next.slots_=detail::PagedArray<Assignment>(state.slots);
+    return install(std::move(next));
+}
+bool Membership::install(Frozen state) {
+    auto p=std::make_unique<Impl>();
+    p->slots=std::move(state.slots_);
+    if (!p->load(state.groups_)) return false;
+    impl_.swap(p);
+    return true;
+}
+bool Membership::audit() const {
+    U64 total=0,count=0;
+    for (U32 g=0;g<groups();++g) {
+        auto b=group(g);
+        U64 units=0;
+        for (std::size_t i=0;i<b.slots.size();++i) {
+            const auto index=b.slots[i];
+            if (index>=extent() || (i && index<=b.slots[i-1])) return false;
+            auto s=at(index);
+            if (s.group!=g || !(s.generation&1u) || !s.units) return false;
+            units+=s.units;
+        }
+        if (units!=b.units) return false;
+        count+=b.slots.size();
+        total+=units;
+    }
+    return total==units() && count==size();
+}
+} // namespace meridian

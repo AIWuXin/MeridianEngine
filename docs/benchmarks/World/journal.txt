@@ -1,0 +1,8 @@
+journal rows=30000000 cities=4 seed=464384013 lanes=1 replay_lanes=4 regions=2 warmup=0
+base_ms=1634.71 base_bytes=2080740935 checksum=118427693
+tick=110 log_submit_ms=0.0745 log_total_ms=0.6248 log_bytes=204 full_ms=1439.58 full_bytes=2091593855 saved_ms=1438.96 external_inputs=4
+tick=6000 log_submit_ms=0.0168 log_total_ms=0.6945 log_bytes=204 full_ms=1563.89 full_bytes=2080740935 saved_ms=1563.2 external_inputs=4
+load_base_ms=2246.07
+tick=110 replay_ms=42.2222 byte_equal=2091593855
+tick=6000 replay_ms=548.566 read_two_logs_ms=0.1564 base_and_replay_ms=2794.79 byte_equal=2080740935 digest=15884702776743304269 result=PASS
+process working_set_bytes=2367250432 peak_working_set_bytes=2370945024 private_bytes=2382434304

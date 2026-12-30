@@ -1,0 +1,35 @@
+commuters=40000 stations=8 average_ferry_slots=30 period=20 offsets=0,8 mode_0=continuous mode_1=timetable mode_2=earliest mode_3=expanded_reference
+mode=0 closed=0 restore=0 last_tick=448 changed_vs_continuous=0 wait=2237797 late=14776 peak_ferry_queue=9 received=100000 digest=174592536946932309 phases=0 stops=0 trees=0 labels=0 hits=0 cold_ms=0.976 close_ms=0.225
+travel_and_transfer n=449 mean_ms=0.128726 p50_ms=0.096500 p95_ms=0.254000 p99_ms=0.324000 max_ms=0.976000 worst_index=0
+mode=0 closed=0 restore=1 last_tick=448 changed_vs_continuous=0 wait=2237797 late=14776 peak_ferry_queue=9 received=100000 digest=174592536946932309 phases=0 stops=0 trees=0 labels=0 hits=0 cold_ms=0.918000 close_ms=0.218700 boarded=5010 sailings=234
+travel_and_transfer n=449 mean_ms=0.130460 p50_ms=0.109000 p95_ms=0.256200 p99_ms=0.295500 max_ms=1.223800 worst_index=111
+mode=1 closed=0 restore=0 last_tick=448 changed_vs_continuous=4535 wait=2261486 late=14776 peak_ferry_queue=287 received=100000 digest=6120027781746048177 phases=0 stops=0 trees=0 labels=0 hits=0 cold_ms=0.942100 close_ms=0.252000
+travel_and_transfer n=449 mean_ms=0.131509 p50_ms=0.086900 p95_ms=0.285300 p99_ms=0.397600 max_ms=0.942100 worst_index=0
+mode=1 closed=0 restore=1 last_tick=448 changed_vs_continuous=4535 wait=2261486 late=14776 peak_ferry_queue=287 received=100000 digest=6120027781746048177 phases=0 stops=0 trees=0 labels=0 hits=0 cold_ms=0.930600 close_ms=0.246200 boarded=5010 sailings=24 id=17 at=27 ahead=74 predicted=28 entered=28
+travel_and_transfer n=449 mean_ms=0.138786 p50_ms=0.104900 p95_ms=0.276000 p99_ms=0.309600 max_ms=1.257100 worst_index=111
+mode=2 closed=0 restore=0 last_tick=458 changed_vs_continuous=29843 wait=2469842 late=15955 peak_ferry_queue=224 received=100000 digest=10568277881587565296 phases=20 stops=2 trees=8 labels=1182208 hits=2394456 cold_ms=2.781700 close_ms=0.409000
+travel_and_transfer n=459 mean_ms=0.220791 p50_ms=0.133400 p95_ms=0.444000 p99_ms=0.492900 max_ms=2.781700 worst_index=0
+mode=2 closed=0 restore=1 last_tick=458 changed_vs_continuous=29843 wait=2469842 late=15955 peak_ferry_queue=224 received=100000 digest=10568277881587565296 phases=20 stops=2 trees=8 labels=1182208 hits=1594692 cold_ms=2.764500 close_ms=0.406700 boarded=4210 sailings=24 id=17 at=27 ahead=67 predicted=28 entered=28
+travel_and_transfer n=459 mean_ms=0.230852 p50_ms=0.147500 p95_ms=0.441800 p99_ms=0.495500 max_ms=3.203500 worst_index=111
+mode=3 closed=0 restore=0 last_tick=458 changed_vs_continuous=29843 wait=2469842 late=15955 peak_ferry_queue=224 received=100000 digest=10568277881587565296 phases=20 stops=0 trees=8 labels=9830400 hits=2394456 cold_ms=27.126900 close_ms=0.417100
+travel_and_transfer n=459 mean_ms=0.299994 p50_ms=0.161600 p95_ms=0.519200 p99_ms=0.637200 max_ms=27.126900 worst_index=0
+mode=3 closed=0 restore=1 last_tick=458 changed_vs_continuous=29843 wait=2469842 late=15955 peak_ferry_queue=224 received=100000 digest=10568277881587565296 phases=20 stops=0 trees=8 labels=9830400 hits=1594692 cold_ms=26.235200 close_ms=0.413000 boarded=4210 sailings=24 id=17 at=27 ahead=67 predicted=28 entered=28
+travel_and_transfer n=459 mean_ms=0.338917 p50_ms=0.156100 p95_ms=0.460200 p99_ms=0.523100 max_ms=27.385400 worst_index=111
+mode=0 closed=1 restore=0 last_tick=525 changed_vs_continuous=0 wait=2500941 late=16079 peak_ferry_queue=6961 received=100000 digest=17083689531932750937 phases=0 stops=0 trees=0 labels=0 hits=0 cold_ms=0.905600 close_ms=1.071300
+travel_and_transfer n=526 mean_ms=0.106158 p50_ms=0.080200 p95_ms=0.256600 p99_ms=0.325500 max_ms=1.071300 worst_index=100
+mode=0 closed=1 restore=1 last_tick=525 changed_vs_continuous=0 wait=2500941 late=16079 peak_ferry_queue=6961 received=100000 digest=17083689531932750937 phases=0 stops=0 trees=0 labels=0 hits=0 cold_ms=0.893000 close_ms=1.118600 boarded=13041 sailings=465
+travel_and_transfer n=526 mean_ms=0.111850 p50_ms=0.090900 p95_ms=0.257700 p99_ms=0.318400 max_ms=1.298000 worst_index=111
+mode=1 closed=1 restore=0 last_tick=529 changed_vs_continuous=12287 wait=2570151 late=16465 peak_ferry_queue=7230 received=100000 digest=4780160350068344401 phases=0 stops=0 trees=0 labels=0 hits=0 cold_ms=0.901100 close_ms=1.117100
+travel_and_transfer n=530 mean_ms=0.107369 p50_ms=0.076400 p95_ms=0.261900 p99_ms=0.326600 max_ms=1.117100 worst_index=100
+mode=1 closed=1 restore=1 last_tick=529 changed_vs_continuous=12287 wait=2570151 late=16465 peak_ferry_queue=7230 received=100000 digest=4780160350068344401 phases=0 stops=0 trees=0 labels=0 hits=0 cold_ms=0.933700 close_ms=1.190800 boarded=13041 sailings=47 id=35001 at=210 ahead=4790 predicted=368 entered=368
+travel_and_transfer n=530 mean_ms=0.115423 p50_ms=0.084100 p95_ms=0.286000 p99_ms=0.423300 max_ms=1.368600 worst_index=111
+mode=2 closed=1 restore=0 last_tick=509 changed_vs_continuous=31906 wait=2564460 late=18000 peak_ferry_queue=6713 received=100000 digest=11761955561306394008 phases=20 stops=2 trees=16 labels=1182208 hits=2586796 cold_ms=2.844800 close_ms=3.800700
+travel_and_transfer n=510 mean_ms=0.218301 p50_ms=0.140600 p95_ms=0.498600 p99_ms=0.654000 max_ms=3.800700 worst_index=100
+mode=2 closed=1 restore=1 last_tick=509 changed_vs_continuous=31906 wait=2564460 late=18000 peak_ferry_queue=6713 received=100000 digest=11761955561306394008 phases=20 stops=2 trees=8 labels=1182208 hits=1756591 cold_ms=2.743500 close_ms=3.772800 boarded=12142 sailings=46 id=35001 at=210 ahead=4531 predicted=368 entered=368
+travel_and_transfer n=510 mean_ms=0.232317 p50_ms=0.159100 p95_ms=0.515700 p99_ms=0.664700 max_ms=3.772800 worst_index=100
+mode=3 closed=1 restore=0 last_tick=509 changed_vs_continuous=31906 wait=2564460 late=18000 peak_ferry_queue=6713 received=100000 digest=11761955561306394008 phases=20 stops=0 trees=16 labels=9830400 hits=2586796 cold_ms=26.600600 close_ms=28.300400
+travel_and_transfer n=510 mean_ms=0.311585 p50_ms=0.146600 p95_ms=0.532600 p99_ms=0.692300 max_ms=28.300400 worst_index=100
+mode=3 closed=1 restore=1 last_tick=509 changed_vs_continuous=31906 wait=2564460 late=18000 peak_ferry_queue=6713 received=100000 digest=11761955561306394008 phases=20 stops=0 trees=8 labels=9830400 hits=1756591 cold_ms=26.082100 close_ms=28.539700 boarded=12142 sailings=46 id=35001 at=210 ahead=4531 predicted=368 entered=368
+travel_and_transfer n=510 mean_ms=0.377333 p50_ms=0.163800 p95_ms=0.508100 p99_ms=0.669400 max_ms=28.751100 worst_index=111
+process working_set_bytes=11149312 peak_working_set_bytes=37351424 private_bytes=4108288
+result=PASS

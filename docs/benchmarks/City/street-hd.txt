@@ -1,0 +1,24 @@
+street_live w=1920 h=1080 ticks=960 people=100000 target_ticks_hz=80 target_frames_hz=60 adapter=NVIDIA GeForce RTX 4060
+headless n=960 mean_ms=0.778668 p50_ms=0.777400 p95_ms=1.271200 p99_ms=1.832000 max_ms=3.061400 worst_index=535
+table_open_rows=810 table_closed_rows=810 table_open_ms=41.475000 table_closed_ms=40.701800 table_bytes=7941544
+layout=5176504172623315113 streets_digest=1859965753644725122 roster=8763930632568166264
+logic n=960 mean_ms=0.691125 p50_ms=0.697600 p95_ms=1.052400 p99_ms=1.377600 max_ms=2.090500 worst_index=604
+publish n=960 mean_ms=0.386602 p50_ms=0.399300 p95_ms=0.588000 p99_ms=0.758800 max_ms=1.048400 worst_index=701
+publish_early n=472 mean_ms=0.301670 p50_ms=0.310500 p95_ms=0.493900 p99_ms=0.586600 max_ms=0.896500 worst_index=365
+publish_late n=488 mean_ms=0.468749 p50_ms=0.456300 p95_ms=0.616700 p99_ms=0.927000 max_ms=1.048400 worst_index=229
+logic_and_publish n=960 mean_ms=1.077727 p50_ms=1.098400 p95_ms=1.625800 p99_ms=2.001100 max_ms=2.907500 worst_index=604
+since_due n=960 mean_ms=1.393674 p50_ms=1.389000 p95_ms=2.057300 p99_ms=2.476500 max_ms=3.065400 worst_index=604
+over_sim_budget=0 late_sim_completions=0 peak_queue=4602 peak_active=33204
+table_queries=6052494
+view_cpu n=720 mean_ms=2.385333 p50_ms=2.513800 p95_ms=3.251500 p99_ms=4.415000 max_ms=4.899600 worst_index=123
+gpu_wait n=720 mean_ms=0.369928 p50_ms=0.347800 p95_ms=0.518800 p99_ms=0.625200 max_ms=2.551200 worst_index=155
+street_frame n=720 mean_ms=2.755262 p50_ms=2.841100 p95_ms=3.762600 p99_ms=4.940200 max_ms=5.480900 worst_index=123
+street_close n=211 mean_ms=1.917533 p50_ms=1.798500 p95_ms=2.763500 p99_ms=3.115800 max_ms=3.714300 worst_index=103
+street_blend n=44 mean_ms=4.207225 p50_ms=4.043000 p95_ms=5.245100 p99_ms=5.480900 max_ms=5.480900 worst_index=20
+street_far n=465 mean_ms=2.998002 p50_ms=2.969800 p95_ms=3.456000 p99_ms=3.799600 max_ms=5.033500 worst_index=402
+terrain_window=first_second frames=60 checked=5460 soft_samples=0 hard_samples=0 focus_misses=0 inherited_samples=0 stale_samples=0 affected_frames=0 worst_sample_px=1.359165 worst_focus_px=1.359165 holes=0
+terrain_window=after_first_second frames=660 checked=60060 soft_samples=0 hard_samples=0 focus_misses=0 inherited_samples=7 stale_samples=0 affected_frames=0 worst_sample_px=1.373414 worst_focus_px=1.357456 holes=0
+ground_check n=720 mean_ms=0.021540 p50_ms=0.011600 p95_ms=0.066000 p99_ms=0.081200 max_ms=0.149300 worst_index=141
+elapsed_s=12.000168 over_60hz=0 missed_frame_slots=0 peak_sprites=31744 peak_people=33204 peak_icons=7506 followed_frames=518 diversion_frames=449 worst_tick=164 last_display_tick=959 last_published_tick=960 skipped_publications=0 replay_ticks=960 equal_archive=1 digest=16463223079511288629
+process working_set_bytes=190779392 peak_working_set_bytes=198201344 private_bytes=318906368
+result=PASS

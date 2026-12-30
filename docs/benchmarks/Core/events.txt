@@ -1,0 +1,23 @@
+event_batch seed=3029 warmup=1
+events=1000000 mode=ordered lanes=4 sorted_span=0 radix_passes=0 direct=0 partitioned=0 windowed=0 blocks=0 scratch_bytes=0
+compare n=7 mean_ms=3.442857 p50_ms=3.575200 p95_ms=3.886900 p99_ms=3.886900 max_ms=3.886900 worst_index=2
+adaptive n=7 mean_ms=1.575686 p50_ms=1.618400 p95_ms=1.717800 p99_ms=1.717800 max_ms=1.717800 worst_index=2
+events=1000000 mode=local lanes=4 sorted_span=10000 radix_passes=0 direct=1 partitioned=0 windowed=0 blocks=0 scratch_bytes=41252
+compare n=7 mean_ms=29.304229 p50_ms=29.176000 p95_ms=30.405300 p99_ms=30.405300 max_ms=30.405300 worst_index=3
+adaptive n=7 mean_ms=1.556371 p50_ms=1.456200 p95_ms=1.873100 p99_ms=1.873100 max_ms=1.873100 worst_index=4
+events=1000000 mode=burst lanes=4 sorted_span=1000000 radix_passes=0 direct=1 partitioned=0 windowed=0 blocks=31 scratch_bytes=8157984
+compare n=7 mean_ms=99.404757 p50_ms=99.316000 p95_ms=99.939100 p99_ms=99.939100 max_ms=99.939100 worst_index=4
+adaptive n=7 mean_ms=5.284286 p50_ms=5.374500 p95_ms=6.073600 p99_ms=6.073600 max_ms=6.073600 worst_index=5
+events=1000000 mode=mixed lanes=4 sorted_span=1000000 radix_passes=2 direct=0 partitioned=1 windowed=0 blocks=31 scratch_bytes=24032984
+compare n=7 mean_ms=115.182414 p50_ms=114.933400 p95_ms=116.378600 p99_ms=116.378600 max_ms=116.378600 worst_index=3
+adaptive n=7 mean_ms=9.323971 p50_ms=9.396500 p95_ms=9.997200 p99_ms=9.997200 max_ms=9.997200 worst_index=0
+events=1000000 mode=wide lanes=4 sorted_span=1000000 radix_passes=2 direct=0 partitioned=1 windowed=0 blocks=31 scratch_bytes=24032984
+compare n=7 mean_ms=94.694671 p50_ms=94.697000 p95_ms=95.588900 p99_ms=95.588900 max_ms=95.588900 worst_index=1
+adaptive n=7 mean_ms=8.461057 p50_ms=8.477800 p95_ms=9.002500 p99_ms=9.002500 max_ms=9.002500 worst_index=6
+events=1000000 mode=skew lanes=4 sorted_span=1000000 radix_passes=2 direct=0 partitioned=1 windowed=1 blocks=31 scratch_bytes=24032984
+compare n=7 mean_ms=99.199200 p50_ms=99.001300 p95_ms=100.600100 p99_ms=100.600100 max_ms=100.600100 worst_index=4
+adaptive n=7 mean_ms=9.331371 p50_ms=9.556500 p95_ms=10.258600 p99_ms=10.258600 max_ms=10.258600 worst_index=5
+events=1000000 mode=sparse lanes=4 sorted_span=1000000 radix_passes=2 direct=0 partitioned=1 windowed=0 blocks=31 scratch_bytes=24032984
+compare n=7 mean_ms=100.471200 p50_ms=99.603500 p95_ms=107.022000 p99_ms=107.022000 max_ms=107.022000 worst_index=3
+adaptive n=7 mean_ms=9.857200 p50_ms=9.793800 p95_ms=12.127500 p99_ms=12.127500 max_ms=12.127500 worst_index=6
+result=PASS

@@ -1,0 +1,28 @@
+adapter=NVIDIA GeForce RTX 4060
+lookup_width=1920 height=1080 software=0 rounds=64 poses=8 comparison_frames=2 wait_each=1
+pose=street pages=288 root_nodes=746 local_nodes=293 root_steps=22 local_steps=0 direct=288 mismatches=0 holes=0 root_first_ms=2.3972 local_first_ms=1.9972
+street_root n=64 mean_ms=0.415456 p50_ms=0.432800 p95_ms=0.540200 p99_ms=0.613700 max_ms=0.613700 worst_index=0
+street_window n=64 mean_ms=0.216614 p50_ms=0.228100 p95_ms=0.335300 p99_ms=0.373400 max_ms=0.373400 worst_index=0
+pose=seam pages=511 root_nodes=970 local_nodes=598 root_steps=22 local_steps=1 direct=187 mismatches=0 holes=0 root_first_ms=0.348400 local_first_ms=0.357500
+seam_root n=64 mean_ms=0.394970 p50_ms=0.412600 p95_ms=0.454200 p99_ms=0.626700 max_ms=0.626700 worst_index=46
+seam_window n=64 mean_ms=0.209336 p50_ms=0.218900 p95_ms=0.295200 p99_ms=0.419100 max_ms=0.419100 worst_index=46
+pose=corner pages=551 root_nodes=978 local_nodes=711 root_steps=21 local_steps=1 direct=179 mismatches=0 holes=0 root_first_ms=0.363000 local_first_ms=0.293900
+corner_root n=64 mean_ms=0.397645 p50_ms=0.414700 p95_ms=0.450200 p99_ms=0.591500 max_ms=0.591500 worst_index=28
+corner_window n=64 mean_ms=0.202116 p50_ms=0.189800 p95_ms=0.250200 p99_ms=0.376700 max_ms=0.376700 worst_index=28
+pose=district pages=220 root_nodes=438 local_nodes=374 root_steps=16 local_steps=1 direct=76 mismatches=0 holes=0 root_first_ms=0.291600 local_first_ms=0.276900
+district_root n=64 mean_ms=0.334764 p50_ms=0.353400 p95_ms=0.381700 p99_ms=0.521500 max_ms=0.521500 worst_index=59
+district_window n=64 mean_ms=0.203500 p50_ms=0.222900 p95_ms=0.243400 p99_ms=0.394000 max_ms=0.394000 worst_index=59
+pose=continent pages=132 root_nodes=242 local_nodes=177 root_steps=9 local_steps=1 direct=68 mismatches=0 holes=0 root_first_ms=0.244200 local_first_ms=0.297700
+continent_root n=64 mean_ms=0.285481 p50_ms=0.306400 p95_ms=0.333100 p99_ms=0.427700 max_ms=0.427700 worst_index=0
+continent_window n=64 mean_ms=0.217523 p50_ms=0.197100 p95_ms=0.267100 p99_ms=0.301800 max_ms=0.301800 worst_index=0
+pose=orbit pages=435 root_nodes=654 local_nodes=543 root_steps=4 local_steps=1 direct=159 mismatches=0 holes=0 root_first_ms=0.133500 local_first_ms=0.260100
+orbit_root n=64 mean_ms=0.166808 p50_ms=0.188600 p95_ms=0.256800 p99_ms=0.314300 max_ms=0.314300 worst_index=0
+orbit_window n=64 mean_ms=0.156714 p50_ms=0.125900 p95_ms=0.246500 p99_ms=0.386900 max_ms=0.386900 worst_index=28
+pose=sparse pages=290 root_nodes=906 local_nodes=1093 root_steps=22 local_steps=18 direct=0 mismatches=0 holes=0 root_first_ms=0.352200 local_first_ms=0.654500
+sparse_root n=64 mean_ms=0.395769 p50_ms=0.383500 p95_ms=0.448400 p99_ms=0.530400 max_ms=0.530400 worst_index=0
+sparse_window n=64 mean_ms=0.372145 p50_ms=0.355100 p95_ms=0.472800 p99_ms=0.543400 max_ms=0.543400 worst_index=42
+pose=hole pages=1 root_nodes=94 local_nodes=6 root_steps=22 local_steps=0 direct=1 mismatches=0 holes=2064689 root_first_ms=0.166100 local_first_ms=0.201500
+hole_root n=64 mean_ms=0.203242 p50_ms=0.224600 p95_ms=0.249500 p99_ms=0.296600 max_ms=0.296600 worst_index=0
+hole_window n=64 mean_ms=0.147200 p50_ms=0.133200 p95_ms=0.192400 p99_ms=0.200500 max_ms=0.200500 worst_index=52
+process working_set_bytes=78970880 peak_working_set_bytes=95567872 private_bytes=178651136
+pixels_checked=16588800 mismatches=0 deliberate_holes=2064689 direct_pages=958 result=PASS

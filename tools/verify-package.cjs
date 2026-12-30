@@ -1,0 +1,137 @@
+#!/usr/bin/env node
+// Verify a complete offline delivery. SHA256SUMS is an integrity check,
+// not a signature. Runtime save files beside the viewer are not inputs.
+'use strict';
+const fs = require('node:fs');
+const path = require('node:path');
+const {createHash} = require('node:crypto');
+const assert = require('node:assert/strict');
+const sums='SHA256SUMS.txt';
+function files(dir,root=dir) {
+  const list=[];
+  for (const entry of fs.readdirSync(dir,{withFileTypes:true})) {
+    const file=path.join(dir,entry.name);
+    const rel=path.relative(root,file).replaceAll('\\','/');
+    if (entry.isDirectory()) list.push(...files(file,root));
+    else {
+      assert(entry.isFile(),'unexpected directory entry '+rel);
+      if (!/^viewer\/meridian-(sites|surface|world|workshops|settlements|basins|streets|capital)\.bin$/.test(rel) && rel!==sums)
+        list.push(rel);
+    }
+  }
+  return list.sort();
+}
+function digest(file) {
+  const h=createHash('sha256'),fd=fs.openSync(file,'r');
+  const buffer=Buffer.allocUnsafe(512*1024);
+  let size=0;
+  try {
+    for (;;) {
+      const n=fs.readSync(fd,buffer,0,buffer.length);
+      if (!n) break;
+      h.update(buffer.subarray(0,n));
+      size+=n;
+    }
+  } finally {fs.closeSync(fd);}
+  assert(size>0,'empty '+file);
+  return h.digest('hex');
+}
+function verify(dir,seal=false) {
+  const root=path.resolve(dir);
+  const list=files(root);
+  const names=new Set(list);
+  const read=rel=>fs.readFileSync(path.join(root,rel),'utf8');
+  const boundaries=require('./check-boundaries.cjs');
+  boundaries.installation(path.join(root,'sdk'),boundaries.sources());
+  for (const file of ['viewer/meridian_viewer.exe','viewer/coast.atlas','viewer/README.txt',
+    'index.html','Meridian-Flight.mp4','Meridian-Flight.zh.srt','guide/results.html',
+    'source/docs/benchmarks/Year/year-local.txt','source/docs/benchmarks/Year/year-capital.txt',
+    'source/docs/benchmarks/Capital/capital-case.txt','source/docs/benchmarks/City/street-proof.txt',
+    'guide/docs/METROPOLIS.html','source/CMakeLists.txt',
+    'guide/docs/CONNECTED.html','source/examples/consumer/crossings.cpp',
+    'source/docs/benchmarks/City/linked-wide.txt','source/src/region_routes.cpp',
+    'guide/docs/RANGES.html','source/docs/benchmarks/Ranges/port-burst-4t.txt',
+    'source/docs/benchmarks/Recording/record-parallel.txt','sdk/include/meridian/command_log.hpp',
+    'source/docs/benchmarks/Retention/detail-uhd.txt','source/labs/retained.cpp',
+    'source/docs/benchmarks/Retention/detail-on-b.txt','sdk/include/meridian/d3d11.hpp',
+    'source/examples/consumer/recording.cpp','source/labs/recording.cpp',
+    'source/examples/consumer/flyover.cpp','source/examples/consumer/epochs.cpp',
+    'source/tools/check-viewer.ps1','source/tools/check-figures.cjs','source/tools/check-sdk.ps1',
+    'source/docs/benchmarks/Interop/1200k-raw.txt','source/docs/benchmarks/Interop/30000k-compact.txt',
+    'source/tools/check-interop.cjs','source/tools/check-boundaries.cjs',
+    'source/tools/check-restart.cjs','source/tools/restart.ps1','sdk/include/meridian/access_codec.hpp',
+    'source/docs/benchmarks/Interop/service-1000k.txt',
+    'source/tools/check-revisit.cjs','source/tools/revisit.ps1','source/labs/revisit.cpp',
+    'source/docs/benchmarks/Revisit/year-local.txt','source/docs/benchmarks/Revisit/command.txt',
+    'source/docs/benchmarks/Map/lookup-uhd.txt','sdk/include/meridian/block_store.hpp',
+    'sdk/include/meridian/range_transit.hpp','source/examples/consumer/passengers.cpp',
+    'sdk/lib/cmake/MeridianEngine/MeridianTargets-debug.cmake',
+    'sdk/lib/cmake/MeridianEngine/MeridianTargets-release.cmake']) {
+    assert(names.has(file),'missing '+file);
+  }
+  assert.equal(list.filter(file=>file.endsWith('.zip')).length,3);
+  const nav=new Map();
+  for (const file of list.filter(n=>n==='index.html' || /^guide\/.+\.html$/.test(n))) {
+    const source=read(file);
+    assert(!source.includes('@@') && !source.includes('\uFFFD'),'template error or encoding '+file);
+    const ids=new Set();
+    for (const item of source.matchAll(/\bid="([^"]+)"/g)) {
+      assert(!ids.has(item[1]),'duplicate ID in '+file+' '+item[1]);
+      ids.add(item[1]);
+    }
+    nav.set(file,{source,ids});
+  }
+  const present=new Set([...list,sums]);
+  for (const item of list) {
+    let parent=path.posix.dirname(item);
+    while (parent!=='.') {present.add(parent);parent=path.posix.dirname(parent);}
+  }
+  let links=0;
+  for (const [file,{source}] of nav) {
+    for (const m of source.matchAll(/\b(?:href|src|poster)="([^"]+)"/g)) {
+      const [to,anchor]=m[1].split('#');
+      const norm=to?path.posix.normalize(path.posix.join(path.posix.dirname(file),decodeURIComponent(to))):file;
+      const dest=norm.replace(/\/$/,'');
+      assert(present.has(dest),file+' -> '+dest+' missing');
+      if (anchor) assert(nav.get(dest)?.ids.has(decodeURIComponent(anchor)),file+' invalid anchor '+anchor);
+      ++links;
+    }
+    for (const item of source.matchAll(/data-(?:img|late)="([\w-]+)"/g))
+      assert(present.has('source/docs/figures/'+item[1]+'.png'),'missing gallery '+item[1]);
+  }
+  const hashes=new Map(list.map(file=>[file,digest(path.join(root,file))]));
+  const same=(a,b)=>assert(hashes.has(a) && hashes.get(a)===hashes.get(b),'content mismatch '+a+' vs '+b);
+  same('viewer/coast.atlas','source/labs/fixtures/coast.atlas');
+  same('Meridian-Flight.zh.srt','source/labs/film.srt');
+  for (const file of list) {
+    if (file.startsWith('sdk/include/')) same(file,'source/'+file.slice(4));
+    if (file.startsWith('source/include/')) same(file,'sdk/'+file.slice(7));
+    if (file.startsWith('source/')) {
+      assert(!/(^|\/)(out|release|build|\.git|node_modules|\.vs)\//.test(file),'generated folder '+file);
+      assert(!/\.(bin|exe|dll|lib|obj|pdb|zip|mp4)$/i.test(file),'generated binary '+file);
+      if (/^source\/docs\/.+\.(txt|md|json)$/i.test(file))
+        assert(!/(?:[A-Z]:[\\/](?:Users|agent|Windows|Program Files)[\\/]|\/mnt\/[a-z]\/agent\/)/i.test(read(file)),
+          'machine-specific path in '+file);
+    }
+  }
+  const manifest=[...hashes].map(([file,hash])=>hash+'  '+file).join('\n')+'\n';
+  if (seal) fs.writeFileSync(path.join(root,sums),manifest,{flag:'wx'});
+  else {
+    const stored=read(sums).replace(/\r/g,'');
+    if (stored!==manifest) {
+      const previous=new Set(stored.trimEnd().split('\n'));
+      const changed=manifest.trimEnd().split('\n').filter(line=>!previous.delete(line));
+      throw new Error('changed or missing: '+[...previous,...changed].slice(0,5)
+        .map(line=>line.slice(66)).join(', '));
+    }
+  }
+  return {files:list.length,links,pages:nav.size};
+}
+if (require.main===module) {
+  const [, ,root,flag,...other]=process.argv;
+  assert(root && !other.length && (!flag || flag==='--seal'),
+    'node tools/verify-package.cjs <release folder> [--seal]');
+  const info=verify(root,flag==='--seal');
+  console.log('files='+info.files+' web_links='+info.links+' pages='+info.pages+' result=PASS');
+}
+module.exports={verify};

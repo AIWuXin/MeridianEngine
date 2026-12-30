@@ -1,0 +1,19 @@
+networks=10 each=100000 lanes=8 spread=0 proof=0 days=1 ticks=6000 rows=1000000 shared_layouts=1 width_profiles=2 warmup=0
+table_open_rows=7311 table_closed_rows=810 table_open_ms=240.161800 table_closed_ms=31.201400 table_bytes=32879380
+layout=5176504172623315113 streets_digest=1859965753644725122 wide_digest=9721285014455053596 independent_rosters=10 closures=8 local_nodes=14355 local_links=36032 initialize_ms=421.610600
+process working_set_bytes=147697664 peak_working_set_bytes=147697664 private_bytes=294502400
+all_networks n=6000 mean_ms=0.744951 p50_ms=0.060400 p95_ms=3.211500 p99_ms=4.123000 max_ms=6.491300 worst_index=674
+active_networks n=4302 mean_ms=1.035795 p50_ms=0.266200 p95_ms=3.411300 p99_ms=4.265500 max_ms=6.491300 worst_index=674
+loop_ms=4470.518500 peak_active=325266 peak_queued=20897 peak_tick=719 over_12.5_ms=0 late_completions=0 peak_synthetic_backlog_ms=0.000000 final_synthetic_backlog_ms=0.000000
+process working_set_bytes=200364032 peak_working_set_bytes=200364032 private_bytes=311427072
+network=0 begin=0 closed=1 roster=8763930632568166264 finished=6000 arrival_count=200000 last_return=5151 waits=3356622 travel=50946460 hops=14099101 north=20577 table_hits=14099101 state=11358399597947111177
+network=1 begin=0 closed=1 roster=11804179385881793178 finished=6000 arrival_count=200000 last_return=4946 waits=333 travel=47443539 hops=14054347 north=20506 table_hits=14054347 state=2516593677548879675
+network=2 begin=0 closed=1 roster=5841636497692286739 finished=6000 arrival_count=200000 last_return=5046 waits=3512986 travel=51310074 hops=14178178 north=20824 table_hits=14178178 state=2264966664313627366
+network=3 begin=0 closed=1 roster=5802655239764294044 finished=6000 arrival_count=200000 last_return=4950 waits=389 travel=47769389 hops=14165266 north=20771 table_hits=14165266 state=732586866023237446
+network=4 begin=0 closed=0 roster=15299846078913077197 finished=6000 arrival_count=200000 last_return=5077 waits=1990549 travel=49519383 hops=14084866 north=17993 table_hits=14084866 state=6327459603764563674
+network=5 begin=0 closed=1 roster=6948011977584128760 finished=6000 arrival_count=200000 last_return=5137 waits=435 travel=47577393 hops=14118561 north=20777 table_hits=14118561 state=7629220320104882091
+network=6 begin=0 closed=1 roster=3082216771194264425 finished=6000 arrival_count=200000 last_return=5060 waits=3546970 travel=51235318 hops=14132511 north=20788 table_hits=14132511 state=8174931407660409120
+network=7 begin=0 closed=1 roster=4414604048729211459 finished=6000 arrival_count=200000 last_return=5030 waits=466 travel=47637926 hops=14108429 north=20544 table_hits=14108429 state=17255041831551985239
+network=8 begin=0 closed=1 roster=4495559551922425002 finished=6000 arrival_count=200000 last_return=5084 waits=3658276 travel=51354332 hops=14135212 north=20873 table_hits=14135212 state=202413964337517952
+network=9 begin=0 closed=0 roster=17435956617046530547 finished=6000 arrival_count=200000 last_return=5011 waits=432 travel=47389634 hops=14048784 north=17761 table_hits=14048784 state=13982054560612374914
+at_work=1000000 at_home=1000000 hops_total=141125255 time_integral=492183448 queue_integral=16067458 table_queries=141125255 assignments=13491620675046883364 digest=10715145672600047211 result=PASS

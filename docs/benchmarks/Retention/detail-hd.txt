@@ -1,0 +1,9 @@
+retention w=1920 h=1080 repeats=120 software=0 adapter=NVIDIA GeForce RTX 4060
+compared=34 pixels=70468150 mismatches=0 picks=510 hits=458 reused=15 detail_bytes=8294400 moved=1 zoomed=1 actors=1 resized=1 edited=1 restored=1 theme=1 ferry=1
+cpu_direct n=240 mean_ms=0.967490 p50_ms=0.959000 p95_ms=1.017100 p99_ms=1.126300 max_ms=1.334600 worst_index=0
+cpu_retained n=240 mean_ms=0.020065 p50_ms=0.018800 p95_ms=0.020500 p99_ms=0.053600 max_ms=0.148000 worst_index=104
+direct n=240 mean_ms=1.266470 p50_ms=1.252800 p95_ms=1.351300 p99_ms=1.562500 max_ms=1.821600 worst_index=0
+retained n=240 mean_ms=0.071681 p50_ms=0.068300 p95_ms=0.077700 p99_ms=0.161200 max_ms=0.320400 worst_index=104
+direct_submitted=2224560 retained_submitted=240 direct_upload=108910080 retained_upload=2046720
+process working_set_bytes=113422336 peak_working_set_bytes=135610368 private_bytes=713359360
+result=PASS

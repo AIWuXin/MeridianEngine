@@ -1,0 +1,7 @@
+deadline_burst events=1000000 lanes=8 owned=1 warmup=1 first_ms=7.6077 retained_payload_bytes=8157984 spare=0 scratch=8157984 batches=17
+submit n=16 mean_ms=2.232656 p50_ms=2.176300 p95_ms=3.818900 p99_ms=3.818900 max_ms=3.818900 worst_index=2
+order_dispatch n=16 mean_ms=4.633169 p50_ms=4.332400 p95_ms=6.611100 p99_ms=6.611100 max_ms=6.611100 worst_index=14
+total n=16 mean_ms=6.865825 p50_ms=6.409200 p95_ms=9.686700 p99_ms=9.686700 max_ms=9.686700 worst_index=2
+over_12.5_ms=0
+process working_set_bytes=46223360 peak_working_set_bytes=46223360 private_bytes=39124992
+released=1 result=PASS

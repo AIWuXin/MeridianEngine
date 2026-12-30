@@ -1,0 +1,15 @@
+tides stops=30000 layers=3 locals=169447 unique=56751 bytes=3135788 atlas_ms=528.873 source=28403 target=20078 low_cost=31 high_cost=103 high_stops=6
+changing_tide repeated=0 trips=40000 dispatch=40000 delivered=40000 hops=199808 first_arrival=31 end=10103 changes=1 using_retired_at_switch=48 early_admissions=48 later_admissions=39952 build_ms=26.7623 prewarm_ms=8.305 digest=9237390687080192801
+exchange n=1 mean_ms=0.355400 p50_ms=0.355400 p95_ms=0.355400 p99_ms=0.355400 max_ms=0.355400 worst_index=0
+ticks_including_ledger n=10103 mean_ms=0.001593 p50_ms=0.001300 p95_ms=0.001600 p99_ms=0.001900 max_ms=1.773900 worst_index=0
+changing_tide repeated=1 trips=40000 dispatch=40000 delivered=40000 hops=117648 first_arrival=31 end=13375 changes=323 using_retired_at_switch=22388 early_admissions=48 later_admissions=39952 build_ms=26.188900 prewarm_ms=8.105200 digest=930495381207154643
+exchange n=323 mean_ms=0.225898 p50_ms=0.212400 p95_ms=0.369800 p99_ms=0.413500 max_ms=0.484000 worst_index=96
+ticks_including_ledger n=13375 mean_ms=0.011519 p50_ms=0.001300 p95_ms=0.003000 p99_ms=0.413200 max_ms=1.574700 worst_index=0
+changing_tide repeated=0 trips=40000 dispatch=40000 delivered=40000 hops=199808 first_arrival=31 end=10103 changes=1 using_retired_at_switch=48 early_admissions=48 later_admissions=39952 build_ms=26.127600 prewarm_ms=8.240500 digest=9237390687080192801
+exchange n=1 mean_ms=0.414600 p50_ms=0.414600 p95_ms=0.414600 p99_ms=0.414600 max_ms=0.414600 worst_index=0
+ticks_including_ledger n=10103 mean_ms=0.001633 p50_ms=0.001300 p95_ms=0.001700 p99_ms=0.002400 max_ms=1.674500 worst_index=0
+changing_tide repeated=1 trips=40000 dispatch=40000 delivered=40000 hops=117648 first_arrival=31 end=13375 changes=323 using_retired_at_switch=22388 early_admissions=48 later_admissions=39952 build_ms=27.059200 prewarm_ms=8.685200 digest=930495381207154643
+exchange n=323 mean_ms=0.220025 p50_ms=0.222300 p95_ms=0.324300 p99_ms=0.379200 max_ms=0.655700 worst_index=0
+ticks_including_ledger n=13375 mean_ms=0.011362 p50_ms=0.001300 p95_ms=0.002600 p99_ms=0.432700 max_ms=2.021400 worst_index=0
+process working_set_bytes=99037184 peak_working_set_bytes=163946496 private_bytes=95465472
+result=PASS

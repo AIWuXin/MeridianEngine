@@ -1,0 +1,10 @@
+neighborhood.txt  meridian_visits 512 250000 800 0 0
+pause.txt  meridian_visits 512 250000 800 1 0
+detour.txt  meridian_visits 512 250000 800 2 0
+detour-resume.txt  meridian_visits 512 250000 800 2 1
+metro.txt  meridian_visits 1024 1000000 800 2 1
+crowd.txt  meridian_visits 512 1000000 800 3 0
+crowd-resume.txt  meridian_visits 512 1000000 800 3 1
+metro-direct.txt  meridian_visits 1024 1000000 800 2 0
+metro-staged.txt  meridian_visits 1024 1000000 800 2 0 200
+metro-late.txt  meridian_visits 1024 1000000 800 2 0 1

@@ -1,0 +1,6 @@
+adapter=NVIDIA GeForce RTX 4060
+offscreen frames=540 w=3840 h=2160 extra_sprites=0 style=0 warmup_frames=0 wait_each_frame=1
+record_cpu n=540 mean_ms=0.483522 p50_ms=0.235200 p95_ms=1.795400 p99_ms=3.139300 max_ms=4.545500 worst_index=115
+record_and_gpu_wait n=540 mean_ms=1.052380 p50_ms=0.735500 p95_ms=2.525400 p99_ms=4.144700 max_ms=6.078600 worst_index=116
+mean_sprites=3945 peak_sprites=29347 fallback_frames=474 page_uploads=2353 over_16.7_ms=0
+process working_set_bytes=116842496 peak_working_set_bytes=116842496 private_bytes=250810368

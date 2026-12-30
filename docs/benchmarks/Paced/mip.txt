@@ -1,0 +1,11 @@
+levels sprites=4096 frames_per_pass=96 sequence=ABBA viewport=2560x1440 adapter=NVIDIA GeForce RTX 4060
+native_and_double=320 equal_pixels=1
+bracket=0 pairs=789 epsilon_denominator=16384 single_rgb_delta=4205595 blend_rgb_delta=29354 single_changed=54865 blend_changed=4880 single_strong=15184 blend_strong=21
+bracket=1 pairs=789 epsilon_denominator=16384 single_rgb_delta=26558 blend_rgb_delta=26558 single_changed=301 blend_changed=301 single_strong=95 blend_strong=95
+bracket=2 pairs=789 epsilon_denominator=16384 single_rgb_delta=1385215 blend_rgb_delta=1388635 single_changed=19372 blend_changed=19411 single_strong=4965 blend_strong=4982
+filter=0 draws=192 instances=786432 blended=0
+single_draw n=192 mean_ms=0.285097 p50_ms=0.252600 p95_ms=0.436900 p99_ms=0.844200 max_ms=1.691800 worst_index=102
+filter=1 draws=192 instances=786432 blended=290480
+blend_draw n=192 mean_ms=0.342232 p50_ms=0.295500 p95_ms=0.463900 p99_ms=1.560300 max_ms=1.582100 worst_index=102
+process working_set_bytes=70213632 peak_working_set_bytes=98344960 private_bytes=94060544
+result=PASS

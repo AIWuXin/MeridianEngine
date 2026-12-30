@@ -1,0 +1,25 @@
+cities=16 each=8192 rows=131072 width=16 groups=8192 lanes=8 closure=1 ticks=6000 nodes=229682 links=576580 targets=64 seats=187 warmup=0
+regional warm_ms=48.552700 regions=18 gates=34 crossings=68 profiles=2 destinations=32 payload_bytes=25868820
+process working_set_bytes=138838016 peak_working_set_bytes=138838016 private_bytes=136355840
+regional_step n=6000 mean_ms=0.171414 p50_ms=0.000100 p95_ms=0.808500 p99_ms=1.376900 max_ms=7.069300 worst_index=593
+regional_active n=2156 mean_ms=0.476939 p50_ms=0.404200 p95_ms=1.085100 p99_ms=2.099800 max_ms=7.069300 worst_index=592
+regional over_12_5=0 late=0 peak_debt_ms=0.000000 close_ms=1.170600 reopen_ms=0.520500 local_close_ms=7.069300 local_open_ms=4.846500
+queries=4174325 hits=4174197 builds=128 evictions=0 gates_searched=384 region_rebuilds=4 target_rebuilds=136 proof_runs=3396062
+checkpoint=512 saved=115715 runs=17993 bytes=15493436 capture_ms=19.915300 restore_ms=44.701000 reheat_ms=45.755200
+process working_set_bytes=297619456 peak_working_set_bytes=395816960 private_bytes=337518592
+separate warm_ms=115.996200 regions=18 gates=34 crossings=68 profiles=2 destinations=32 payload_bytes=25868820
+process working_set_bytes=283107328 peak_working_set_bytes=395816960 private_bytes=343932928
+separate_step n=6000 mean_ms=0.433417 p50_ms=0.000100 p95_ms=2.300400 p99_ms=3.296900 max_ms=14.718100 worst_index=52
+separate_active n=2156 mean_ms=1.206098 p50_ms=1.072400 p95_ms=2.891200 p99_ms=4.416900 max_ms=14.718100 worst_index=51
+separate over_12_5=1 late=1 peak_debt_ms=2.218100 close_ms=4.056000 reopen_ms=1.230300 local_close_ms=7.844200 local_open_ms=6.030900
+separate_builds=64 separate_hits=21962963 separate_searches=320 separate_rebuilds=4
+process working_set_bytes=305844224 peak_working_set_bytes=395816960 private_bytes=353308672
+full warm_ms=1707.950700 tree_bytes=176395776
+process working_set_bytes=433442816 peak_working_set_bytes=433442816 private_bytes=494907392
+full_step n=6000 mean_ms=0.687379 p50_ms=0.000100 p95_ms=2.017400 p99_ms=3.572900 max_ms=1242.576800 worst_index=380
+full_active n=2156 mean_ms=1.912856 p50_ms=0.656000 p95_ms=3.008500 p99_ms=5.165400 max_ms=1242.576800 worst_index=379
+full over_12_5=4 late=199 peak_debt_ms=1230.076800 close_ms=1242.576800 reopen_ms=784.228000 local_close_ms=38.003500 local_open_ms=37.532000
+full_builds=64 full_hits=21962963 full_repairs=256 expanded=30048373
+process working_set_bytes=462712832 peak_working_set_bytes=497029120 private_bytes=513585152
+peak_active=121374 peak_queued=55042 peak_trunk=54985 main_east=24493 main_west=24319 bypass_east=41043 bypass_west=41217 mixed_departures=2447 replanned=12147
+sent=131072 arrived=131072 waited=31348010 last=2156 hops=21950816 travel=117797298 wait_integral=31348010 moving_integral=86449288 methods=3 matched_entries=21950816 byte_equal=15493436 digest=706604810094342957 result=PASS

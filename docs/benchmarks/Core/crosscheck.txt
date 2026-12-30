@@ -1,0 +1,10 @@
+prepare_ms=27.2958
+diversity sinks=1200 cache_limit=32 requests=40000 window=6000 seed=42 mode=2 mix=2 compare=1
+closure_ms=4.4069
+diversity_ticks n=1416 mean_ms=0.643228 p50_ms=0.193000 p95_ms=3.893900 p99_ms=5.553400 max_ms=6.076000 worst_index=2
+first_250 n=250 mean_ms=3.043371 p50_ms=3.067500 p95_ms=5.620100 p99_ms=6.030400 max_ms=6.076000 worst_index=2
+reference_trees=5835 equal_admissions=2345582 equal_arrivals=40000 records_equal=1
+load=102760 units_1_to_4=9961,9931,7495,12613 completed_hops=2345582 wait=13987399
+sent=40000 delivered=40000 hits=0 builds=0 evictions=0 expanded=0 arcs=37955 triangles=463847 customizations=4 overlay_refreshes=8 indexed_queries=2353042 labels=4045898 profile_evictions=0 indexed_profiles=4 compact=4 local=4 label_capacity=5460 equivalent=145413 digest=1512669011947990495
+process working_set_bytes=295895040 peak_working_set_bytes=295895040 private_bytes=296267776
+result=PASS

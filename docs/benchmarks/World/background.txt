@@ -1,0 +1,9 @@
+background rows=30000000 cities=4 lanes=4 seed=464384013 start_tick=110 pace_hz=80 regions=2 warmup=0
+process working_set_bytes=2288111616 peak_working_set_bytes=2359103488 private_bytes=2306088960
+capture_ms=2.7195 capture_and_submit_ms=2.7894 ready_observed_ms=1788.79 advanced_ticks=144 archive_bytes=2091593855 row_pages_copied=177 group_pages_copied=177 copied_payload_bytes=35524608
+regional_in_flight=199 regional_detached_payload_bytes=8847360
+ticks_during_save n=144 mean_ms=1.527966 p50_ms=1.506600 p95_ms=2.185900 p99_ms=3.021000 max_ms=3.178300 worst_index=34
+process working_set_bytes=2370592768 peak_working_set_bytes=2372104192 private_bytes=2386436096
+reference_lanes=1 byte_equal=2091593855
+digest=15884702776743304269 result=PASS
+process working_set_bytes=2360291328 peak_working_set_bytes=2372104192 private_bytes=2376781824

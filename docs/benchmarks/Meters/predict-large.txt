@@ -1,0 +1,6 @@
+synchronized=4000000 cycles=2 lead=50 interval_ms=12.5 conflicts_last=4 partitions=128
+cycle=1 dispatch_ms=0.1283 rebuild_ms=25.644 compute_ms=261.209 first_seen=23 accepted=128 rerun_rows=0 join_and_commit_ms=0.0239 with_fallback_ms=0.0241 total_writer_ms=0.0384 finish_after_planned_ms=0.1173 retired_by_next_step=1 worker_reclaim_ms=10.4192
+cycle=2 dispatch_ms=0.0428 rebuild_ms=25.1631 compute_ms=270.358 first_seen=24 accepted=124 rerun_rows=125000 join_and_commit_ms=0.0117 with_fallback_ms=6.2174 total_writer_ms=6.2336 finish_after_planned_ms=6.5984 retired_by_next_step=0 worker_reclaim_ms=22.4356
+handover_including_reclamation_submit n=2 mean_ms=3.136000 p50_ms=0.038400 p95_ms=6.233600 p99_ms=6.233600 max_ms=6.233600 worst_index=1
+process working_set_bytes=916185088 peak_working_set_bytes=1140183040 private_bytes=920780800
+events=7999996 unused=31995968 digest=7831113363674057354 verified_rows=4000000 result=PASS

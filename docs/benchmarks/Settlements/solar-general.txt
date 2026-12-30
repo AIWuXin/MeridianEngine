@@ -1,0 +1,10 @@
+mode=settlements rows=30000000 places=30000 share=40 lanes=4 days=3 dense=0 stagger=250 compact=0 basins=0 warmup=0
+prepare_ms=42.7014
+process working_set_bytes=114446336 peak_working_set_bytes=114446336 private_bytes=109207552
+loop_ms=9811.11 peak_wakes=903 peak_deliveries=5302
+all_ticks n=18000 mean_ms=0.545004 p50_ms=0.495100 p95_ms=0.919400 p99_ms=1.328000 max_ms=4.068600 worst_index=6483
+districts=30000 agents=12000000 share=40 stagger=250 signature=5319142062919936938 sent=71935800 arrived=71877220 hops=215809631 travel_ticks=1391252382 wait_ticks=286689040 changed=11013850 arrival_digest=11543894854808104698
+visited=12832531 possible=540000000 peak_active=104913 peak_queued=26748 memory_bytes=96000000
+tail_pending=64200 tail_on_road=58580 with_tail_delivered=72000000 with_tail_digest=16443682619185399123
+process working_set_bytes=147877888 peak_working_set_bytes=160493568 private_bytes=143355904
+audit_ms=90.676400 digest=11223026998316967489 over_12.5_ms=0 late_completions=0 peak_synthetic_backlog_ms=0.000000 final_synthetic_backlog_ms=0.000000 result=PASS

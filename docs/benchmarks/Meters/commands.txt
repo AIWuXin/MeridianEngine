@@ -1,0 +1,10 @@
+spread.txt  meridian_meters 7500000 3 6000 0 80
+repacked.txt  meridian_meters 7500000 3 6000 0 80 1 32768
+packed.txt  meridian_meters 7500000 3 6000 1 80
+surge.txt  meridian_meters 1000000 2 6000 2 0
+predict-clean.txt  meridian_forecast 1000000 2 20 0 1
+predict-whole.txt  meridian_forecast 1000000 2 20 1 1
+predict-local.txt  meridian_forecast 1000000 2 20 1 64
+predict-four.txt  meridian_forecast 1000000 2 20 4 64
+predict-late.txt  meridian_forecast 1000000 2 2 0 64
+predict-large.txt  meridian_forecast 4000000 2 50 4 128

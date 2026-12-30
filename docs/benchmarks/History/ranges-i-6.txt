@@ -1,0 +1,11 @@
+passengers=30000000 ports=64 width=4 requests=7500032 spread=600 proof=2 lanes=8 closures=48 ticks=6000 outcomes_bytes=240000000 warmup=0
+range_all n=6000 mean_ms=0.253848 p50_ms=0.001100 p95_ms=2.269900 p99_ms=2.927300 max_ms=10.295100 worst_index=200
+range_busy n=1011 mean_ms=1.501279 p50_ms=1.525100 p95_ms=2.963800 p99_ms=3.453200 max_ms=10.295100 worst_index=200
+range compute_ms=1523.085400 busy_steps=1011 over_12.5_ms=0 issue_ms=1.255300 close_ms=9.356200 reopen_ms=2.075000
+trees_per_port=6 builds=768 hits=27098297 evictions=0
+peak_active=8915927 peak_queued=6352274 peak_runs=2231730 decisions=27099065 admissions=26857512 splits=27316 trip_decisions=108150966 replanned=1075346
+saved_at=200 trips=5520026 runs=1382473 bytes=127204284 take_ms=27.619600 assemble_ms=51.982100 encode_ms=108.240700 decode_ms=246.033400 roundtrip=1
+process working_set_bytes=382615552 peak_working_set_bytes=1280856064 private_bytes=387903488
+proof_lanes=4 independent_ports=64 compared=30000000 byte_equal=127204284 check_wall_ms=7934.436200
+process working_set_bytes=383889408 peak_working_set_bytes=1280856064 private_bytes=385990656
+dispatched=30000000 arrived=30000000 last=1010 hops=107075620 travel=4689918212 time_integral=4689918212 waited=3200818065 wait_integral=3200818065 digest=15280030665350755888 result=PASS

@@ -1,0 +1,7 @@
+recording people=1000000 workers=4 side=512 duration=800 ticks=6000 initial_terminals=1024
+commit_batch n=800 mean_ms=0.014312 p50_ms=0.013500 p95_ms=0.024900 p99_ms=0.034600 max_ms=0.048900 worst_index=661
+branch_tick=200 edits=1024 prefix_ms=0.007800 sorted_inputs=94274 merge_ms=6.918100
+expanded=0 commands=125792 words=1125792 pages=492 raw=8025444 compact=4906499 suffix=2453200 save_ms=7.122700 load_ms=9.203000 checksum=3058662818 resumed_tick=400 active=100158 queued=90138 mid_equal=21549708 final_equal=35145916 compared=1000000 waited=90506678 walked=8002138 queue_area=90506678 moving_area=8002138 last=1149 digest=5244858376055764599
+expanded=1 commands=125793 words=1126816 pages=492 raw=8029568 compact=4913700 suffix=2453200 save_ms=7.024800 load_ms=9.632100 checksum=9931375 resumed_tick=400 active=8918 queued=1221 mid_equal=19359948 final_equal=35145916 compared=1000000 waited=7784250 walked=6625510 queue_area=7784250 moving_area=6625510 last=817 digest=9183381636783782053
+process working_set_bytes=35631104 peak_working_set_bytes=409690112 private_bytes=30191616
+base_equal=1 repeated_receipts=2000000 before_total=98508816 after_total=14409760 before_last=1149 after_last=817 result=PASS

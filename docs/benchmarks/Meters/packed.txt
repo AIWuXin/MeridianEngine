@@ -1,0 +1,12 @@
+meters=7500000 cycles=3 period=6000 layout=1 held_ticks=80 repack=0 window=32768 warmup_ticks=0
+init_ms=388.537
+process working_set_bytes=326025216 peak_working_set_bytes=505966592 private_bytes=325922816
+deadlines=6000 rows_bytes=240001024 positions_bytes=30000000 bucket_bytes=38376000 layout_bytes=0 scratch_bytes=0 reserved_bytes=308377024
+deadlines=6000 rows_bytes=240001024 positions_bytes=30000000 bucket_bytes=30000000 layout_bytes=0 scratch_bytes=90008 reserved_bytes=300091032
+deadlines=6000 rows_bytes=240001024 positions_bytes=30000000 bucket_bytes=30000000 layout_bytes=0 scratch_bytes=40000 reserved_bytes=300041024
+integrate_check_and_restart n=18000 mean_ms=0.047411 p50_ms=0.046700 p95_ms=0.050600 p99_ms=0.059400 max_ms=0.307300 worst_index=14080
+hit_delivery n=18000 mean_ms=0.010417 p50_ms=0.010100 p95_ms=0.012000 p99_ms=0.015900 max_ms=0.189200 worst_index=7827
+apply_next_rates n=18000 mean_ms=0.018856 p50_ms=0.018600 p95_ms=0.019400 p99_ms=0.024700 max_ms=0.235100 worst_index=7824
+during_freeze n=80 mean_ms=0.057330 p50_ms=0.052800 p95_ms=0.095000 p99_ms=0.142300 max_ms=0.142300 worst_index=35
+fork_ms=0.036300 detached_bytes=3203072 over_12.5_ms=0 peak_hits=1250 events=22500000 unused=90000975 audit_ms=102.774700 digest=21536986701282249 result=PASS
+process working_set_bytes=328519680 peak_working_set_bytes=505966592 private_bytes=327299072

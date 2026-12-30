@@ -1,0 +1,41 @@
+replay_pair_ms=187.2 teams=10000 slipped=328 recovered=165 witness_no=17050 delay=34 clocks=completed_intervals
+policy=open team_no=4263 goal=2327 deadline=800 finished=768 late_teams=5115 moved_queue=0 observations=40000 facts=130000 links=120000 reserved_bytes=8000040 digest=1914430261346270000
+ person_no=17049 ticket=17049 sent=86 displaced=0 crossing=0 admitted=158 total_wait=57 joined=190
+ person_no=17050 ticket=17050 sent=86 displaced=0 crossing=0 admitted=145 total_wait=51 joined=177
+ person_no=17051 ticket=17051 sent=86 displaced=0 crossing=0 admitted=144 total_wait=51 joined=181
+ person_no=17052 ticket=17052 sent=86 displaced=0 crossing=0 admitted=158 total_wait=57 joined=195
+ fact=29603 at=86 kind=dispatch subject=17048 value=17049 causes=
+ fact=29604 at=86 kind=dispatch subject=17049 value=17050 causes=
+ fact=29605 at=86 kind=dispatch subject=17050 value=17051 causes=
+ fact=29606 at=86 kind=dispatch subject=17051 value=17052 causes=
+ fact=57085 at=144 kind=cross subject=17050 value=0 causes=29605,
+ fact=57545 at=145 kind=cross subject=17049 value=0 causes=29604,
+ fact=63597 at=158 kind=cross subject=17048 value=0 causes=29603,
+ fact=63598 at=158 kind=cross subject=17051 value=0 causes=29606,
+ fact=72696 at=177 kind=receipt subject=17049 value=51 causes=57545,
+ fact=74551 at=181 kind=receipt subject=17050 value=51 causes=57085,
+ fact=78772 at=190 kind=receipt subject=17048 value=57 causes=63597,
+ fact=81055 at=195 kind=receipt subject=17051 value=57 causes=63598,
+ fact=123887 at=768 kind=done subject=4262 value=2327 causes=72696,74551,78772,81055,
+policy=closed team_no=4263 goal=2327 deadline=800 finished=802 late_teams=5278 moved_queue=4068 observations=40000 facts=134069 links=128136 reserved_bytes=8000040 digest=15130174603379218566
+ person_no=17049 ticket=17049 sent=86 displaced=0 crossing=2 admitted=172 total_wait=55 joined=222
+ person_no=17050 ticket=17050 sent=86 displaced=101 crossing=2 admitted=160 total_wait=50 joined=210
+ person_no=17051 ticket=17051 sent=86 displaced=101 crossing=4 admitted=177 total_wait=68 joined=223
+ person_no=17052 ticket=17052 sent=86 displaced=0 crossing=4 admitted=177 total_wait=60 joined=223
+ fact=29603 at=86 kind=dispatch subject=17048 value=17049 causes=
+ fact=29604 at=86 kind=dispatch subject=17049 value=17050 causes=
+ fact=29605 at=86 kind=dispatch subject=17050 value=17051 causes=
+ fact=29606 at=86 kind=dispatch subject=17051 value=17052 causes=
+ fact=36627 at=101 kind=closure subject=0 value=0 causes=
+ fact=40592 at=101 kind=lost_place subject=17049 value=7 causes=29604,36627,
+ fact=40593 at=101 kind=lost_place subject=17050 value=8 causes=29605,36627,
+ fact=65962 at=160 kind=cross subject=17049 value=2 causes=40592,
+ fact=71208 at=172 kind=cross subject=17048 value=2 causes=29603,
+ fact=73366 at=177 kind=cross subject=17050 value=4 causes=40593,
+ fact=73367 at=177 kind=cross subject=17051 value=4 causes=29606,
+ fact=85425 at=210 kind=receipt subject=17049 value=50 causes=65962,
+ fact=88049 at=222 kind=receipt subject=17048 value=55 causes=71208,
+ fact=88252 at=223 kind=receipt subject=17050 value=68 causes=73366,
+ fact=88253 at=223 kind=receipt subject=17051 value=60 causes=73367,
+ fact=128837 at=802 kind=done subject=4262 value=2327 causes=85425,88049,88252,88253,
+full_replay_ms=159.059 all_admissions=2567778 selected_admissions=40000 identical_explanations=10000 result=PASS

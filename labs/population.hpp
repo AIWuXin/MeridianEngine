@@ -1,0 +1,142 @@
+#pragma once
+
+// Synthetic account traffic, confined to the lab. 4 rows / group,
+// 32 + 48 payload bytes respectively. Each page covers the same families.
+#include "metrics.hpp"
+#include <meridian/executor.hpp>
+#include <meridian/paged_table.hpp>
+#include <array>
+#include <cstdint>
+#include <vector>
+
+namespace lab {
+using namespace meridian;
+using U64 = std::uint64_t;
+using U32 = std::uint32_t;
+using U16 = std::uint16_t;
+
+struct Population {
+    static constexpr U32 period = 6000;
+    static constexpr U64 seed = 0x1badf00d;
+    static constexpr U32 block = 1024;
+    using Rows = PagedTable<block*4,U64,U32,U32,U32,U32,U16,U16,U16,U16>;
+    using Groups = PagedTable<block,U64,U64,U64,U64,U64,U64>;
+    Rows rows;
+    Groups groups;
+
+    struct Delta {
+        std::array<U16, 4> levels;
+        U32 transfer;
+        U64 signal;
+    };
+    std::vector<Delta> staging;
+
+    void initialize(U32 n, Executor& pool) {
+        require(n && !(n % 4), "row count must be a positive multiple of 4");
+        require(!rows.size(), "already initialized");
+        rows.append(n);
+        groups.append(n / 4);
+        pool.run(groups.page_count(), 4, [&](U32, Range range) {
+            for (U32 page = range.begin; page < range.end; ++page) {
+                auto g=groups.edit(page);
+                auto r=rows.edit(page);
+                for (U32 j=0;j<g.size();++j) {
+                    const auto global=g.first()+j;
+                    const U64 key=draw(seed,global,0,0);
+                    g.column<0>()[j]=1'000'000+(key&4095);
+                    g.column<2>()[j]=key;
+                    g.column<3>()[j]=global/250;
+                    for (U32 i=4*j;i<4*j+4;++i) {
+                        const U64 id=r.handle(i).value();
+                        const U64 x=draw(seed,id,1,0);
+                        r.column<0>()[i]=id;
+                        r.column<1>()[i]=global;
+                        r.column<2>()[i]=static_cast<U32>((x>>16)%50'000);
+                        r.column<3>()[i]=global/250;
+                        r.column<4>()[i]=static_cast<U32>(x>>32);
+                        r.column<5>()[i]=static_cast<U16>(x&63);
+                        r.column<6>()[i]=static_cast<U16>((x>>6)&255);
+                        r.column<7>()[i]=static_cast<U16>(500+x%500);
+                    }
+                }
+            }
+        });
+    }
+
+    // Read the previous state into disjoint output ranges. Commit in order.
+    void step(Tick tick, Executor& pool) {
+        const auto work=periodic_slice(groups.extent(),tick,period);
+        const auto day=tick/period;
+        staging.resize(work.size());
+        auto produce=[&](U32,Range part) {
+            U32 offset=work.begin+part.begin;
+            while (offset<work.begin+part.end) {
+                const auto g=groups.page(offset/block);
+                const auto r=rows.page(offset/block);
+                const auto end=std::min(work.begin+part.end,g.first()+g.size());
+                for (;offset<end;++offset) {
+                    const auto j=offset-g.first();
+                    auto& d=staging[offset-work.begin];
+                    d.transfer=0;
+                    d.signal=g.column<2>()[j];
+                    for (U32 k=0;k<4;++k) {
+                        const U32 i=j*4+k;
+                        const auto noise=draw(seed,r.column<0>()[i],2,day);
+                        const auto x=r.column<7>()[i];
+                        const auto y=(3u*x+(noise&1023u)+r.column<6>()[i])/4;
+                        d.levels[k]=static_cast<U16>(y);
+                        d.transfer+=1+static_cast<U32>(y%8);
+                        d.signal=mix64(d.signal+y+r.column<2>()[i]);
+                    }
+                }
+            }
+        };
+        // Thousands of short jobs have higher wake-up cost than local work.
+        pool.run(work.size(),2048,produce);
+        // Detach the whole write range before mutating any account.
+        if (!work.size()) return;
+        for (U32 p=work.begin/block;p<=(work.end-1)/block;++p) {
+            static_cast<void>(groups.edit(p));
+            static_cast<void>(rows.edit(p));
+        }
+        U32 offset=work.begin;
+        while (offset<work.end) {
+            auto g=groups.edit(offset/block);
+            auto r=rows.edit(offset/block);
+            const auto end=std::min(work.end,g.first()+g.size());
+            for (;offset<end;++offset) {
+                const auto j=offset-g.first();
+                const auto& d=staging[offset-work.begin];
+                const auto amount=std::min<U64>(d.transfer,g.column<0>()[j]);
+                g.column<0>()[j]-=amount;
+                g.column<1>()[j]+=amount;
+                g.column<2>()[j]=d.signal;
+                g.column<4>()[j]+=1;
+                g.column<5>()[j]=tick;
+                for (U32 k=0;k<4;++k) r.column<7>()[4*j+k]=d.levels[k];
+            }
+        }
+    }
+
+    U64 audit(U64 days) const {
+        U64 sum=0;
+        for (U32 p=0;p<groups.page_count();++p) {
+            auto g=groups.page(p);
+            auto r=rows.page(p);
+            for (U32 j=0;j<g.size();++j) {
+                const auto global=g.first()+j;
+                require(g.column<4>()[j]==days,"missing or repeated update");
+                require(g.column<0>()[j]+g.column<1>()[j]==
+                    1'000'000+(draw(seed,global,0,0)&4095),"account mismatch");
+                sum+=mix64(g.column<2>()[j]+g.column<1>()[j]);
+                for (U32 i=4*j;i<4*j+4;++i) {
+                    require(r.column<0>()[i]==r.handle(i).value(),"identity mismatch");
+                    require(r.column<1>()[i]==global,"membership mismatch");
+                    sum+=mix64(r.column<0>()[i]+r.column<7>()[i]);
+                }
+            }
+        }
+        return sum;
+    }
+};
+} // namespace lab

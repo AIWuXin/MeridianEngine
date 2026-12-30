@@ -1,0 +1,14 @@
+overland level=10 samples=6291456 sites=30000 seed=87291 lanes=4 generation_ms=183.403 flood_ms=324.488 choose_ms=70.6009 access_ms=361.377 access_bytes=257949696 water_bytes=75497472
+surface_dm=-90 edits=0 repair_ms=0 invalidated=0 affected=0 expanded=2614508 peak_frontier=285436 corridors=84325 edges_full_scan_ms=79.8063 audited_samples=1203635 cross_face_links=1061 links_signature=6338000458645255725
+surface_dm=90 edits=35148 repair_ms=6.6843 invalidated=46751 affected=46751 expanded=11147 peak_frontier=5864 corridors=84044 edges_full_scan_ms=68.6895 audited_samples=1196504 cross_face_links=1059 links_signature=6951131228671124494 cold_check_ms=363.071 cold_equal=1
+changed_terminals=2750 patch_links=8786 patch_ms=14.3647 incremental_equal=1
+surface_dm=-90 edits=35148 repair_ms=9.9206 invalidated=35148 affected=44620 expanded=42884 peak_frontier=18561 corridors=84325 edges_full_scan_ms=68.2546 audited_samples=1203635 cross_face_links=1061 links_signature=6338000458645255725 cold_check_ms=358.976 cold_equal=1
+changed_terminals=2750 patch_links=9067 patch_ms=13.0942 incremental_equal=1
+fine_changes=70296 affected_samples=120075 cycle_equal=1
+shoreline_access_repair n=360 mean_ms=0.056486 p50_ms=0.049100 p95_ms=0.083400 p99_ms=0.286300 max_ms=0.612000 worst_index=185
+shoreline_patch_graph n=360 mean_ms=0.732223 p50_ms=0.709100 p95_ms=0.966500 p99_ms=1.131900 max_ms=1.242200 worst_index=185
+shoreline_access_and_graph n=360 mean_ms=0.788708 p50_ms=0.763700 p95_ms=1.058800 p99_ms=1.277000 max_ms=1.854200 worst_index=185
+largest_component=29610 journeys=29609 submitted_ms=23.146800 checked_route_samples=1080762 longest_cost=14242 hops=7071566 summed_moving_ticks=192176625 summed_wait=2199 completed_at=14243
+overland_traffic n=14243 mean_ms=0.017317 p50_ms=0.014100 p95_ms=0.042400 p99_ms=0.046100 max_ms=4.459100 worst_index=0
+process working_set_bytes=381296640 peak_working_set_bytes=588718080 private_bytes=426569728
+result=PASS

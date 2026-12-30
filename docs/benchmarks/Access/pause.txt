@@ -1,0 +1,11 @@
+mode=visits side=512 requests=250000 window=800 policy=1 restore=0 lead=0 terminals=256 threads=1 warmup=0
+prepare_ms=10.0622 storage_bytes=41037668
+edit_at=200 changes=64 affected=0 blocked=2761 apply_ms=0.0025 worker_ms=0 owner_wait_ms=0 publish_ms=0
+edit_at=600 changes=64 affected=0 blocked=0 apply_ms=0.0018 worker_ms=0 owner_wait_ms=0 publish_ms=0
+loop_ms=109.667 updates=2 ticks=1551 over_12.5_ms=0
+submit_and_step n=1551 mean_ms=0.068657 p50_ms=0.105200 p95_ms=0.147900 p99_ms=0.177800 max_ms=0.253100 worst_index=291
+including_edits n=1551 mean_ms=0.068660 p50_ms=0.105200 p95_ms=0.147900 p99_ms=0.177800 max_ms=0.253100 worst_index=291
+apply n=2 mean_ms=0.002150 p50_ms=0.001800 p95_ms=0.002500 p99_ms=0.002500 max_ms=0.002500 worst_index=0
+peak_queued=70444 peak_paused=34102 peak_moving=5714 peak_served=256 max_wait=730 storage_bytes=41037668
+process working_set_bytes=40185856 peak_working_set_bytes=40185856 private_bytes=45051904
+served=250000 remaining=0 wait_ticks=42907887 walk_ticks=4482072 queue_integral=42907887 moving_integral=4482072 digest=7407293801080052136 result=PASS

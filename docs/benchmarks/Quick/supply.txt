@@ -1,0 +1,8 @@
+supply seed=42 warmup=0
+closed=0 orders=40000 received=100000 transferred=300000 within_140_ticks=63167 late_orders=14776 peak_open=20854 shipment_digest=2280071187375730916 trip_digest=2146024969245936305
+sample id=3642 ticket=3643 dispatch=18 queued_on=0 at=99 crossed_on=0 arrival=133 wait=30 deadline=158
+travel_and_exchange n=449 mean_ms=0.121222 p50_ms=0.083500 p95_ms=0.259700 p99_ms=0.326300 max_ms=0.927300 worst_index=0
+closed=1 orders=40000 received=100000 transferred=300000 within_140_ticks=59811 late_orders=16079 peak_open=22781 shipment_digest=9913668306474292876 trip_digest=7242098063234032341
+sample id=3642 ticket=3643 dispatch=18 queued_on=0 at=99 crossed_on=2 arrival=162 wait=31 deadline=158
+travel_and_exchange n=526 mean_ms=0.110317 p50_ms=0.086300 p95_ms=0.265100 p99_ms=0.331400 max_ms=1.107300 worst_index=100
+lost_timely_units=3356 added_late_orders=1303 sample_delay=29 result=PASS

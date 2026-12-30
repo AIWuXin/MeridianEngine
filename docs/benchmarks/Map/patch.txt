@@ -1,0 +1,8 @@
+surface_cells=1000000 depth=21 steps=360 batch=1 seed=42035
+initial_build_ms=105.345 initial_runs=1000000 initial_pages=3907 layer_bytes=32266448 setup_ms=115.698
+layer_edit_and_diff n=360 mean_ms=0.081741 p50_ms=0.075800 p95_ms=0.111900 p99_ms=0.169400 max_ms=0.330900 worst_index=0
+layer_raster_64 n=360 mean_ms=0.008303 p50_ms=0.008200 p95_ms=0.008600 p99_ms=0.011500 max_ms=0.014700 worst_index=200
+layer_queries_1024 n=360 mean_ms=0.408435 p50_ms=0.396600 p95_ms=0.532300 p99_ms=0.634400 max_ms=0.747100 worst_index=179
+edits=360 shared_pages=1406160 source_pages=1406520 snapshot_ms=5.262900 restore_ms=16.366900 marked_leaves=16384000000 restored_runs=1000000 original_intact=1 digest=3894144286570649816
+process working_set_bytes=126353408 peak_working_set_bytes=150249472 private_bytes=121946112
+result=PASS

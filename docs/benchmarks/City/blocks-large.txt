@@ -1,0 +1,12 @@
+mode=blocks side=1000 plots=1000000 cells=3049450 frames=360 swaps=8 generator_ms=9.5476 occupancy_ms=171.134 view_ms=77.9635 pages=8836 index_bytes=41631592
+process working_set_bytes=292450304 peak_working_set_bytes=316334080 private_bytes=291729408
+patch_records=5760 patch_bytes=374592
+commit_and_snapshot n=360 mean_ms=0.158548 p50_ms=0.151000 p95_ms=0.214300 p99_ms=0.255900 max_ms=0.403200 worst_index=161
+exact_difference n=360 mean_ms=0.027257 p50_ms=0.026100 p95_ms=0.032800 p99_ms=0.041900 max_ms=0.074600 worst_index=319
+viewport_query n=360 mean_ms=0.048808 p50_ms=0.024200 p95_ms=0.138700 p99_ms=0.246100 max_ms=0.402100 worst_index=54
+query_and_project n=360 mean_ms=0.194331 p50_ms=0.079400 p95_ms=0.611100 p99_ms=0.706000 max_ms=0.829900 worst_index=54
+clipped_totals n=360 mean_ms=0.019614 p50_ms=0.014600 p95_ms=0.050200 p99_ms=0.057400 max_ms=0.065900 worst_index=181
+linear_reference n=9 mean_ms=2.762722 p50_ms=2.613300 p95_ms=3.391700 p99_ms=3.391700 max_ms=3.391700 worst_index=5
+returned=5762174 visible=2876011 selected_cells=17511096 max_returned=56169 page_visits=57413 max_pages=576 min_shared=8820 changes=5760 max_error_px=5.642506e-09 rebuild_and_restore_ms=496.564400
+process working_set_bytes=562929664 peak_working_set_bytes=693248000 private_bytes=571420672
+original_intact=1 restored_equal=1 digest=14300958577523524933 result=PASS

@@ -1,0 +1,14 @@
+streets layout_ms=17.4184 graph_ms=31.8094 grid=768x768 plots=81141 layout=5176504172623315113
+street_cells=51714 connected=50569 footpaths=7293 original_links=123046 nodes=14355 links=36032 graph_bytes=6532248 longest_approach=134 homes=7245 workplaces=819 wells=302 isolated_homes=0 isolated_sites=0 main_quota=10 north_quota=9 streets_digest=1859965753644725122
+riders=100000 disrupted=1 solver=1 checkpoint=0 content=5946891735876704297 roster=8763930632568166264 setup_ms=50.008200 index_ms=43.075000 profile_slots=176 hub_records=1801069 hub_bytes=15214692
+policy_tick=700 closed=1 sent_at_sample=97223 arrived_at_sample=64336 moving_at_sample=29835 queued_at_sample=3052 main_line=0 north_line=3046
+at_work=100000 last_arrival=2151
+street_all n=6000 mean_ms=0.297700 p50_ms=0.044900 p95_ms=1.236400 p99_ms=1.526200 max_ms=2.142200 worst_index=3713
+street_outbound_active n=2151 mean_ms=0.353590 p50_ms=0.164300 p95_ms=0.983300 p99_ms=1.098900 max_ms=1.385900 worst_index=393
+street_inbound_active n=2151 mean_ms=0.476791 p50_ms=0.207600 p95_ms=1.418000 p99_ms=1.780400 max_ms=2.142200 worst_index=713
+street_bridge_change n=2 mean_ms=0.458800 p50_ms=0.170300 p95_ms=0.747300 p99_ms=0.747300 max_ms=0.747300 worst_index=0
+leg=0 sent=100000 arrived=100000 latest=2151 main=1380 north=20577 elapsed=26436969 wait=2492379 hops=7094468
+leg=1 sent=100000 arrived=100000 latest=5151 main=4301 north=17656 elapsed=24509491 wait=864243 hops=7004633
+peak_travelers=33204 peak_queue=4602 active_ticks=4302 over_12.5_ms=0 queries=14099101 shared_queries=14035979 evictions=0 table_queries=0 loads=0 digest=11358399597947111177 queued_tick_sum=3356622 all_home=1
+process working_set_bytes=73478144 peak_working_set_bytes=75452416 private_bytes=79335424
+result=PASS

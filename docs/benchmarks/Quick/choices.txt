@@ -1,0 +1,19 @@
+applicants=40000 alternatives=8 seats=41900 days=6 proposals_per_slice=4096 free_flow_setup_ms=1.4905
+learn=0 day=1 closure=1 proposals=57336 displaced=13311 first_choice=26834 changed=0 wait=2179403 late=9414 units=100000 digest=13056283817662658638
+learn=0 day=2 closure=1 proposals=57336 displaced=13311 first_choice=26834 changed=0 wait=2179403 late=9414 units=100000 digest=14183443114344693603
+learn=0 day=3 closure=0 proposals=57336 displaced=13311 first_choice=26834 changed=0 wait=933352 late=2286 units=100000 digest=11036482611151540055
+learn=0 day=4 closure=1 proposals=57336 displaced=13311 first_choice=26834 changed=0 wait=2179403 late=9414 units=100000 digest=7886572237808608319
+learn=0 day=5 closure=1 proposals=57336 displaced=13311 first_choice=26834 changed=0 wait=2179403 late=9414 units=100000 digest=13048542252513834533
+learn=0 day=6 closure=0 proposals=57336 displaced=13311 first_choice=26834 changed=0 wait=933352 late=2286 units=100000 digest=12945653438090931484
+learn=1 day=1 closure=1 proposals=57336 displaced=13311 first_choice=26834 changed=0 wait=2179403 late=9414 units=100000 digest=13056283817662658638
+learn=1 day=2 closure=1 proposals=53290 displaced=9924 first_choice=29278 changed=29208 wait=2141557 late=9083 units=100000 digest=1867836533524832361
+learn=1 day=3 closure=0 proposals=53734 displaced=9683 first_choice=29178 changed=28515 wait=846514 late=113 units=100000 digest=12640102840045591803
+learn=1 day=4 closure=1 proposals=61828 displaced=14818 first_choice=25216 changed=26212 wait=2204078 late=9377 units=100000 digest=1007202388388904615
+learn=1 day=5 closure=1 proposals=63587 displaced=16095 first_choice=24153 changed=29892 wait=2057818 late=9148 units=100000 digest=7359217388049441187
+learn=1 day=6 closure=0 proposals=62071 displaced=14874 first_choice=24628 changed=29689 wait=905210 late=564 units=100000 digest=9112174115809152336
+score_rows n=6 mean_ms=1.573150 p50_ms=1.538400 p95_ms=1.862100 p99_ms=1.862100 max_ms=1.862100 worst_index=5
+validate_and_prepare n=6 mean_ms=0.442100 p50_ms=0.439000 p95_ms=0.473900 p99_ms=0.473900 max_ms=0.473900 worst_index=2
+proposal_slice n=90 mean_ms=0.064852 p50_ms=0.078100 p95_ms=0.115100 p99_ms=0.120400 max_ms=0.120400 worst_index=70
+transport_and_ledger n=2830 mean_ms=0.100670 p50_ms=0.076500 p95_ms=0.211400 p99_ms=0.251800 max_ms=1.015000 worst_index=2481
+changed_total=143516 visits=240000 replay_lanes=1 replay_budget=1733 final_digest=9112174115809152336 result=PASS
+process working_set_bytes=11096064 peak_working_set_bytes=30375936 private_bytes=3817472
