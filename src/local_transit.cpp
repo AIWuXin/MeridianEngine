@@ -44,14 +44,82 @@ struct List {
     }
 };
 
+U64 rank_key(const Slot* slots,U16 id) noexcept {
+    const auto& s=slots[id];
+    return (U64{s.priority}<<48)|(U64{s.ready}<<16)|id;
+}
+struct Chain {
+    U16 head=none,tail=none;
+    void append(Slot* slots,U16 id) noexcept {
+        if (head==none) head=id;
+        else slots[tail].next=id;
+        slots[id].next=none;
+        tail=id;
+    }
+    U16 take(const Slot* slots) noexcept {
+        const auto id=head;
+        head=slots[id].next;
+        if (head==none) tail=none;
+        return id;
+    }
+};
 struct Gate {
     // Keep newcomers in intrusive lists. Only contended lanes need a
     // rank heap. A rank is exactly (priority:16, queue start:32, id:16).
     std::vector<U64> heap;
     List incoming;
+    std::array<Chain,2> queues;
+    U16 queued=0;
     U8 service=absent,previous=absent;
     bool active=false;
-    std::size_t size() const noexcept {return heap.size()+incoming.count;}
+    std::size_t size() const noexcept {return heap.size()+incoming.count+queued;}
+    template<class F> void drain(Slot* slots,F&& use) {
+        incoming.drain(slots,use);
+        for (auto& q:queues) while (q.head!=none) use(q.take(slots));
+        queued=0;
+        for (auto key:heap) use(static_cast<U16>(key));
+        heap.clear();
+    }
+    // Only append a provably monotone batch. Old ages after a replan, a
+    // third priority or a large batch use the general heap. Do all checks
+    // first, so falling back never loses a member of the incoming list.
+    bool append_pair(Slot* slots) noexcept {
+        constexpr U32 capacity=32;
+        if (!heap.empty() || incoming.count>capacity) return false;
+        if (!incoming.count) return true;
+        std::array<U64,capacity> batch;
+        U32 n=0;
+        bool ordered=true;
+        for (auto id=incoming.head;id!=none;id=slots[id].next) {
+            const auto priority=slots[id].priority;
+            if (priority>1) return false;
+            const auto tail=queues[priority].tail;
+            const auto key=rank_key(slots,id);
+            if (tail!=none && key<rank_key(slots,tail)) return false;
+            if (n && key<batch[n-1]) ordered=false;
+            batch[n++]=key;
+        }
+        if (!ordered) std::sort(batch.begin(),batch.begin()+n);
+        for (U32 i=0;i<n;++i)
+            queues[batch[i]>>48].append(slots,static_cast<U16>(batch[i]));
+        queued+=incoming.count;
+        incoming={};
+        return true;
+    }
+    void merge_heap(Slot* slots) {
+        const auto cmp=std::greater<U64>{};
+        const bool rebuild=heap.empty();
+        if (queued) {
+            for (auto& q:queues) while (q.head!=none)
+                heap.push_back(rank_key(slots,q.take(slots)));
+            queued=0;
+        }
+        incoming.drain(slots,[&](U16 id){
+            heap.push_back(rank_key(slots,id));
+            if (!rebuild) std::push_heap(heap.begin(),heap.end(),cmp);
+        });
+        if (rebuild) std::make_heap(heap.begin(),heap.end(),cmp);
+    }
 };
 constexpr bool valid(Passage p) noexcept {
     return p.ticks && p.ticks<=LocalTransit::max_ticks && p.penalty<=UINT32_MAX-p.ticks;
@@ -68,7 +136,7 @@ template<class T> U64 bytes(const std::vector<T>& v) noexcept {
 } // namespace
 
 struct LocalTransit::Impl {
-    U32 nodes,ids,access;
+    U32 nodes,ids,access,capacity;
     std::vector<Link> edges;
     Timetable timetable;
     Tick epoch=0,clock=0;
@@ -81,12 +149,13 @@ struct LocalTransit::Impl {
     std::array<List,64> wheel;
     U64 occupied=0;
     U32 moving=0,total=0;
+    bool prefer_pair=false;
 
     // Reverse adjacency plus a lazy row of original first links per
     // destination. A mixed profile never enters this solver.
     std::vector<U8> incoming,ready,via;
     Impl(U32 n,std::vector<Link> roads,U32 count,Timetable table,U32 mask)
-        :nodes(n),ids(count),access(mask),edges(std::move(roads)),timetable(std::move(table)) {
+        :nodes(n),ids(count),access(mask),capacity(count),edges(std::move(roads)),timetable(std::move(table)) {
         if (!ids || ids>max_ids || !access || !supported(nodes,edges,timetable))
             throw std::invalid_argument("unsupported local transit profile");
         slots.reset(new Slot[ids]);
@@ -222,21 +291,20 @@ struct LocalTransit::Impl {
                 schedule(id,end);
                 if constexpr (report) admissions->push_back({id,index,1,clock,end});
             };
-            auto& heap=g.heap;
             if (g.size()<=quota) {
-                g.incoming.drain(data,enter);
-                for (auto r:heap) enter(static_cast<U16>(r));
-                heap.clear();
+                g.drain(data,enter);
                 g.active=false;
+            } else if (prefer_pair && g.append_pair(data)) {
+                for (U32 k=0;k<quota;++k) {
+                    auto& q=g.queues[g.queues[0].head==none?1:0];
+                    enter(q.take(data));
+                    --g.queued;
+                }
+                active[write++]=index;
             } else {
                 const auto cmp=std::greater<U64>{};
-                const bool rebuild=heap.empty();
-                g.incoming.drain(data,[&](U16 id){
-                    auto& s=data[id];
-                    heap.push_back((U64{s.priority}<<48)|(U64{s.ready}<<16)|id);
-                    if (!rebuild) std::push_heap(heap.begin(),heap.end(),cmp);
-                });
-                if (rebuild) std::make_heap(heap.begin(),heap.end(),cmp);
+                g.merge_heap(data);
+                auto& heap=g.heap;
                 for (U32 k=0;k<quota;++k) {
                     std::pop_heap(heap.begin(),heap.end(),cmp);
                     enter(static_cast<U16>(heap.back()));
@@ -330,13 +398,11 @@ void LocalTransit::change(LinkId id,Passage next) {
     current=next;
     auto replan=[&](U16 k){p.plan(k);};
     if (was && !open) {
-        auto& g=p.gates[id];
-        g.incoming.drain(p.slots.get(),replan);
-        for (auto key:g.heap) replan(static_cast<U16>(key));
-        g.heap.clear();
+        p.gates[id].drain(p.slots.get(),replan);
     }
     if (!was && open) p.blocked.drain(p.slots.get(),replan);
 }
+void LocalTransit::prefer_two_queues(bool enabled) noexcept {impl_->prefer_pair=enabled;}
 std::span<const Arrival> LocalTransit::step(std::vector<Admission>* admissions) {
     auto& p=*impl_;
     if (p.clock>=last_clock || p.relative()==UINT32_MAX)
@@ -405,15 +471,39 @@ bool LocalTransit::restore(const TransitState& state) {
     Transit reference(1,{});
     if (!reference.restore(state)) return false;
     auto next=std::make_unique<Impl>(state.nodes,state.links,p.ids,state.timetable,p.access);
+    next->prefer_pair=p.prefer_pair;
     next->clock=state.now;
     next->epoch=base;
     for (auto& j:state.journeys) next->import_trip(j);
     impl_=std::move(next);
     return true;
 }
+bool LocalTransit::restart_empty(Tick at,std::span<const Passage> passages,U32 count,U32 access) {
+    auto& p=*impl_;
+    if (p.total || at>last_clock || !count || count>max_ids || !access ||
+        passages.size()!=p.edges.size() || !std::ranges::all_of(passages,valid)) return false;
+    // Allocate before committing. Dead slot contents are unobservable:
+    // submit writes all fields before scheduling, live is initially zero.
+    if (count>p.capacity) {
+        std::unique_ptr<Slot[]> larger(new Slot[count]);
+        p.live.reserve((count+63)/64);
+        p.slots=std::move(larger);
+        p.capacity=count;
+    }
+    p.ids=count;
+    p.live.assign((count+63)/64,0);
+    p.access=access;
+    p.epoch=p.clock=at;
+    p.arrivals.clear();
+    // With no outstanding ids every active list and queue is empty.
+    // Keep reverse adjacency and periodic lines, invalidate all route rows.
+    std::fill(p.ready.begin(),p.ready.end(),U8{0});
+    for (U32 i=0;i<passages.size();++i) p.edges[i].passage=passages[i];
+    return true;
+}
 U64 LocalTransit::payload_bytes() const noexcept {
     auto& p=*impl_;
-    U64 result=p.ids*sizeof(Slot)+bytes(p.edges)+bytes(p.timetable.lines)+bytes(p.live)+
+    U64 result=p.capacity*sizeof(Slot)+bytes(p.edges)+bytes(p.timetable.lines)+bytes(p.live)+
         bytes(p.gates)+bytes(p.active)+bytes(p.arrivals)+bytes(p.incoming)+bytes(p.ready)+bytes(p.via);
     for (auto& l:p.timetable.lines) result+=bytes(l.offsets);
     for (auto& g:p.gates) result+=bytes(g.heap);

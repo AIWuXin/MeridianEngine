@@ -1,4 +1,5 @@
 #include "comparison.hpp"
+#include "ss_options.hpp"
 #include <string_view>
 #include <string>
 
@@ -23,7 +24,7 @@ struct Scratch {
 // reference run with a different worker count at both checkpoints.
 int main(int argc,char** argv) try {
     using namespace lab;
-    require(argc>=3,"usage: interchange write|write-compact|relay|verify input-or-output [output] [--world|--workshops|--world-workshops|--settlements|--world-settlements|--basins|--world-basins|--capital|--world-capital]");
+    require(argc>=3,"usage: interchange write|write-compact|relay|verify input-or-output [output] [--ss] [--world|--workshops|--world-workshops|--settlements|--world-settlements|--basins|--world-basins|--capital|--world-capital]");
     const std::string_view mode=argv[1];
     const fs::path path=argv[2];
     const bool write=mode=="write" || mode=="write-compact",relay=mode=="relay";
@@ -35,20 +36,26 @@ int main(int argc,char** argv) try {
     const bool world=option=="--world-capital" || option=="--world-basins" ||
                      option=="--world" || option=="--world-workshops" || option=="--world-settlements";
     const bool work=local || option=="--workshops" || option=="--world-workshops";
-    const auto count=argc-static_cast<int>(world || work);
+    const bool fast=argc>=5 && std::string_view(argv[argc-2])=="--ss";
+    require(!fast || (capital && !write),"--ss needs a capital reader");
+    const auto count=argc-static_cast<int>(world || work)-static_cast<int>(fast);
     require((write || mode=="verify")?count==3:(relay && count==4),"bad interchange mode");
     constexpr U32 cities=4;
     const U32 rows=world?30'000'000:1'200'000;
     Stopwatch elapsed;
     Executor pool(write?1:4);
     auto clean=std::make_unique<Scenario>();
+    std::unique_ptr<Execution> optimized;
     clean->initialize(rows,cities,1,pool,true,world?2u:1u,work?1u:0u,local,basins,capital);
     // A round trip must resume both the morning queue and the same
     // residents on their way home, after their work orders have settled.
     const Tick first=capital?310:110;
     const Tick second=capital?3'150:local?1'223:regions::restart;
-    auto advance=[&](Scenario& w,Tick end) {
-        while (w.calendar.now()<end) w.step(pool);
+    auto advance=[&](Scenario& w,Tick end,Execution* trial=nullptr) {
+        while (w.calendar.now()<end) {
+            if (trial) trial->step(w);
+            else w.step(pool);
+        }
         require(w.calendar.now()==end,"wrong boundary");
     };
     auto emit=[&](Scenario& w,const fs::path& out) {
@@ -73,6 +80,13 @@ int main(int argc,char** argv) try {
         ArchiveReader reader(file,{world?4ULL<<30:256ULL<<20,128});
         auto loaded=Scenario::load(reader);
         require(loaded->header()==clean->header(),"incompatible world");
+        if (fast) {
+            optimized=std::make_unique<Execution>(8,6);
+            Methods methods{8,Methods::candidate};
+            methods.apply(*loaded);
+            std::cout<<" trial_lanes=8 town_lanes=6";
+            methods.print();
+        }
         if (capital) {
             auto& c=loaded->cities.front();
             require(c.back && c.returning()==!relay && c.transport.counts().total()>0,
@@ -99,10 +113,10 @@ int main(int argc,char** argv) try {
             compare(*loaded,path);
         }
         if (relay) {
-            advance(*loaded,second);
+            advance(*loaded,second,optimized.get());
             emit(*loaded,argv[3]);
         }
-        advance(*loaded,Population::period);
+        advance(*loaded,Population::period,optimized.get());
         advance(*clean,Population::period);
         const auto key=loaded->audit(1);
         require(clean->audit(1)==key,"foreign resume diverged");

@@ -1,5 +1,6 @@
 #pragma once
 #include "metrics.hpp"
+#include "step_log.hpp"
 #include <meridian/transit.hpp>
 #include <algorithm>
 #include <array>
@@ -158,16 +159,20 @@ struct Crossing {
         }
         switch_bridge(closed);
     }
-    void return_step(Tick phase) {
+    void return_step(Tick phase,proof::TrafficLog* log=nullptr) {
         const auto tick=transport.now();
         auto& b=*back;
         require(delivered==requests,"unfinished outbound commute");
         while (b.sent<requests && local[b.sent].start+return_at==phase) {
             auto& r=local[b.sent];
-            require(transport.submit({b.sent,r.target,r.home}),"rejected homeward trip");
+            const Request request{b.sent,r.target,r.home};
+            require(transport.submit(request),"rejected homeward trip");
+            if (log) log->requests.push_back(request);
             ++b.sent;
         }
-        for (auto& a:transport.step()) {
+        const auto returning_now=transport.step(UINT32_MAX,log?&log->admissions:nullptr);
+        if (log) log->arrivals.assign(returning_now.begin(),returning_now.end());
+        for (auto& a:returning_now) {
             const auto id=static_cast<unsigned>(a.id);
             auto& data=b.timings.at(id);
             require(a.id<b.sent && a.start%cycle==local[id].start+return_at && a.finish==tick &&
@@ -185,7 +190,13 @@ struct Crossing {
     }
     std::span<const Arrival> step(bool closure, std::uint32_t budget = UINT32_MAX,
                                   std::vector<Admission>* report=nullptr,
-                                  std::span<const std::uint8_t> filter={}) {
+                                  std::span<const std::uint8_t> filter={},
+                                  proof::TrafficLog* log=nullptr) {
+        if (log) {
+            require(!report && filter.empty(),"conflicting traffic diagnostics");
+            log->reset();
+            report=&log->admissions;
+        }
         auto& t = transport;
         const Tick tick = t.now();
         if (closure && tick == close_at) edit(true);
@@ -193,16 +204,19 @@ struct Crossing {
         if (back) {
             if (phase==reopen_at) switch_bridge(false);
             if (phase>=return_at) {
-                return_step(phase);
+                return_step(phase,log);
                 return {}; // The afternoon does not mint a second work order.
             }
         }
         while (sent < requests && local[sent].start == phase) {
             const auto& r = local[sent];
-            require(t.submit({sent, r.home, r.target}), "rejected request");
+            const Request request{sent,r.home,r.target};
+            require(t.submit(request), "rejected request");
+            if (log) log->requests.push_back(request);
             ++sent;
         }
         auto results = t.step(budget,report,filter);
+        if (log) log->arrivals.assign(results.begin(),results.end());
         if (blocked()) {
             require(t.queue_size(main())==0 && t.queue_size(back?back->bridges[1]:1u)==0,
                 "queue on closed link");

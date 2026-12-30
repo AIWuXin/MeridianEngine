@@ -45,6 +45,9 @@ struct MeterState {
     Tick now{};
     std::vector<Meter> rows;
     bool operator==(const MeterState&) const = default;
+    // Validate and write the same canonical rows as Meters::write, without
+    // allocating a temporary scheduler. Reject invalid values before begin.
+    void write(ArchiveWriter& writer,std::uint32_t tag) const;
 };
 
 // Exact integration of independent, piecewise linear quantities. No scans

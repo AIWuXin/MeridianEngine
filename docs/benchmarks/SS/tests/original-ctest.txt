@@ -1,0 +1,180 @@
+Test project ./out/ss-ref
+      Start  1: Core.event_order
+      Start  2: Core.sorting
+      Start  3: Core.foundation
+      Start  4: Core.calendar
+ 1/86 Test  #1: Core.event_order .................   Passed    0.38 sec
+ 2/86 Test  #3: Core.foundation ..................   Passed    0.17 sec
+      Start  5: Core.regions
+      Start  6: Core.paged_array
+ 3/86 Test  #4: Core.calendar ....................   Passed    0.77 sec
+ 4/86 Test  #5: Core.regions .....................   Passed    0.64 sec
+ 5/86 Test  #2: Core.sorting .....................   Passed    0.95 sec
+      Start  7: Core.block_store
+      Start  8: Core.meters
+      Start  9: Core.matching
+ 6/86 Test  #6: Core.paged_array .................   Passed    1.15 sec
+ 7/86 Test  #7: Core.block_store .................   Passed    0.82 sec
+ 8/86 Test  #8: Core.meters ......................   Passed    0.47 sec
+      Start 10: Core.apportion
+      Start 11: Core.scheduled
+      Start 12: Core.site_grid
+ 9/86 Test  #9: Core.matching ....................   Passed    0.67 sec
+10/86 Test #10: Core.apportion ...................   Passed    0.47 sec
+11/86 Test #11: Core.scheduled ...................   Passed    0.19 sec
+      Start 13: Core.site_plan
+      Start 14: Core.site_view
+      Start 15: Core.routes
+12/86 Test #12: Core.site_grid ...................   Passed    0.39 sec
+13/86 Test #13: Core.site_plan ...................   Passed    0.28 sec
+      Start 16: Core.region_routes
+      Start 17: Core.route_chains
+14/86 Test #14: Core.site_view ...................   Passed    0.38 sec
+15/86 Test #15: Core.routes ......................   Passed    0.28 sec
+      Start 18: Core.hubs
+      Start 19: Core.directions
+16/86 Test #16: Core.region_routes ...............   Passed    0.79 sec
+17/86 Test #17: Core.route_chains ................   Passed    0.69 sec
+      Start 20: Core.hub_scan
+      Start 21: Core.transit
+18/86 Test #18: Core.hubs ........................   Passed    1.24 sec
+19/86 Test #19: Core.directions ..................   Passed    0.93 sec
+      Start 22: Core.range_transit
+      Start 23: Core.transit_partitions
+20/86 Test #20: Core.hub_scan ....................   Passed    0.94 sec
+21/86 Test #21: Core.transit .....................   Passed    0.49 sec
+      Start 24: Core.local_transit
+      Start 25: Core.sleeping
+22/86 Test #23: Core.transit_partitions ..........   Passed    0.77 sec
+      Start 26: Core.flow_reference
+23/86 Test #25: Core.sleeping ....................   Passed    0.27 sec
+      Start 27: Core.services
+24/86 Test #24: Core.local_transit ...............   Passed    0.73 sec
+25/86 Test #26: Core.flow_reference ..............   Passed    0.24 sec
+      Start 28: Core.exchange
+      Start 29: Core.ledger
+26/86 Test #27: Core.services ....................   Passed    0.37 sec
+27/86 Test #28: Core.exchange ....................   Passed    0.24 sec
+      Start 30: Core.archive
+      Start 31: Core.packing
+28/86 Test #29: Core.ledger ......................   Passed    0.26 sec
+29/86 Test #30: Core.archive .....................   Passed    0.16 sec
+      Start 32: Core.history
+      Start 33: Core.journal
+30/86 Test #31: Core.packing .....................   Passed    0.22 sec
+      Start 34: Core.command_log
+31/86 Test #22: Core.range_transit ...............   Passed    1.88 sec
+32/86 Test #33: Core.journal .....................   Passed    0.16 sec
+      Start 35: Core.loading
+      Start 36: Core.retirement
+33/86 Test #35: Core.loading .....................   Passed    0.21 sec
+      Start 37: Core.paged
+34/86 Test #32: Core.history .....................   Passed    0.56 sec
+      Start 38: Core.cow_block
+35/86 Test #36: Core.retirement ..................   Passed    0.30 sec
+36/86 Test #37: Core.paged .......................   Passed    0.18 sec
+      Start 39: Core.publication
+      Start 40: Planet.planet
+37/86 Test #39: Core.publication .................   Passed    0.15 sec
+38/86 Test #38: Core.cow_block ...................   Passed    0.25 sec
+      Start 41: Planet.grid_projection
+      Start 42: Planet.flood
+39/86 Test #34: Core.command_log .................   Passed    0.87 sec
+40/86 Test #41: Planet.grid_projection ...........   Passed    0.18 sec
+      Start 43: Planet.access
+      Start 44: Planet.access_flow
+41/86 Test #40: Planet.planet ....................   Passed    0.42 sec
+42/86 Test #42: Planet.flood .....................   Passed    0.24 sec
+43/86 Test #43: Planet.access ....................   Passed    0.15 sec
+      Start 45: Planet.access_codec
+      Start 46: Planet.corridor_graph
+      Start 47: Planet.surface
+44/86 Test #46: Planet.corridor_graph ............   Passed    0.14 sec
+      Start 48: Planet.surface_totals
+45/86 Test #45: Planet.access_codec ..............   Passed    0.33 sec
+46/86 Test #44: Planet.access_flow ...............   Passed    0.41 sec
+47/86 Test #47: Planet.surface ...................   Passed    0.15 sec
+      Start 49: Planet.surface_layer
+      Start 50: Planet.tiles
+      Start 51: Planet.stream
+48/86 Test #48: Planet.surface_totals ............   Passed    0.37 sec
+49/86 Test #49: Planet.surface_layer .............   Passed    0.28 sec
+      Start 52: Pixels.pixels
+      Start 53: Pixels.mip_atlas
+50/86 Test #51: Planet.stream ....................   Passed    0.27 sec
+51/86 Test #52: Pixels.pixels ....................   Passed    0.15 sec
+      Start 54: Pixels.clusters
+      Start 55: D3D11.render
+52/86 Test #53: Pixels.mip_atlas .................   Passed    0.27 sec
+      Start 56: D3D11.sprite_layer
+53/86 Test #50: Planet.tiles .....................   Passed    0.65 sec
+54/86 Test #54: Pixels.clusters ..................   Passed    0.28 sec
+      Start 57: Labs.live
+      Start 58: Labs.workshops
+55/86 Test #55: D3D11.render .....................   Passed    0.53 sec
+      Start 59: Labs.settlements
+56/86 Test #56: D3D11.sprite_layer ...............   Passed    0.55 sec
+      Start 60: Labs.visit_trial
+57/86 Test #60: Labs.visit_trial .................   Passed    0.14 sec
+      Start 61: Labs.marks
+58/86 Test #61: Labs.marks .......................   Passed    0.13 sec
+      Start 62: Labs.city_sites
+59/86 Test #62: Labs.city_sites ..................   Passed    0.16 sec
+      Start 63: Labs.streets
+60/86 Test #63: Labs.streets .....................   Passed    0.31 sec
+      Start 64: Labs.street_session
+61/86 Test #59: Labs.settlements .................   Passed    1.04 sec
+      Start 65: Labs.recording
+62/86 Test #65: Labs.recording ...................   Passed    0.27 sec
+      Start 66: Labs.ranges
+63/86 Test #66: Labs.ranges ......................   Passed    0.12 sec
+      Start 67: Labs.range_split
+64/86 Test #67: Labs.range_split .................   Passed    0.05 sec
+      Start 68: Labs.range_proof
+65/86 Test #68: Labs.range_proof .................   Passed    0.07 sec
+      Start 69: Labs.meters
+66/86 Test #57: Labs.live ........................   Passed    2.09 sec
+      Start 70: Labs.forecast
+67/86 Test #69: Labs.meters ......................   Passed    0.18 sec
+      Start 71: Labs.layers
+68/86 Test #71: Labs.layers ......................   Passed    0.10 sec
+      Start 72: Labs.blocks
+69/86 Test #70: Labs.forecast ....................   Passed    0.28 sec
+      Start 73: Labs.street_audit
+70/86 Test #72: Labs.blocks ......................   Passed    0.16 sec
+      Start 74: Labs.visits
+71/86 Test #74: Labs.visits ......................   Passed    0.10 sec
+      Start 75: Labs.visit_prep
+72/86 Test #75: Labs.visit_prep ..................   Passed    0.03 sec
+      Start 76: Labs.work_orders
+73/86 Test #73: Labs.street_audit ................   Passed    0.34 sec
+      Start 77: Labs.choices
+74/86 Test #64: Labs.street_session ..............   Passed    1.50 sec
+      Start 78: Labs.ferry
+75/86 Test #76: Labs.work_orders .................   Passed    1.47 sec
+      Start 79: Labs.reasons
+76/86 Test #77: Labs.choices .....................   Passed    1.72 sec
+      Start 80: Labs.capital
+77/86 Test #79: Labs.reasons .....................   Passed    0.65 sec
+      Start 81: Labs.revisit
+78/86 Test #58: Labs.workshops ...................   Passed    5.32 sec
+      Start 82: Labs.networks
+79/86 Test #78: Labs.ferry .......................   Passed    2.70 sec
+      Start 83: Labs.linked
+80/86 Test #82: Labs.networks ....................   Passed    1.04 sec
+      Start 84: D3D11.text_board
+81/86 Test #83: Labs.linked ......................   Passed    0.98 sec
+      Start 85: Labs.lookup
+82/86 Test #84: D3D11.text_board .................   Passed    0.19 sec
+      Start 86: Labs.retained
+83/86 Test #85: Labs.lookup ......................   Passed    1.26 sec
+84/86 Test #86: Labs.retained ....................   Passed    1.27 sec
+85/86 Test #81: Labs.revisit .....................   Passed    4.02 sec
+86/86 Test #80: Labs.capital .....................   Passed    9.48 sec
+
+100% tests passed, 0 tests failed out of 86
+
+Label Time Summary:
+integration    =  23.59 sec*proc (10 tests)
+
+Total Test time (real) =  22.48 sec

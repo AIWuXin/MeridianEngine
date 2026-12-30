@@ -231,11 +231,7 @@ struct TrafficRun : SessionData {
         world=std::make_unique<Scenario>();
         world->initialize(rows,cities,days,*pool,true,rows==geo::count*1000?2u:1u,work?1u:0u,shifts,basins,expanded);
         if (expanded) poses=std::make_unique<city::StreetCapture>(*world->capital);
-        if (!closure) {
-            for (const auto& event:world->calendar.snapshot())
-                if (event.payload && (!expanded || event.source==0))
-                    require(world->calendar.cancel(event)==1,"cannot cancel closure");
-        }
+        if (!closure) world->set_closures(expanded?BridgePlan::all(cities)-1:0u);
     }
     const Crossing& city() const { return world?world->cities.front():*local; }
     void step() {
@@ -254,7 +250,7 @@ struct TrafficRun : SessionData {
     }
     bool finished() const {
         if (rotation || service_mode) return city().transport.now()>=600 && city().delivered==Crossing::requests;
-        return city().transport.now()==(world?days*Crossing::cycle:600);
+        return city().transport.now()==(world?world->horizon():600);
     }
     void publish(TrafficFrame& out,unsigned watch,U32 location=UINT32_MAX) const {
         if (world) extract(*world,out,watch,crossed,closure,location,poses.get());
@@ -493,7 +489,7 @@ public:
             if (p.expanded) {
                 auto view=frames_.latest();
                 if (!view || view->generation!=p.generation || !view->capital) return false;
-                // Compare the same first-day phase. A 360-day replay is a
+                // Compare the same first-day phase. A full replay is a
                 // separate offline benchmark, never a surprise UI action.
                 p.boundary=static_cast<U32>(view->tick%Crossing::cycle)+1;
                 speed_.store(0);

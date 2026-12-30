@@ -36,7 +36,19 @@ inline MatchInput fixture(U32 people,bool scattered,Executor& workers) {
     return data;
 }
 
-inline void audit(const Matching& solve,bool scattered) {
+// A private result can be checked on the scheduled worker. Only the owner
+// publishes this receipt, and only once it has received the plan at due.
+struct Audit {
+    U64 seats,proposals,assigned,unassigned,displacements,first,digest;
+    bool operator==(const Audit&) const=default;
+    void print() const {
+        std::cout<<"seats="<<seats<<" proposals="<<proposals<<" assigned="<<assigned
+                 <<" unmatched="<<unassigned<<" displaced="<<displacements
+                 <<" first_choice="<<first<<" digest="<<digest<<'\n';
+    }
+};
+
+template<class Solver> Audit inspect(const Solver& solve,bool scattered) {
     const auto& in=solve.input();
     const auto matches=solve.assignments();
     const auto m=static_cast<U32>(in.capacity.size());
@@ -77,13 +89,16 @@ inline void audit(const Matching& solve,bool scattered) {
         for (U32 j=0;j<4;++j) {
             const auto c=in.choices[4*i+j];
             const auto r=c.resource;
+            require(r<m,"invalid preferred resource");
             if (matches[i]==r) break;
             require(occupancy[r]==in.capacity[r] && worst[r]<Rank{c.priority,i},
                     "blocking pair");
         }
     }
-    std::cout<<"seats="<<available<<" proposals="<<attempts<<" assigned="<<total
-             <<" unmatched="<<n-total<<" displaced="<<solve.stats().displacements
-             <<" first_choice="<<first<<" digest="<<digest<<'\n';
+    return {available,attempts,total,n-total,solve.stats().displacements,first,digest};
+}
+
+template<class Solver> void audit(const Solver& solve,bool scattered) {
+    inspect(solve,scattered).print();
 }
 } // namespace lab::allocation

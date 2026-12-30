@@ -2,6 +2,12 @@
 
 运行环境为小端、64 位，C++20 和 CMake 3.22 以上。Windows 图形后端使用 Windows SDK 的 D3D11、DXGI、D3DCompiler。无窗口部分只需要标准库、线程库与平台文件接口。正常构建和运行均无需网络、模型服务、脚本运行时或引擎编辑器。
 
+## 从 0.2.0 升级
+
+将调用方的 `find_package` 版本改为 `0.3.0 EXACT`，选用新的安装目录和构建目录，重新编译并链接应用。SDK 新增 `LocalTransit::prefer_two_queues`、`LocalTransit::restart_empty` 和 `MeterState::write`。原有调用默认沿用通用队列。[SS 实验](benchmarks/SS/README.md)显式启用优化组合，查看器的运行倍速保持不变。
+
+新版能读回旧版联动存档。新建的长期实验使用滚动日历，旧程序无法读取这种新格式。需要在两版之间切换时请另存一份旧档。时间上限和跨版本测试范围见[存档说明](SS-CONTRACT.md)。
+
 ## 从源码构建
 
 在源码根目录打开 PowerShell，使用 Visual Studio 2022 的 x64 C++ 工具链和 Windows SDK。
@@ -10,7 +16,7 @@
 cmake -S . -B out/win64 -G "Visual Studio 17 2022" -A x64 -DMERIDIAN_STRICT=ON
 cmake --build out/win64 --config Release --parallel 6
 ctest --test-dir out/win64 -C Release --output-on-failure --no-tests=error
-cmake --install out/win64 --config Release --prefix "$PWD/out/installed-0.2.0"
+cmake --install out/win64 --config Release --prefix "$PWD/out/installed-0.3.0"
 .\out\win64\Release\meridian_viewer.exe
 ```
 
@@ -42,7 +48,7 @@ cmake --install out/linux --prefix "$PWD/out/linux-sdk"
 ```cmake
 cmake_minimum_required(VERSION 3.22)
 project(MySimulation LANGUAGES CXX)
-find_package(MeridianEngine 0.2.0 EXACT CONFIG REQUIRED COMPONENTS Core)
+find_package(MeridianEngine 0.3.0 EXACT CONFIG REQUIRED COMPONENTS Core)
 add_executable(sim main.cpp)
 target_link_libraries(sim PRIVATE Meridian::Core)
 ```
@@ -68,7 +74,7 @@ int main() {
 以下从引擎源码根目录编译 [独立示例](../examples/consumer)。也可将该示例复制到其他目录，或直接用上面的两个文件替换示例工程。`MeridianEngine_DIR` 指向包含 `MeridianEngineConfig.cmake` 的目录。
 
 ```powershell
-$sdk = "$PWD/out/installed-0.2.0"
+$sdk = "$PWD/out/installed-0.3.0"
 cmake -S examples/consumer -B out/consumer -G "Visual Studio 17 2022" -A x64 "-DMeridianEngine_DIR=$sdk/lib/cmake/MeridianEngine" -DCHECK_PUBLIC_HEADERS=ON -DWITH_D3D11=ON
 cmake --build out/consumer --config Release --parallel 6
 ctest --test-dir out/consumer -C Release --output-on-failure --no-tests=error

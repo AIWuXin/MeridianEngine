@@ -1,10 +1,10 @@
-# Meridian Engine 0.2.0
+# Meridian Engine 0.3.0
 
 第 310 步，双岸城的一位居民正在北桥排队。如果主桥一直开放，他这时已经到了工坊。按一个键就能在同一颗星球上重跑这两个早晨，跟随他走完上工和返家的路。
 
 Meridian 是为大规模离线城建模拟开发的独立 C++20 引擎。模拟、球面地理、像素批次、Windows 图形后端可以分开使用。引擎没有游戏项目依赖，不调用大模型。实验查看器用于观察和验证系统。
 
-[双岸城与全球联动](docs/METROPOLIS.md) · [查看器操作](docs/VIEWER.md) · [架构与职责](ARCHITECTURE.md) · [性能与复现](docs/BENCHMARKS.md) · [构建与接入](docs/BUILD.md)
+[双岸城与全球联动](docs/METROPOLIS.md) · [查看器操作](docs/VIEWER.md) · [架构与职责](ARCHITECTURE.md) · [SS 实测](docs/SS-REPORT.md) · [复现命令](docs/benchmarks/SS/README.md) · [构建与接入](docs/BUILD.md)
 
 ![两倍像素近景，港口地格显示为 64×32](docs/figures/harbor.png)
 
@@ -35,6 +35,8 @@ Meridian 是为大规模离线城建模拟开发的独立 C++20 引擎。模拟�
 ![同一天在两种通行政策下的运单与完工证据](docs/figures/inspection.png)
 
 ## 能承载多少人
+
+**[SS 确定性与吞吐实测](docs/SS-REPORT.md)** 在本机用 8 路执行三千万人双岸联动。无画面 360 天平均 **3,598 步/秒**，最慢的 30 天窗口为 **3,508 步/秒**。开启 1080p 离屏绘制和一次后台存档，在额外的十日飞行测试中实测 **2,398 步/秒**，含存档排空和末帧等待。加入每日三千万人名额竞争后，两次不同定速上限的十日试验实测分别为 1,999.89 和 2,037.29 步/秒。按较高上限跑满 30 天，平均 **2,001.00 步/秒**，仅 [17 天达到每秒 2,000 步](docs/benchmarks/SS/PACED.svg)，日界仍有停顿。[比较规则](docs/SS-CONTRACT.md)和[复现实验](docs/benchmarks/SS/README.md)列出显式开关及适用范围。下文保留 0.2.0 发布时的结果和查看器速度。
 
 [五组全年实测](docs/BENCHMARKS.md#三千万人连续跑完-360-天)各跑 360 天、216 万步。双岸联动组在本机的模拟步 P99 为 **1.75 毫秒**，最长 17.35 毫秒，全年有 1 步超过八倍速的 12.5 毫秒预算。均匀乡镇组有 336 步超预算。全年测量未开图形和下一日分配。[同时绘制和后台存档](docs/BENCHMARKS.md#实时飞行与八倍速)另按 75 秒实际时间测试。
 
@@ -76,12 +78,12 @@ Meridian 是为大规模离线城建模拟开发的独立 C++20 引擎。模拟�
 cmake -S . -B out/win64 -G "Visual Studio 17 2022" -A x64 -DMERIDIAN_STRICT=ON
 cmake --build out/win64 --config Release --parallel 6
 ctest --test-dir out/win64 -C Release --output-on-failure --no-tests=error
-cmake --install out/win64 --config Release --prefix "$PWD/out/installed-0.2.0"
+cmake --install out/win64 --config Release --prefix "$PWD/out/installed-0.3.0"
 .\out\win64\Release\meridian_viewer.exe
 ```
 
 ```cmake
-find_package(MeridianEngine 0.2.0 EXACT CONFIG REQUIRED COMPONENTS Core Planet)
+find_package(MeridianEngine 0.3.0 EXACT CONFIG REQUIRED COMPONENTS Core Planet)
 target_link_libraries(my_application PRIVATE Meridian::Core Meridian::Planet)
 ```
 

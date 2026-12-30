@@ -1,0 +1,85 @@
+@@run {"name":"production","program":"production","args":"5 1","exit":0,"wall":16.7839539,"cpu":17.78125,"peakBytes":1407987712,"utc":"2026-12-30T15:24:01.2968373Z"}
+production groups=7500000 independent=7460000 teams=40000 days=5 layout=1 event_log=1
+variant=0 day=1 completions=7500000 rate_changes=128758 ordered=0 sorted=1134 signature=327094287722072197
+all_orders n=6000 mean_ms=0.099364 p50_ms=0.088800 p95_ms=0.183800 p99_ms=0.262300 max_ms=0.501000 worst_index=193
+fixed_only n=3000 mean_ms=0.088099 p50_ms=0.084700 p95_ms=0.113800 p99_ms=0.140900 max_ms=0.280000 worst_index=1212
+with_attendance n=3000 mean_ms=0.110628 p50_ms=0.092800 p95_ms=0.214900 p99_ms=0.306700 max_ms=0.501000 worst_index=193
+variant=1 day=1 completions=7500000 rate_changes=128758 ordered=0 sorted=1134 signature=327094287722072197
+all_orders n=6000 mean_ms=0.029218 p50_ms=0.022200 p95_ms=0.086100 p99_ms=0.138800 max_ms=0.205900 worst_index=347
+fixed_only n=3000 mean_ms=0.022398 p50_ms=0.022000 p95_ms=0.024600 p99_ms=0.027700 max_ms=0.082100 worst_index=949
+with_attendance n=3000 mean_ms=0.036038 p50_ms=0.022700 p95_ms=0.119200 p99_ms=0.152800 max_ms=0.205900 worst_index=347
+variant=2 day=1 completions=7500000 rate_changes=128758 ordered=1134 sorted=0 signature=327094287722072197
+all_orders n=6000 mean_ms=0.100168 p50_ms=0.089700 p95_ms=0.182600 p99_ms=0.268500 max_ms=2.124100 worst_index=5974
+fixed_only n=3000 mean_ms=0.089498 p50_ms=0.085900 p95_ms=0.114700 p99_ms=0.147700 max_ms=2.124100 worst_index=2974
+with_attendance n=3000 mean_ms=0.110838 p50_ms=0.093300 p95_ms=0.216700 p99_ms=0.297600 max_ms=0.496800 worst_index=347
+variant=3 day=1 completions=7500000 rate_changes=128758 ordered=1134 sorted=0 signature=327094287722072197
+all_orders n=6000 mean_ms=0.029102 p50_ms=0.022200 p95_ms=0.087700 p99_ms=0.138500 max_ms=0.222200 worst_index=347
+fixed_only n=3000 mean_ms=0.022394 p50_ms=0.022000 p95_ms=0.024600 p99_ms=0.027700 max_ms=0.071100 worst_index=579
+with_attendance n=3000 mean_ms=0.035811 p50_ms=0.022600 p95_ms=0.118200 p99_ms=0.147400 max_ms=0.222200 worst_index=347
+variant=0 day=2 completions=15000000 rate_changes=257516 ordered=0 sorted=2268 signature=7072164209664463260
+all_orders n=6000 mean_ms=0.096566 p50_ms=0.085900 p95_ms=0.182400 p99_ms=0.221800 max_ms=0.466800 worst_index=247
+fixed_only n=3000 mean_ms=0.085412 p50_ms=0.082100 p95_ms=0.108900 p99_ms=0.136100 max_ms=0.367400 worst_index=2470
+with_attendance n=3000 mean_ms=0.107719 p50_ms=0.091900 p95_ms=0.203500 p99_ms=0.236800 max_ms=0.466800 worst_index=247
+variant=1 day=2 completions=15000000 rate_changes=257516 ordered=0 sorted=2268 signature=7072164209664463260
+all_orders n=6000 mean_ms=0.029357 p50_ms=0.022200 p95_ms=0.090800 p99_ms=0.135300 max_ms=0.223000 worst_index=247
+fixed_only n=3000 mean_ms=0.022176 p50_ms=0.021800 p95_ms=0.024300 p99_ms=0.029000 max_ms=0.072200 worst_index=131
+with_attendance n=3000 mean_ms=0.036538 p50_ms=0.023000 p95_ms=0.124400 p99_ms=0.142600 max_ms=0.223000 worst_index=247
+variant=2 day=2 completions=15000000 rate_changes=257516 ordered=2268 sorted=0 signature=7072164209664463260
+all_orders n=6000 mean_ms=0.096978 p50_ms=0.086300 p95_ms=0.181200 p99_ms=0.220500 max_ms=0.336200 worst_index=247
+fixed_only n=3000 mean_ms=0.086080 p50_ms=0.082800 p95_ms=0.110100 p99_ms=0.141000 max_ms=0.286400 worst_index=2883
+with_attendance n=3000 mean_ms=0.107875 p50_ms=0.092100 p95_ms=0.202900 p99_ms=0.237100 max_ms=0.336200 worst_index=247
+variant=3 day=2 completions=15000000 rate_changes=257516 ordered=2268 sorted=0 signature=7072164209664463260
+all_orders n=6000 mean_ms=0.029304 p50_ms=0.022200 p95_ms=0.094000 p99_ms=0.135500 max_ms=0.200800 worst_index=167
+fixed_only n=3000 mean_ms=0.022224 p50_ms=0.021800 p95_ms=0.024400 p99_ms=0.030600 max_ms=0.075000 worst_index=1486
+with_attendance n=3000 mean_ms=0.036384 p50_ms=0.023100 p95_ms=0.122700 p99_ms=0.140400 max_ms=0.200800 worst_index=167
+variant=0 day=3 completions=22500000 rate_changes=386274 ordered=0 sorted=3402 signature=16591045045832066476
+all_orders n=6000 mean_ms=0.095793 p50_ms=0.086100 p95_ms=0.179000 p99_ms=0.240900 max_ms=0.681400 worst_index=281
+fixed_only n=3000 mean_ms=0.085722 p50_ms=0.082800 p95_ms=0.106600 p99_ms=0.137900 max_ms=0.336400 worst_index=1873
+with_attendance n=3000 mean_ms=0.105863 p50_ms=0.090500 p95_ms=0.205900 p99_ms=0.269100 max_ms=0.681400 worst_index=281
+variant=1 day=3 completions=22500000 rate_changes=386274 ordered=0 sorted=3402 signature=16591045045832066476
+all_orders n=6000 mean_ms=0.029205 p50_ms=0.022300 p95_ms=0.088100 p99_ms=0.136500 max_ms=0.197400 worst_index=99
+fixed_only n=3000 mean_ms=0.022477 p50_ms=0.022000 p95_ms=0.024900 p99_ms=0.029700 max_ms=0.103200 worst_index=2699
+with_attendance n=3000 mean_ms=0.035933 p50_ms=0.022900 p95_ms=0.120700 p99_ms=0.148400 max_ms=0.197400 worst_index=99
+variant=2 day=3 completions=22500000 rate_changes=386274 ordered=3402 sorted=0 signature=16591045045832066476
+all_orders n=6000 mean_ms=0.096072 p50_ms=0.086800 p95_ms=0.180000 p99_ms=0.238500 max_ms=0.416400 worst_index=186
+fixed_only n=3000 mean_ms=0.086440 p50_ms=0.083600 p95_ms=0.105500 p99_ms=0.142500 max_ms=0.281300 worst_index=2775
+with_attendance n=3000 mean_ms=0.105705 p50_ms=0.090800 p95_ms=0.203400 p99_ms=0.260700 max_ms=0.416400 worst_index=186
+variant=3 day=3 completions=22500000 rate_changes=386274 ordered=3402 sorted=0 signature=16591045045832066476
+all_orders n=6000 mean_ms=0.029308 p50_ms=0.022400 p95_ms=0.088100 p99_ms=0.137400 max_ms=0.200000 worst_index=186
+fixed_only n=3000 mean_ms=0.022613 p50_ms=0.022100 p95_ms=0.025200 p99_ms=0.030100 max_ms=0.135900 worst_index=136
+with_attendance n=3000 mean_ms=0.036003 p50_ms=0.022900 p95_ms=0.120700 p99_ms=0.150000 max_ms=0.200000 worst_index=186
+variant=0 day=4 completions=30000000 rate_changes=515032 ordered=0 sorted=4536 signature=451687109679664771
+all_orders n=6000 mean_ms=0.094913 p50_ms=0.085300 p95_ms=0.177200 p99_ms=0.216900 max_ms=0.348700 worst_index=1457
+fixed_only n=3000 mean_ms=0.085785 p50_ms=0.082400 p95_ms=0.107100 p99_ms=0.131000 max_ms=0.327800 worst_index=1575
+with_attendance n=3000 mean_ms=0.104042 p50_ms=0.089600 p95_ms=0.197600 p99_ms=0.233800 max_ms=0.348700 worst_index=1457
+variant=1 day=4 completions=30000000 rate_changes=515032 ordered=0 sorted=4536 signature=451687109679664771
+all_orders n=6000 mean_ms=0.029007 p50_ms=0.022100 p95_ms=0.088800 p99_ms=0.134400 max_ms=0.209500 worst_index=217
+fixed_only n=3000 mean_ms=0.022240 p50_ms=0.021800 p95_ms=0.024500 p99_ms=0.028700 max_ms=0.105500 worst_index=503
+with_attendance n=3000 mean_ms=0.035774 p50_ms=0.022600 p95_ms=0.120800 p99_ms=0.140900 max_ms=0.209500 worst_index=217
+variant=2 day=4 completions=30000000 rate_changes=515032 ordered=4536 sorted=0 signature=451687109679664771
+all_orders n=6000 mean_ms=0.095515 p50_ms=0.086000 p95_ms=0.177400 p99_ms=0.218400 max_ms=0.341300 worst_index=116
+fixed_only n=3000 mean_ms=0.086263 p50_ms=0.082900 p95_ms=0.107100 p99_ms=0.131000 max_ms=0.283300 worst_index=1303
+with_attendance n=3000 mean_ms=0.104768 p50_ms=0.089800 p95_ms=0.197200 p99_ms=0.232900 max_ms=0.341300 worst_index=116
+variant=3 day=4 completions=30000000 rate_changes=515032 ordered=4536 sorted=0 signature=451687109679664771
+all_orders n=6000 mean_ms=0.028991 p50_ms=0.022100 p95_ms=0.088800 p99_ms=0.134700 max_ms=0.213500 worst_index=122
+fixed_only n=3000 mean_ms=0.022273 p50_ms=0.021800 p95_ms=0.024600 p99_ms=0.029300 max_ms=0.077500 worst_index=531
+with_attendance n=3000 mean_ms=0.035709 p50_ms=0.022600 p95_ms=0.120300 p99_ms=0.143400 max_ms=0.213500 worst_index=122
+variant=0 day=5 completions=37500000 rate_changes=643790 ordered=0 sorted=5670 signature=3439453681124778603
+all_orders n=6000 mean_ms=0.096685 p50_ms=0.087400 p95_ms=0.181300 p99_ms=0.228600 max_ms=0.471000 worst_index=246
+fixed_only n=3000 mean_ms=0.087098 p50_ms=0.083500 p95_ms=0.110800 p99_ms=0.148900 max_ms=0.265200 worst_index=2955
+with_attendance n=3000 mean_ms=0.106271 p50_ms=0.092900 p95_ms=0.207700 p99_ms=0.245100 max_ms=0.471000 worst_index=246
+variant=1 day=5 completions=37500000 rate_changes=643790 ordered=0 sorted=5670 signature=3439453681124778603
+all_orders n=6000 mean_ms=0.029033 p50_ms=0.022400 p95_ms=0.083100 p99_ms=0.127600 max_ms=0.251300 worst_index=246
+fixed_only n=3000 mean_ms=0.022443 p50_ms=0.022000 p95_ms=0.024700 p99_ms=0.029900 max_ms=0.065000 worst_index=1214
+with_attendance n=3000 mean_ms=0.035623 p50_ms=0.023200 p95_ms=0.118800 p99_ms=0.135700 max_ms=0.251300 worst_index=246
+variant=2 day=5 completions=37500000 rate_changes=643790 ordered=5670 sorted=0 signature=3439453681124778603
+all_orders n=6000 mean_ms=0.097365 p50_ms=0.088100 p95_ms=0.183000 p99_ms=0.229000 max_ms=0.467400 worst_index=144
+fixed_only n=3000 mean_ms=0.087650 p50_ms=0.084400 p95_ms=0.111200 p99_ms=0.147000 max_ms=0.286100 worst_index=610
+with_attendance n=3000 mean_ms=0.107080 p50_ms=0.093400 p95_ms=0.210100 p99_ms=0.246600 max_ms=0.467400 worst_index=144
+variant=3 day=5 completions=37500000 rate_changes=643790 ordered=5670 sorted=0 signature=3439453681124778603
+all_orders n=6000 mean_ms=0.029052 p50_ms=0.022500 p95_ms=0.081000 p99_ms=0.129400 max_ms=0.200700 worst_index=246
+fixed_only n=3000 mean_ms=0.022489 p50_ms=0.022100 p95_ms=0.024800 p99_ms=0.029400 max_ms=0.107300 worst_index=1943
+with_attendance n=3000 mean_ms=0.035616 p50_ms=0.023300 p95_ms=0.118700 p99_ms=0.136400 max_ms=0.200700 worst_index=246
+workshops=7500000 layout=1 arrivals=800000 team_jobs=200000 deadline=800 late_jobs=111790 independent_jobs=37300000 unused_work=149498845 work_digest=3439453681124778603
+process working_set_bytes=954482688 peak_working_set_bytes=1407987712 private_bytes=979275776
+differences=0 result=PASS

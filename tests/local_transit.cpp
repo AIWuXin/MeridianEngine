@@ -83,6 +83,56 @@ void edits(Compare& c) {
     CHECK(!small.counts().total());
 }
 
+void pair_queues(Compare& c) {
+    // Link 0 is cheap but has sparse service. Closing it sends older
+    // passengers into a queue whose youngest member is already waiting.
+    std::vector<Link> roads{{0,1,{1,1,1}},{0,1,{2,1,3}}};
+    const Timetable table{{{0,10,{7}},{1,4,{2}}}};
+    Transit full(2,roads);
+    full.set_timetable(table);
+    LocalTransit small(2,roads,128,table);
+    small.prefer_two_queues(true);
+    auto start=[&](U32 id,U32 priority) {
+        Request request{id,0,1,UINT32_MAX,priority};
+        CHECK(full.submit(request) && small.submit(request));
+    };
+    for (auto id:{6u,2u,5u,3u,1u}) start(id,id==5 || id==3?0u:1u);
+    c.advance(full,small);
+    CHECK(small.queue_size(0)==5 && small.next_action()==7);
+    // Leave the first queue in place, switch future routes by price.
+    full.change(0,{1,1,1,99});
+    small.change(0,{1,1,1,99});
+    start(0,1); start(4,0);
+    c.advance(full,small);
+    CHECK(small.queue_size(1)==2);
+    full.change(0,{1,0}); small.change(0,{1,0});
+    c.advance(full,small);
+    CHECK(small.find(3)->entered==2 && small.queue_size(1)==6);
+    c.transfer(full,small,true);
+    c.advance(full,small);
+    CHECK(small.next_action()==4);
+    c.advance(full,small);
+    // An unsupported rank in a live two-class queue forces heap handoff.
+    start(9,65535); start(8,2);
+    c.advance(full,small);
+    c.advance(full,small);
+    CHECK(small.find(5)->entered==6);
+    c.transfer(full,small,false);
+    while (small.counts().total()) c.advance(full,small);
+    full.change(0,{1,1,1}); small.change(0,{1,1,1});
+    const auto t=small.now();
+    CHECK(full.skip_to(t+70) && small.skip_to(t+70));
+    for (U32 i=0;i<20;++i) start(19-i,i%2);
+    c.advance(full,small);
+    small.prefer_two_queues(false);
+    c.advance(full,small);
+    small.prefer_two_queues(true);
+    c.transfer(full,small,true);
+    for (U32 i=20;i<64;++i) start(i,i%2);
+    c.advance(full,small);
+    while (small.counts().total()) c.advance(full,small);
+}
+
 void random_inputs(Compare& c) {
     std::mt19937 random(81397);
     auto draw=[&](U32 n){return static_cast<U32>(random())%n;};
@@ -104,6 +154,7 @@ void random_inputs(Compare& c) {
         Transit full(n,roads);
         full.set_timetable(services);
         LocalTransit small(n,roads,160,services,mask);
+        small.prefer_two_queues(trial%3!=0);
         const auto initial=(U64{1}<<38)+draw(1000);
         CHECK(full.skip_to(initial) && small.skip_to(initial));
         for (U32 t=0;t<240;++t) {
@@ -116,7 +167,7 @@ void random_inputs(Compare& c) {
             for (U32 k=0;k<6;++k) {
                 auto id=draw(160);
                 if (full.find(id)) continue;
-                Request r{id,draw(n),draw(n),mask,draw(6)?draw(3):65535u};
+                Request r{id,draw(n),draw(n),mask,trial%3==1?draw(2):(draw(6)?draw(3):65535u)};
                 CHECK(full.submit(r));
                 fresh.push_back(r);
             }
@@ -177,6 +228,58 @@ void bounds(Compare& c) {
     CHECK(gated.next_action()==last+1);
 }
 
+void restart(Compare& c) {
+    const Timetable ferry{{{0,11,{1,6}}}};
+    std::vector<Link> links{{0,1,{1,2,1}},{0,2,{2,1,2}},{2,1,{1,2,2}}};
+    LocalTransit small(3,links,8,ferry,1);
+    Transit full(3,links);
+    full.set_timetable(ferry);
+    std::array<Passage,3> roads{links[0].passage,links[1].passage,links[2].passage};
+    CHECK(full.skip_to(88) && small.skip_to(88));
+    for (U32 id=8;id--;) {
+        const Request r{id,0,1,1};
+        CHECK(small.submit(r) && full.submit(r));
+    }
+    c.advance(full,small);
+    CHECK(small.queue_size(0)==8 && small.next_action()==89);
+    CHECK(!small.restart_empty(0,roads,1));
+    c.equal(full,small);
+    while (small.counts().total()) c.advance(full,small);
+    const auto end=small.snapshot();
+    auto invalid=roads;
+    invalid[2].ticks=0;
+    CHECK(!small.restart_empty(9,invalid,64) && !small.restart_empty(9,{},64));
+    CHECK(!small.restart_empty(UINT64_MAX,roads,64) && !small.restart_empty(0,roads,0));
+    CHECK(!small.restart_empty(0,roads,65536) && !small.restart_empty(0,roads,1,0));
+    CHECK(end==small.snapshot());
+    // Change masks, close the old direct path and use a larger local id.
+    // Reopening later must respect the absolute phase of the same ferry.
+    roads[0]={1,0,2};
+    CHECK(small.restart_empty(0,roads,129,2));
+    links[0].passage=roads[0];
+    full=Transit(3,links);
+    full.set_timetable(ferry);
+    c.equal(full,small);
+    CHECK(!small.submit({1,0,1,1}));
+    CHECK(small.submit({128,0,1,2}) && full.submit({128,0,1,2}));
+    c.advance(full,small);
+    CHECK(small.find(128)->link==1 && small.find(128)->due==2);
+    while (small.counts().total()) c.advance(full,small);
+    const auto retained=small.payload_bytes();
+    roads[0]={4,1,2};
+    roads[1].capacity=0;
+    CHECK(small.restart_empty(12,roads,1,2) && small.payload_bytes()==retained);
+    links[0].passage=roads[0];
+    links[1].passage=roads[1];
+    full=Transit(3,links);
+    full.set_timetable(ferry);
+    CHECK(full.skip_to(12) && !small.submit({1,0,1,2}));
+    CHECK(small.submit({0,0,1,2}) && full.submit({0,0,1,2}));
+    c.advance(full,small);
+    CHECK(small.find(0)->link==0 && small.find(0)->entered==12);
+    while (small.counts().total()) c.advance(full,small);
+}
+
 void invalid() {
     THROWS_AS(std::invalid_argument,LocalTransit(0,{},1));
     THROWS_AS(std::invalid_argument,LocalTransit(256,{},1));
@@ -214,8 +317,10 @@ void invalid() {
 int main() {
     Compare counts;
     edits(counts);
+    pair_queues(counts);
     random_inputs(counts);
     bounds(counts);
+    restart(counts);
     invalid();
     std::cout<<"steps="<<counts.steps<<" compared="<<counts.records
              <<" admissions="<<counts.admissions<<" arrivals="<<counts.arrivals

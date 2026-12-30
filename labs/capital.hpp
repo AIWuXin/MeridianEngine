@@ -105,6 +105,9 @@ struct Capital {
             require(totals[0]==count(phase,Crossing::return_at) && totals[1]<=totals[0] &&
                 totals[0]-totals[1]==(c.returning()?c.transport.counts().total():0),
                 "unbalanced return register");
+            const auto person_ticks=(day+phase)*Crossing::requests;
+            require(totals[3]<=person_ticks && totals[4]<=person_ticks-totals[3],
+                    "return counters exceed elapsed person-time");
             b.sent=static_cast<U32>(totals[0]);
             b.arrived=static_cast<U32>(totals[1]);
             b.digest=totals[2];

@@ -1,0 +1,67 @@
+@@run {"name":"day-f37-1","program":"combined","args":"30000000 4 8 30 1 2 2 1 0 1 1 1 8 37 6","exit":0,"wall":61.4890529,"cpu":242.953125,"peakBytes":5476519936,"utc":"2026-12-30T16:06:34.9675583Z"}
+combined seed=464384013 rows=30000000 cities=4 lanes=8 days=30 reload=1 regions=2 trace=2 workshops=1 prepared=0 local=1 basins=1 capital=1 grain=8 flags=37 main_lanes=2 town_lanes=6 warmup_ticks=0
+initialize_ms=3190.67
+process working_set_bytes=2510065664 peak_working_set_bytes=2834907136 private_bytes=2540007424
+save_ms=1902.92 bytes=2373744391
+load_ms=3797.63
+process working_set_bytes=5033484288 peak_working_set_bytes=5476519936 private_bytes=5097197568
+ss_window_day=30 steps=180000 wall_ms=51161.246800 cpu_ms=231421.875000 steps_per_s=3518.287987 step_mean_ms=0.283870 step_max_ms=137.528600 over_budget=13120 late_steps=39454 backlog_peak_ms=331.482000 backlog_end_ms=0.258500
+through_day=30 window_ticks=180000 window_mean_ms=0.283870 window_max_ms=137.528600 window_over=9
+process working_set_bytes=2660503552 peak_working_set_bytes=5476519936 private_bytes=2695024640
+all_ticks n=180000 mean_ms=0.283870 p50_ms=0.212300 p95_ms=0.646000 p99_ms=1.335100 max_ms=137.528600 worst_index=102328
+first_600_each_day n=18000 mean_ms=0.754184 p50_ms=0.621500 p95_ms=1.582400 p99_ms=2.363200 max_ms=137.528600 worst_index=10528
+rush_ticks n=6000 mean_ms=1.116784 p50_ms=1.064400 p95_ms=2.007600 p99_ms=2.826100 max_ms=77.460700 worst_index=999
+close_ticks n=30 mean_ms=3.173133 p50_ms=2.967000 p95_ms=4.062500 p99_ms=4.125100 max_ms=4.125100 worst_index=3
+after_rush n=161970 mean_ms=0.231498 p50_ms=0.206800 p95_ms=0.380900 p99_ms=0.513700 max_ms=99.117100 worst_index=125582
+end_of_day n=30 mean_ms=0.846677 p50_ms=0.733100 p95_ms=1.245000 p99_ms=1.730600 max_ms=1.730600 worst_index=0
+roster_phase n=180000 mean_ms=0.034553 p50_ms=0.027200 p95_ms=0.059800 p99_ms=0.083000 max_ms=2.087100 worst_index=79853
+cities_phase n=180000 mean_ms=0.083379 p50_ms=0.003500 p95_ms=0.445800 p99_ms=1.064800 max_ms=77.099300 worst_index=24199
+regions_phase n=180000 mean_ms=0.065342 p50_ms=0.044400 p95_ms=0.198200 p99_ms=0.315500 max_ms=32.736900 worst_index=10509
+workshop_phase n=180000 mean_ms=0.034165 p50_ms=0.022200 p95_ms=0.095300 p99_ms=0.154200 max_ms=6.857900 worst_index=88036
+settlement_phase n=180000 mean_ms=0.065745 p50_ms=0.069700 p95_ms=0.142000 p99_ms=0.183600 max_ms=136.207400 worst_index=102328
+settlement_span n=180000 mean_ms=0.206456 p50_ms=0.191300 p95_ms=0.292900 p99_ms=0.427900 max_ms=137.455600 worst_index=102328
+region_span n=180000 mean_ms=0.065307 p50_ms=0.044400 p95_ms=0.198200 p99_ms=0.315500 max_ms=32.736800 worst_index=10509
+workshop_span n=180000 mean_ms=0.034109 p50_ms=0.022100 p95_ms=0.095200 p99_ms=0.154200 max_ms=6.857800 worst_index=88036
+primary_chain n=180000 mean_ms=0.217439 p50_ms=0.133100 p95_ms=0.643500 p99_ms=1.330900 max_ms=77.459500 worst_index=24199
+thread_counter=cycles max_main_work=16303000 max_any_city_work=8818499
+slow_tick=102328 elapsed_ms=137.528600 roster=0.058400 last_city_start_delay=0.003500 route=0.630000 settle=0.057300 barrier_tail=0.000700 regional=0.400400 work=0.168400 settlement=136.207400 city=0 main_work=4602996 last_city_work=2372077 town_start=0.008800 town_span=137.455600 region_span=0.400400 job_span=0.168300
+slow_tick=140005 elapsed_ms=99.117100 roster=0.026700 last_city_start_delay=0.001400 route=0.000200 settle=0.000200 barrier_tail=0.000000 regional=0.031000 work=0.020700 settlement=99.035200 city=3 main_work=302231 last_city_work=699 town_start=0.005200 town_span=99.102700 region_span=0.031000 job_span=0.020500
+slow_tick=24199 elapsed_ms=77.460700 roster=0.069900 last_city_start_delay=0.003400 route=76.958300 settle=0.135600 barrier_tail=0.002000 regional=0.123100 work=0.167200 settlement=0.000400 city=0 main_work=5922680 last_city_work=4648417 town_start=0.016800 town_span=0.456800 region_span=0.122900 job_span=0.167200
+slow_tick=10509 elapsed_ms=32.822600 roster=0.055400 last_city_start_delay=0.003300 route=0.000300 settle=0.000200 barrier_tail=0.000000 regional=32.736900 work=0.023500 settlement=0.000700 city=3 main_work=646388 last_city_work=1049 town_start=0.009300 town_span=0.249600 region_span=32.736800 job_span=0.023400
+slow_tick=60450 elapsed_ms=30.306100 roster=0.030300 last_city_start_delay=0.173200 route=0.063600 settle=0.021100 barrier_tail=0.007400 regional=0.043200 work=0.052100 settlement=29.913900 city=3 main_work=1166998 last_city_work=279520 town_start=0.009800 town_span=30.287800 region_span=0.043200 job_span=0.052100
+slow_tick=58548 elapsed_ms=28.772500 roster=0.061500 last_city_start_delay=0.003200 route=0.000300 settle=0.000200 barrier_tail=0.000100 regional=0.066900 work=0.038700 settlement=28.600400 city=3 main_work=604812 last_city_work=699 town_start=0.013200 town_span=28.750400 region_span=0.066900 job_span=0.038600
+slow_tick=126144 elapsed_ms=24.370200 roster=0.031000 last_city_start_delay=1.026400 route=0.323200 settle=0.068900 barrier_tail=0.000400 regional=0.241700 work=0.082800 settlement=22.593300 city=3 main_work=6227006 last_city_work=1368599 town_start=0.005900 town_span=24.318900 region_span=0.241600 job_span=0.082800
+slow_tick=118188 elapsed_ms=18.731600 roster=0.058900 last_city_start_delay=0.010600 route=0.000400 settle=0.000200 barrier_tail=0.000000 regional=0.114200 work=0.021800 settlement=18.520400 city=3 main_work=760296 last_city_work=1398 town_start=0.010500 town_span=18.688700 region_span=0.114100 job_span=0.021800
+slow_tick=64350 elapsed_ms=17.869500 roster=0.055300 last_city_start_delay=0.004300 route=0.000300 settle=0.000200 barrier_tail=0.000000 regional=0.072400 work=0.041700 settlement=17.693800 city=3 main_work=626823 last_city_work=1048 town_start=0.008500 town_span=17.852600 region_span=0.072400 job_span=0.041600
+slow_tick=96 elapsed_ms=8.216600 roster=0.041800 last_city_start_delay=1.350300 route=2.761900 settle=0.114800 barrier_tail=0.101800 regional=3.652100 work=0.190300 settlement=0.000800 city=3 main_work=16303000 last_city_work=7064867 town_start=0.013400 town_span=0.839700 region_span=3.652000 job_span=0.190100
+slow_tick=68051 elapsed_ms=7.233800 roster=0.051400 last_city_start_delay=0.003000 route=0.000300 settle=0.000200 barrier_tail=0.000100 regional=0.118100 work=0.021400 settlement=7.038000 city=3 main_work=674693 last_city_work=1048 town_start=6.935100 town_span=0.286500 region_span=0.118100 job_span=0.021400
+slow_tick=88036 elapsed_ms=7.000700 roster=0.055500 last_city_start_delay=0.025800 route=0.000400 settle=0.000200 barrier_tail=0.000000 regional=0.059600 work=6.857900 settlement=0.000400 city=3 main_work=717667 last_city_work=1048 town_start=0.009700 town_span=0.182600 region_span=0.059500 job_span=6.857800
+slow_tick=57148 elapsed_ms=6.079200 roster=0.033000 last_city_start_delay=0.567600 route=0.000200 settle=0.000200 barrier_tail=0.000000 regional=0.048400 work=0.020500 settlement=5.407000 city=3 main_work=2346572 last_city_work=699 town_start=0.010300 town_span=6.051000 region_span=0.048300 job_span=0.020500
+slow_tick=108235 elapsed_ms=5.652800 roster=0.030900 last_city_start_delay=0.817300 route=0.801600 settle=0.501600 barrier_tail=0.010200 regional=1.029900 work=2.459200 settlement=0.000300 city=3 main_work=11664359 last_city_work=3142157 town_start=0.008300 town_span=0.439200 region_span=1.029800 job_span=2.458900
+slow_tick=79853 elapsed_ms=5.295900 roster=2.087100 last_city_start_delay=0.004600 route=0.000300 settle=0.000300 barrier_tail=0.000000 regional=0.123600 work=3.078200 settlement=0.000300 city=3 main_work=836462 last_city_work=1048 town_start=0.024400 town_span=0.299700 region_span=0.123600 job_span=3.078000
+slow_tick=110 elapsed_ms=4.980100 roster=0.091200 last_city_start_delay=2.274300 route=1.224700 settle=0.114500 barrier_tail=0.001200 regional=1.105800 work=0.167400 settlement=0.000200 city=3 main_work=15104213 last_city_work=4677767 town_start=0.015400 town_span=1.517500 region_span=1.105700 job_span=0.167400
+slow_tick=108232 elapsed_ms=4.437800 roster=0.071500 last_city_start_delay=0.005000 route=2.784500 settle=0.160500 barrier_tail=0.000800 regional=0.920900 work=0.493100 settlement=0.000300 city=0 main_work=13047292 last_city_work=8818499 town_start=0.013900 town_span=0.759800 region_span=0.920900 job_span=0.493000
+slow_tick=126111 elapsed_ms=4.352700 roster=0.030600 last_city_start_delay=1.279700 route=0.461900 settle=0.086000 barrier_tail=0.017000 regional=0.425900 work=2.040700 settlement=0.000400 city=3 main_work=11138521 last_city_work=1907724 town_start=0.020900 town_span=0.606800 region_span=0.425900 job_span=2.040300
+slow_tick=108233 elapsed_ms=4.237900 roster=0.074000 last_city_start_delay=0.933400 route=2.261800 settle=0.514900 barrier_tail=0.034200 regional=0.264400 work=0.153000 settlement=0.000400 city=2 main_work=8218931 last_city_work=6660612 town_start=0.025500 town_span=0.743800 region_span=0.264300 job_span=0.152900
+slow_tick=24106 elapsed_ms=4.156600 roster=0.089900 last_city_start_delay=1.896500 route=1.601200 settle=0.190400 barrier_tail=0.002000 regional=0.118100 work=0.256800 settlement=0.000700 city=3 main_work=13752383 last_city_work=6056500 town_start=0.026500 town_span=0.893700 region_span=0.118000 job_span=0.256800
+slow_tick=18100 elapsed_ms=4.125100 roster=0.031900 last_city_start_delay=2.147000 route=1.478400 settle=0.103600 barrier_tail=0.019700 regional=0.096000 work=0.246000 settlement=0.000500 city=3 main_work=10840136 last_city_work=5492218 town_start=0.007400 town_span=0.595200 region_span=0.095900 job_span=0.245900
+slow_tick=32144 elapsed_ms=4.070500 roster=0.026200 last_city_start_delay=0.001600 route=0.000200 settle=0.000100 barrier_tail=0.000000 regional=0.160600 work=0.023500 settlement=3.857600 city=3 main_work=757500 last_city_work=349 town_start=0.003300 town_span=4.061400 region_span=0.160500 job_span=0.023500
+slow_tick=100 elapsed_ms=4.062500 roster=0.058500 last_city_start_delay=1.270100 route=2.221800 settle=0.189800 barrier_tail=0.001000 regional=0.076500 work=0.243500 settlement=0.000200 city=2 main_work=13407176 last_city_work=7693439 town_start=0.012000 town_span=0.477400 region_span=0.076400 job_span=0.243400
+slow_tick=12192 elapsed_ms=3.960300 roster=0.032600 last_city_start_delay=1.967800 route=1.226000 settle=0.384000 barrier_tail=0.007800 regional=0.220300 work=0.120400 settlement=0.000300 city=3 main_work=9030940 last_city_work=4583432 town_start=0.011100 town_span=0.840500 region_span=0.220200 job_span=0.120200
+regions=30000 geography=11038280257852382619 anchored_commuters=12000000 trips=314067 passenger_moves=5025072 peak_passengers_in_transit=6880 units_delivered=15075216 hops=10628067 integrated_person_ticks=5400000000000 windows=3836158 equivalent_member_updates=67214421014
+workshops=7500000 layout=1 arrivals=4800000 team_jobs=1200000 deadline=800 late_jobs=670740 independent_jobs=223800000 unused_work=896993070 work_digest=3273702288141900565
+ordered_joins=0 sorted_joins=33930
+crossing seed=42 records=100000 nodes=14355 links=36032 sent=40000 delivered=40000 hops=86710080 last_tick=175659 longest=1462 wait_sum=3953760 peak_queue=710 peak_pending=0 requeued=0 on_closed_link=1200 cache_hits=0 builds=0 invalidated=0 expanded=0 digest=11780385608779971985
+street_cells=51714 connected=50569 footpaths=7293 original_links=123046 nodes=14355 links=36032 graph_bytes=6532248 longest_approach=134 homes=7245 workplaces=819 wells=302 isolated_homes=0 isolated_sites=0 main_quota=10 north_quota=9 streets_digest=1859965753644725122
+capital_plan=13423725946605692340 global_first=0 global_count=40000 homeward_trips=1200000 homeward_arrived=40000 homeward_hops=85121520 homeward_wait=510270 homeward_digest=647328269990031602 outward_units=3000000
+districts=29996 agents=11840000 share=40 stagger=250 signature=2984762840032913761 sent=710327459 arrived=710180016 hops=2165090901 travel_ticks=27370701474 wait_ticks=16286563881 changed=216617324 arrival_digest=13516897214458651626
+visited=151592904 possible=5399280000 peak_active=189604 peak_queued=114622 memory_bytes=94720000 idle_payload_bytes=0 choice_bytes=0
+initial_ordinary=29996 first_min=100 first_p25=100 first_p50=542 first_p75=1648 first_p90=2500 first_max=2500 at_floor=9848 at_cap=6592 initial_layout=16165888292725864138
+coverage_level=7 cells=98304 empty_cells=93492 empty_area_pct=94.751026 empty_land_sample_pct=88.046730
+audit_ms=565.132800 visits=900000000 trips=4800000 digest=16451950978913723183
+process working_set_bytes=2661224448 peak_working_set_bytes=5476519936 private_bytes=2695745536
+program_ms=61088.751600 process_cpu_ms=242656.250000
+advance_steps=180000 advance_wall_ms=51161.246800 advance_cpu_ms=231421.875000 pure_step_ms=51096.515500 scheduling_and_observation_ms=64.731300 checkpoint_excluded_ms=6073.324400 advance_steps_per_s=3518.287987 windows=1 passing_windows=1 worst_window_day=30 worst_steps_per_s=3518.287987
+budget_ms=0.500000 over_budget=13120 late_steps=39454 backlog_peak_ms=331.482000 backlog_end_ms=0.258500 backlog_peak_tick=24360 peak_recovered=1 recovery_steps=1365 recovery_ms=350.845500
+over_12.5_ms=9
+late_completions=36 peak_synthetic_backlog_ms=125.028600 final_synthetic_backlog_ms=0.000000 result=PASS

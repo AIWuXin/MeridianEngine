@@ -2,6 +2,7 @@
 #include "population.hpp"
 #include "shipments.hpp"
 #include "pulse.hpp"
+#include "work_clock.hpp"
 #include <array>
 #include <span>
 
@@ -17,7 +18,9 @@ class Workshops {
     static constexpr U32 stride=Crossing::roster/4,local=Crossing::requests/4;
     static constexpr U64 cutoff=800;
     U32 layout_=0,cities_=0;
-    Meters jobs_;
+    WorkClock jobs_;
+    bool ordered_joins_=false;
+    U64 sorts_{},ordered_{};
     struct Stats {
         U64 workers{},teams{},late{},cycles{},unused{},signature{};
         std::array<U64,6> fields() const {return {workers,teams,late,cycles,unused,signature};}
@@ -103,19 +106,36 @@ public:
                 const pulse::Pulse p(i,groups,period,layout-1);
                 initial[i]=repeating(p,period-p.first);
             }
-            jobs_=Meters(initial);
+            jobs_.install(Meters(initial));
         }
         // Most jobs repeat at the same local phase every day. Prefer a
         // physical order that keeps simultaneous changes on fewer pages.
-        if (layout==1) jobs_.repack(MeterLayout::deadline);
+        if (layout==1) jobs_.pack();
     }
+    void methods(bool fixed,bool ordered) {
+        ordered_joins_=ordered;
+        if (fixed) require(jobs_.activate(layout_,cities_),"non-periodic workload");
+        else if (jobs_.recurring()) {
+            jobs_.deactivate();
+            if (layout_==1) jobs_.pack();
+        }
+    }
+    U64 sorted_batches() const noexcept {return sorts_;}
+    U64 ordered_batches() const noexcept {return ordered_;}
+    std::optional<Tick> due(U32 id) const {return jobs_.due(id);}
     void receive(U32 city,std::span<const Arrival> arrivals) noexcept { arrivals_[city]=arrivals; }
-    void step(Tick now,std::span<const Crossing> cities,std::vector<U32>* teams=nullptr) {
+    void step(Tick now,std::span<const Crossing> cities,std::vector<U32>* teams=nullptr,
+              proof::Production* log=nullptr) {
         require(now==jobs_.now()+1 && cities.size()==cities_,"workshop clock drift");
         if (teams) teams->clear();
         const auto start=(now-1)/period*period;
         edits_.clear();
-        for (auto hit:jobs_.advance(now)) {
+        const auto completed=jobs_.advance(now);
+        if (log) {
+            log->hits.assign(completed.begin(),completed.end());
+            log->joins.clear();
+        }
+        for (auto hit:completed) {
             const auto i=hit.id;
             Meter after{};
             if (detailed(i)) {
@@ -133,7 +153,7 @@ public:
             }
             total_.unused+=hit.unused;
             total_.signature=mix64(total_.signature+draw(88,i,now,hit.unused));
-            edits_.push_back({i,{hit.target,hit.target,0},after});
+            if (!jobs_.fixed(i)) edits_.push_back({i,{hit.target,hit.target,0},after});
         }
         require(jobs_.apply(edits_),"cannot restart job");
         joining_.clear();
@@ -147,7 +167,14 @@ public:
         }
         if (!joining_.empty()) {
             total_.workers+=joining_.size();
-            std::sort(joining_.begin(),joining_.end());
+            // Transit emits ids in order. The per-city mapping id/4 and
+            // ordered city ranges preserve it, including repeated team ids.
+            // External callers may provide an unordered span.
+            if (ordered_joins_ && std::is_sorted(joining_.begin(),joining_.end())) ++ordered_;
+            else {
+                std::sort(joining_.begin(),joining_.end());
+                ++sorts_;
+            }
             edits_.clear();
             for (auto i:joining_) {
                 if (edits_.empty() || edits_.back().id!=i) {
@@ -157,6 +184,7 @@ public:
                 require(++edits_.back().after.rate<=4,"double arrival");
             }
             require(jobs_.apply(edits_),"cannot add worker");
+            if (log) log->joins=edits_;
         }
         if (now%period==0) {
             const auto days=now/period;
@@ -220,7 +248,7 @@ public:
                  <<" work_digest="<<signature()<<'\n';
     }
     struct Frozen {
-        Meters::Frozen state;
+        WorkClock::Frozen state;
         U32 layout;
         std::array<U64,6> counts;
         void write(ArchiveWriter& w,U32& tag) const {
@@ -234,7 +262,7 @@ public:
     Frozen freeze() const {return {jobs_.freeze(),layout_,total_.fields()};}
     void read(ArchiveReader& r,U32& tag,U32 groups,std::span<const Crossing> cities,
               std::span<const Shipments> freight) {
-        jobs_=Meters::read(r,tag++,groups);
+        jobs_.install(Meters::read(r,tag++,groups));
         std::array<U64,6> c{};
         require(jobs_.size()==groups && r.expect(tag++).bytes==4+8*c.size(),"invalid job count");
         layout_=r.integer<U32>();
@@ -245,7 +273,7 @@ public:
         cities_=static_cast<U32>(cities.size());
         arrivals_.resize(cities_);
         audit(r.info().tick,cities,freight);
-        if (layout_==1) jobs_.repack(MeterLayout::deadline);
+        if (layout_==1) jobs_.pack();
     }
 };
 } // namespace lab

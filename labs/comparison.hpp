@@ -28,7 +28,9 @@ public:
             }
             if (std::memcmp(src+done,scratch_.data(),static_cast<std::size_t>(n))) {
                 const auto first=std::mismatch(src+done,src+done+n,scratch_.data());
-                std::cerr<<"first archive mismatch at offset "<<bytes_+(first.first-(src+done))<<'\n';
+                std::cerr<<"first archive mismatch at offset "<<bytes_+(first.first-(src+done))
+                         <<" expected="<<static_cast<unsigned>(*first.second&255)
+                         <<" actual="<<static_cast<unsigned>(*first.first&255)<<'\n';
                 return done;
             }
             done += n;

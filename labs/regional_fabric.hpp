@@ -5,6 +5,7 @@
 #include "population.hpp"
 #include "bands.hpp"
 #include "crossing.hpp"
+#include "bridge_plan.hpp"
 #include "world_links.hpp"
 #include <meridian/codec.hpp>
 #include <meridian/accrual.hpp>
@@ -34,8 +35,11 @@ inline std::vector<Link> layout() {
     return result;
 }
 struct Record {
-    U32 group,at=0,score=0;
+    U32 group,at=0;
+    U64 score=0;
 };
+static_assert(BridgePlan::end_tick<=UINT32_MAX);
+static_assert(BridgePlan::end_tick*31>UINT32_MAX); // cumulative personal credit needs 64 bits
 
 // Projection data only. Journeys own passengers until a physical arrival.
 // Only a geographical profile has the geometry for a physical trace.
@@ -79,7 +83,7 @@ class Fabric {
         return p;
     }
     std::vector<Record> oracle;
-    std::vector<U32> exposure;
+    std::vector<U64> exposure;
     std::vector<U64> occupancy,truth;
     std::vector<Move> moves;
     std::vector<Event> commands;
@@ -108,7 +112,7 @@ class Fabric {
         commands.push_back({now,phase,source,0,static_cast<U32>(ops.size())});
         ops.push_back(op);
     }
-    void dispatch(Tick t,U32 day_tick) {
+    void dispatch(Tick t,U32 day_tick,proof::Manifest* log) {
         // Leave enough time for even the longest path to drain before
         // the daily reference audit. This is a property of the workload.
         if (day_tick%8!=1 || day_tick>period-(geography?640u:128u)) return;
@@ -149,19 +153,32 @@ class Fabric {
             push(t,0,vessel,{Operation::reserve,0,{i,i+1}});
         }
         auto reserved=book.apply(commands,ops,legs);
+        if (log) log->transfers=legs;
         commands.clear(); ops.clear();
         for (auto r:reserved) {
             require(r.accepted(),"unfunded manifest");
             auto line=legs[r.key.payload];
-            require(route.submit({r.ticket,endpoint(line.from),endpoint(line.to)}),"invalid route");
+            const Request request{r.ticket,endpoint(line.from),endpoint(line.to)};
+            require(route.submit(request),"invalid route");
+            if (log) {
+                log->receipts.push_back(r);
+                log->requests.push_back(request);
+            }
             push(t,1,r.key.source,{Operation::send,r.ticket});
             ++departures;
         }
-        for (auto r:book.apply(commands,ops)) require(r.accepted(),"failed departure");
+        for (auto r:book.apply(commands,ops)) {
+            require(r.accepted(),"failed departure");
+            if (log) log->receipts.push_back(r);
+        }
     }
-    void unload(Tick t) {
+    void unload(Tick t,proof::Manifest* log) {
         commands.clear(); ops.clear();
-        const auto arrivals=route.step(UINT32_MAX,geography?&admitted:nullptr);
+        const auto arrivals=route.step(UINT32_MAX,geography?&admitted:log?&log->admissions:nullptr);
+        if (log) {
+            if (geography) log->admissions=admitted;
+            log->arrivals.assign(arrivals.begin(),arrivals.end());
+        }
         for (const auto& a:admitted) {
             const auto* bill=book.find(a.id);
             require(bill && bill->sent,"admission without manifest");
@@ -195,7 +212,10 @@ class Fabric {
             transferred+=bill->legs[0].amount;
         }
         if (!commands.empty()) {
-            for (auto r:book.apply(commands,ops)) require(r.accepted(),"failed landing");
+            for (auto r:book.apply(commands,ops)) {
+                require(r.accepted(),"failed landing");
+                if (log) log->receipts.push_back(r);
+            }
         }
     }
     void integrate(Tick at,U32 t,Executor& pool) {
@@ -225,7 +245,7 @@ class Fabric {
         if (eager) pool.run(static_cast<U32>(pending.size()),128,[&](U32,Range range) {
             for (U32 i=range.begin;i<range.end;++i) {
                 const auto w=pending[i];
-                const auto score=static_cast<U32>(w.end-w.begin)*weight(w.subject);
+                const auto score=(w.end-w.begin)*weight(w.subject);
                 const auto slots=index.group(w.subject).slots;
                 if (slots.empty()) continue;
                 if (slots.back()-slots.front()+1==slots.size()) {
@@ -240,10 +260,10 @@ class Fabric {
         if (!oracle.empty()) for (auto& m:moves) {
             auto& rec=oracle[m.member.slot];
             require(rec.group==m.from,"duplicate move");
-            truth[rec.group]+=t-rec.at;
-            rec.score+=(t-rec.at)*weight(rec.group);
+            truth[rec.group]+=at-rec.at;
+            rec.score+=(at-rec.at)*weight(rec.group);
             rec.group=m.to;
-            rec.at=t;
+            rec.at=static_cast<U32>(at);
         }
         const auto active=route.counts().total();
         peak_transit=std::max(peak_transit,active*U64{party_size});
@@ -255,11 +275,21 @@ class Fabric {
         for (U32 i=regions;i<index.groups();++i) at_sea+=index.group(i).units;
         require(at_sea==book.outstanding()*party_size,"party ownership mismatch");
         U64 stock=0;
-        for (U32 g=0;g<regions;++g) stock+=book.balance(g).account.stock;
+        for (U32 g=0;g<regions;++g) {
+            const auto residents=U64{bands.first(g+1)-bands.first(g)};
+            const auto actual=book.balance(g).account.stock;
+            // Every passenger moves the same number of units. Even if
+            // the entire initial population leaves, stock cannot run out.
+            require(residents*travel_units<=credit &&
+                    actual==credit-residents*travel_units+index.group(g).units*travel_units,
+                    "migration and local balance disagree");
+            stock+=actual;
+        }
         require(stock+at_sea*travel_units==regions*credit && book.audit(),"inventory mismatch");
         if (geography) for (U32 i=0;i<fleets;++i)
             require(index.group(regions+i).units || history[i].empty(),"history without vessel");
         auto state=book.snapshot();
+        require(state.next==departures+1,"wrong manifest sequence");
         for (auto& b:state.open) {
             require(b.legs.size()==1 && b.legs.front().amount==party_size*travel_units &&
                 b.origin.source>=regions && b.origin.source<regions+fleets,"bad regional transfer");
@@ -293,10 +323,15 @@ class Fabric {
         require(route.prepare_routes(UINT32_MAX,std::array<LinkId,2>{0,1}),"route index failed");
     }
     void validate(const Population& people,Tick t) const {
+        const auto limit=period-(geography?640u:128u);
+        const auto waves=(t/period)*((limit+7)/8)+(std::min<Tick>(t%period,limit)+7)/8;
         require(index.extent()==rows && index.size()==rows && index.units()==rows &&
                 index.groups()==regions+fleets && index.audit() &&
                 route.now()==t && cadence.now()==t && book.accounts()==regions &&
-                departures==landings+route.counts().total() && departures<=allocated &&
+                allocated==waves*batch && departures<=allocated && landings<=departures &&
+                departures==landings+route.counts().total() && total_hops<=landings*period &&
+                windows<=t*index.groups() && individual_updates<=t*rows &&
+                peak_transit<=fleets*party_size && peak_transit>=route.counts().total()*party_size &&
                 transferred==landings*party_size*travel_units,"invalid regional state");
         U64 area=0,expected=0,actual=0;
         for (U32 g=0;g<index.groups();++g) {
@@ -305,7 +340,7 @@ class Fabric {
             require(bucket.slots.size()==bucket.units &&
                 (slot.period==1 || slot.period==period),"invalid settlement state");
             const auto open=(t-slot.since)*bucket.units;
-            require(occupancy[g]<=t*rows-open,"bad person-time");
+            require(open<=t*rows-area && occupancy[g]<=t*rows-area-open,"bad person-time");
             area+=occupancy[g]+open;
             expected+=occupancy[g]*weight(g);
         }
@@ -316,7 +351,9 @@ class Fabric {
                 a.group<index.groups(),"regional identity mismatch");
             if (commuters && i<large*Crossing::roster && i%Crossing::roster<Crossing::requests)
                 require(a.group==i/Crossing::roster,"absent commuter");
-            actual+=accrual.value(h);
+            const auto value=accrual.value(h);
+            require(value<=t*31,"bad personal credit");
+            actual+=value;
         }
         check_anchors();
         require(area==t*rows && actual==expected,"regional integration mismatch");
@@ -426,17 +463,23 @@ public:
             require(h.generation==1 && index.owner(h)==city,"traveller not resident");
         }
     }
-    bool step(Tick at,Executor& pool) {
-        require(route.now()+1==at && cadence.now()+1==at,"regional time mismatch");
+    bool step(Tick at,Executor& pool,proof::StepLog* log=nullptr) {
+        require(at<=BridgePlan::end_tick && route.now()+1==at && cadence.now()+1==at,"regional time mismatch");
         const auto t=1+static_cast<U32>((at-1)%period);
         moves.clear();
         if (t==closure || t==opening) {
             const auto p=main_link(t==closure);
             route.change(0,p); route.change(1,p);
         }
-        dispatch(at,t);
-        unload(at);
+        auto* transport=log?&log->region:nullptr;
+        if (transport) transport->reset();
+        dispatch(at,t,transport);
+        unload(at,transport);
         integrate(at,t,pool);
+        if (log) {
+            log->moves=moves;
+            log->credits=credits;
+        }
         return !moves.empty();
     }
 
@@ -483,7 +526,7 @@ public:
     // before replacing the live world. Test-only oracle data is not encoded.
     void read(ArchiveReader& r,U32& tag,const Population& people) {
         const auto t=r.info().tick;
-        require(t<=360*Tick{period},"unsupported time");
+        require(t<=BridgePlan::end_tick,"unsupported time");
         accrual=Accrual::read(r,tag++,regions+fleets,rows);
         auto time=read_cadence(r,tag++,regions+fleets);
         require(time.slots.size()==regions+fleets && cadence.restore(std::move(time)),
@@ -528,7 +571,7 @@ public:
         check_anchors();
         require(index.audit() && departures==landings && !book.outstanding(),"incomplete drain");
         const auto t=cadence.now();
-        require(t%period==0 && (oracle.empty() || t==period),"invalid audit boundary");
+        require(t%period==0,"invalid audit boundary");
         U64 actual=0,expected=0;
         auto projected=truth;
         for (U32 i=0;i<rows;++i) {
@@ -539,10 +582,11 @@ public:
             actual+=score;
             if (!oracle.empty()) {
                 const auto& r=oracle[i];
-                projected[r.group]+=period-r.at;
-                require(g==r.group && score==r.score+(period-r.at)*weight(r.group) &&
-                    (!eager || score==exposure[i]),"identity or residence time divergence");
+                projected[r.group]+=t-r.at;
+                require(g==r.group && score==r.score+(t-r.at)*weight(r.group),
+                    "identity or residence time divergence");
             }
+            if (eager) require(score==exposure[i],"eager credit divergence");
             digest+=mix64((U64{g}<<32)+i+mix64(score));
         }
         for (U32 g=0;g<index.groups();++g) expected+=occupancy[g]*weight(g);

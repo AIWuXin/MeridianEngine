@@ -1,0 +1,49 @@
+Internal ctest changing into directory: ./out/ss-gcc
+Test project ./out/ss-gcc
+      Start 92: Labs.replay_restart
+      Start 91: Labs.replay
+      Start 58: Labs.long_run
+ 1/20 Test #58: Labs.long_run ....................   Passed    3.74 sec
+      Start 56: Labs.workshops
+ 2/20 Test #91: Labs.replay ......................   Passed    4.93 sec
+      Start 55: Labs.live
+ 3/20 Test #55: Labs.live ........................   Passed    1.63 sec
+      Start 59: Labs.phase
+ 4/20 Test #56: Labs.workshops ...................   Passed    3.27 sec
+      Start 57: Labs.settlements
+ 5/20 Test #59: Labs.phase .......................   Passed    1.21 sec
+      Start 67: Labs.competition_scattered
+ 6/20 Test #67: Labs.competition_scattered .......   Passed    0.13 sec
+      Start 24: Core.local_transit
+ 7/20 Test #24: Core.local_transit ...............   Passed    0.11 sec
+      Start  8: Core.meters
+ 8/20 Test  #8: Core.meters ......................   Passed    0.04 sec
+      Start 68: Labs.competition_blocks
+ 9/20 Test #68: Labs.competition_blocks ..........   Passed    0.01 sec
+      Start 72: Labs.competition_separate
+10/20 Test #57: Labs.settlements .................   Passed    1.10 sec
+      Start 71: Labs.competition_packed
+11/20 Test #72: Labs.competition_separate ........   Passed    0.01 sec
+      Start 69: Labs.competition_simd
+12/20 Test #71: Labs.competition_packed ..........   Passed    0.01 sec
+      Start 70: Labs.competition_wide
+13/20 Test #69: Labs.competition_simd ............   Passed    0.01 sec
+      Start 11: Core.scheduled
+14/20 Test #70: Labs.competition_wide ............   Passed    0.01 sec
+      Start 66: Labs.competition_local
+15/20 Test #11: Core.scheduled ...................   Passed    0.01 sec
+      Start 60: Labs.allocation_audit
+16/20 Test #66: Labs.competition_local ...........   Passed    0.02 sec
+      Start 73: Labs.competition_recycle
+17/20 Test #60: Labs.allocation_audit ............   Passed    0.02 sec
+      Start 74: Labs.competition_recycle_local
+18/20 Test #74: Labs.competition_recycle_local ...   Passed    0.01 sec
+19/20 Test #73: Labs.competition_recycle .........   Passed    0.02 sec
+20/20 Test #92: Labs.replay_restart ..............   Passed   30.24 sec
+
+100% tests passed, 0 tests failed out of 20
+
+Label Time Summary:
+integration    =  35.17 sec*proc (2 tests)
+
+Total Test time (real) =  30.47 sec

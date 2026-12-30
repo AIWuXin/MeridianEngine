@@ -1,0 +1,46 @@
+@@run {"name":"lines-f33","program":"settlements","args":"30000 40 4 1 0 250 1 1 8 2 33","exit":0,"wall":5.3590376,"cpu":10.4375,"peakBytes":155684864,"utc":"2026-12-30T15:45:30.4805023Z"}
+mode=settlements rows=30000000 places=30000 share=40 lanes=4 days=1 dense=0 stagger=250 compact=1 basins=1 profile=2 grain=8 flags=33 warmup=0
+prepare_ms=50.2317
+process working_set_bytes=125177856 peak_working_set_bytes=125177856 private_bytes=120000512
+ss_window_day=1 steps=6000 wall_ms=5038.080800 cpu_ms=10250.000000 steps_per_s=1190.929689 step_mean_ms=0.357180 step_max_ms=1.093000 over_budget=562 late_steps=1221 backlog_peak_ms=27.938500 backlog_end_ms=0.000000
+loop_ms=5038.080800 peak_wakes=1039 peak_deliveries=5079
+all_ticks n=6000 mean_ms=0.357180 p50_ms=0.324000 p95_ms=0.577600 p99_ms=0.784400 max_ms=1.093000 worst_index=381
+districts=29996 agents=11840000 share=40 stagger=250 signature=2984762840032913761 sent=23607459 arrived=23460537 hops=73120797 travel_ticks=921278655 wait_ticks=548118235 changed=3025824 arrival_digest=17695729339336915606
+visited=5081915 possible=179976000 peak_active=188914 peak_queued=112954 memory_bytes=94720000 idle_payload_bytes=0 choice_bytes=0
+profile_ticks=6000 pop_sort_us=1.079467 buffers_us=0.681267 cow_prepare_us=3.877817 worker_wall_us=339.440383 merge_us=7.051000 rebook_us=4.374267 caller_tail_us=11.499600 idle_lane_sum_us=98.821150 block_sum_us=1258.940383 enter_sum_us=17.924833 retire_sum_us=11.008917 created=59992 dropped=59276 reused=0 parked=0 reordered=118800 buffer_growth=148 blocks=637859
+range_boundaries=631859 cross_worker=622210 shared_output_line=622210 overlapping_blocks=621259
+cache_model=independent_lru order=logical arrays=records,results hardware=0
+model_kib=32 ways=8 line_bytes=64 references=90856193 simulated_misses=34836419 miss_percent=38.342371
+model_kib=2048 ways=16 line_bytes=64 references=90856193 simulated_misses=6671078 miss_percent=7.342458
+model_kib=24576 ways=12 line_bytes=64 references=90856193 simulated_misses=2987110 miss_percent=3.287734
+records_results_bytes=1296024024 useful_gib_s=0.239579
+tail_pending=72541 tail_on_road=146922 with_tail_delivered=23680000 with_tail_digest=8915303682921334208
+process working_set_bytes=158556160 peak_working_set_bytes=158556160 private_bytes=153038848
+audit_ms=103.305100 digest=535908654610780944
+advance_steps=6000 advance_wall_ms=5038.080800 advance_cpu_ms=10250.000000 pure_step_ms=2143.078400 scheduling_and_observation_ms=2895.002400 checkpoint_excluded_ms=0.000000 advance_steps_per_s=1190.929689 windows=1 passing_windows=0 worst_window_day=1 worst_steps_per_s=1190.929689
+budget_ms=0.500000 over_budget=562 late_steps=1221 backlog_peak_ms=27.938500 backlog_end_ms=0.000000 backlog_peak_tick=417 peak_recovered=1 recovery_steps=173 recovery_ms=58.561400
+over_12.5_ms=0
+late_completions=0 peak_synthetic_backlog_ms=0.000000 final_synthetic_backlog_ms=0.000000 result=PASS
+@@run {"name":"lines-f289","program":"settlements","args":"30000 40 4 1 0 250 1 1 8 2 289","exit":0,"wall":5.0984614,"cpu":10.109375,"peakBytes":156413952,"utc":"2026-12-30T15:45:35.6118981Z"}
+mode=settlements rows=30000000 places=30000 share=40 lanes=4 days=1 dense=0 stagger=250 compact=1 basins=1 profile=2 grain=8 flags=289 warmup=0
+prepare_ms=52.1959
+process working_set_bytes=125296640 peak_working_set_bytes=125296640 private_bytes=120102912
+ss_window_day=1 steps=6000 wall_ms=4839.175800 cpu_ms=9921.875000 steps_per_s=1239.880560 step_mean_ms=0.350128 step_max_ms=144.655500 over_budget=222 late_steps=1131 backlog_peak_ms=146.118700 backlog_end_ms=0.000000
+loop_ms=4839.175800 peak_wakes=1039 peak_deliveries=5079
+all_ticks n=6000 mean_ms=0.350128 p50_ms=0.310900 p95_ms=0.473300 p99_ms=0.605700 max_ms=144.655500 worst_index=2391
+districts=29996 agents=11840000 share=40 stagger=250 signature=2984762840032913761 sent=23607459 arrived=23460537 hops=73120797 travel_ticks=921278655 wait_ticks=548118235 changed=3025824 arrival_digest=17695729339336915606
+visited=5081915 possible=179976000 peak_active=188914 peak_queued=112954 memory_bytes=94720000 idle_payload_bytes=0 choice_bytes=0
+profile_ticks=6000 pop_sort_us=1.056367 buffers_us=0.650633 cow_prepare_us=3.551917 worker_wall_us=334.179850 merge_us=6.095817 rebook_us=3.965283 caller_tail_us=10.202533 idle_lane_sum_us=97.084733 block_sum_us=1239.634667 enter_sum_us=64.630467 retire_sum_us=57.738367 created=59992 dropped=59276 reused=0 parked=0 reordered=118800 buffer_growth=148 blocks=637859
+range_boundaries=631859 cross_worker=622407 shared_output_line=0 overlapping_blocks=0
+cache_model=independent_lru order=logical arrays=records,results hardware=0
+model_kib=32 ways=8 line_bytes=64 references=90856193 simulated_misses=34829962 miss_percent=38.335265
+model_kib=2048 ways=16 line_bytes=64 references=90856193 simulated_misses=6658146 miss_percent=7.328225
+model_kib=24576 ways=12 line_bytes=64 references=90856193 simulated_misses=2987246 miss_percent=3.287884
+records_results_bytes=1296024024 useful_gib_s=0.249426
+tail_pending=72541 tail_on_road=146922 with_tail_delivered=23680000 with_tail_digest=8915303682921334208
+process working_set_bytes=159293440 peak_working_set_bytes=159293440 private_bytes=153710592
+audit_ms=103.597800 digest=535908654610780944
+advance_steps=6000 advance_wall_ms=4839.175800 advance_cpu_ms=9921.875000 pure_step_ms=2100.766600 scheduling_and_observation_ms=2738.409200 checkpoint_excluded_ms=0.000000 advance_steps_per_s=1239.880560 windows=1 passing_windows=0 worst_window_day=1 worst_steps_per_s=1239.880560
+budget_ms=0.500000 over_budget=222 late_steps=1131 backlog_peak_ms=146.118700 backlog_end_ms=0.000000 backlog_peak_tick=2396 peak_recovered=1 recovery_steps=682 recovery_ms=194.753300
+over_12.5_ms=1
+late_completions=12 peak_synthetic_backlog_ms=132.155500 final_synthetic_backlog_ms=0.000000 result=PASS

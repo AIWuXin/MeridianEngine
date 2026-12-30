@@ -101,6 +101,9 @@ video::cue{color:#fff6dc;background:rgba(9,26,44,.84);font-family:"Microsoft YaH
 .examples p,.assets p{margin:.85rem 0 1rem}
 .examples p,.bench p{color:#395467}
 .bench{grid-template-columns:1fr 1.16fr;align-items:start}
+.bench+h3{margin:2rem 0 1.2rem;padding-top:1.6rem;border-top:1px solid var(--line)}
+.bench>a{align-self:center;min-width:0}
+img[src$=".svg"]{image-rendering:auto}
 .bench h3{margin:0 0 1rem}
 .bench .links{margin-top:1rem}
 .bench-table{padding:1.45rem;border:1px solid var(--line);background:var(--chalk)}

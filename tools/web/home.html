@@ -44,7 +44,7 @@
   </div>
 </section>
 <section class="wrap block" id="movie">
-  <div class="section-head"><div><span class="eyebrow">01　／　引擎实录</span><h2>沿着一次飞行，看看世界怎样运作</h2></div>
+  <div class="section-head"><div><span class="eyebrow">01　／　0.2.0 引擎实录</span><h2>沿着一次飞行，看看世界怎样运作</h2></div>
     <div class="links"><a href="Meridian-Flight.mp4">打开 MP4</a><a href="Meridian-Flight.zh.srt" download>中文字幕</a></div></div>
   <div class="cinema">
     <video id="film" controls playsinline preload="none" poster="source/docs/figures/orbit.png"
@@ -179,7 +179,17 @@
 </div></section>
 <section id="limits" class="band"><div class="wrap block">
   <div class="section-head"><div><span class="eyebrow">05　／　测量边界</span><h2>三千万人里，谁在逐步通勤</h2></div>
-  <a href="guide/docs/BENCHMARKS.html">实验配置与复现 ↗</a></div>
+  <a href="guide/docs/benchmarks/SS/README.html">实验配置与复现 ↗</a></div>
+  <div class="bench">
+    <div>
+      <h3>0.3.0 · 每秒能推进多少步？</h3>
+      <p>三千万人、四座城市、三万处地点。每个模拟日 6,000 步。使用 8 路执行器连续跑了 360 天，无画面平均每秒推进 <strong>3,598 步</strong>。最慢的 30 天窗口也达到每秒 3,508 步。</p>
+      <p>另一次联测加入 1080p 离屏飞行、一次后台存档和每日名额分配。30 天平均每秒 2,001 步，17 天达到每秒 2,000 步。分配结果在日界交付，期间仍能观察到停顿。</p>
+      <div class="links"><a href="guide/docs/SS-REPORT.html">完整报告</a><a href="guide/docs/benchmarks/SS/MEASUREMENTS.html">逐日数据</a><a href="guide/docs/SS-CONTRACT.html">确定性与存档</a></div>
+    </div>
+    <a href="source/docs/benchmarks/SS/WINDOWS.svg"><img src="source/docs/benchmarks/SS/WINDOWS.svg" alt="4 路与 8 路的每三十天推进速度，两个优化组的全部窗口都达到每秒两千步"></a>
+  </div>
+  <h3><a href="guide/docs/BENCHMARKS.html">0.2.0 · 历史测量 ↗</a></h3>
   <div class="bench">
     <div>
       <h3>全年综合实验</h3>

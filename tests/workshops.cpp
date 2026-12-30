@@ -4,6 +4,67 @@
 
 namespace {
 using namespace lab;
+void interruption() {
+    constexpr U32 count=25'037,period=Population::period;
+    constexpr Tick base=Tick{95'999}*period;
+    std::vector<Meter> original(count);
+    for (U32 id=10'000;id<count;++id) {
+        const pulse::Pulse p(id,count,period,0);
+        original[id]={(period-p.first)*p.speed,p.top,static_cast<std::int64_t>(p.speed)};
+    }
+    WorkClock clock;
+    clock.install(Meters(original,base));
+    Meters reference(original,base);
+    CHECK(clock.activate(1,1) && clock.active()==reference.active());
+    const auto frozen=clock.freeze();
+    THROWS_AS(std::out_of_range,clock.advance(base+2));
+    CHECK(clock.now()==base);
+    for (Tick t=base+1;t<=base+64;++t) {
+        const auto hits=reference.advance(t);
+        CHECK(std::ranges::equal(clock.advance(t),hits));
+        std::vector<MeterEdit> restarts;
+        for (const auto& h:hits) restarts.push_back({h.id,{h.target,h.target,0},{0,h.target,h.rate}});
+        CHECK(reference.apply(restarts));
+        if (t==base+32 || t==base+64) CHECK(clock.freeze().snapshot()==reference.snapshot());
+    }
+    constexpr U32 id=12'345;
+    CHECK(clock.at(id)==reference.at(id) && clock.due(id)==reference.due(id));
+    CHECK(!clock.apply(std::array{MeterEdit{id,{},{}}}) && clock.recurring());
+    const auto before=reference.at(id);
+    const std::array adjustments{MeterEdit{id,before,{before.value,before.value+5,2}},
+                                 MeterEdit{id+1,reference.at(id+1),{}}};
+    CHECK(clock.apply(adjustments) && !clock.recurring() && reference.apply(adjustments));
+    CHECK(!clock.activate(1,1));
+    for (Tick at=base+65;at<=base+71;++at) {
+        CHECK(std::ranges::equal(clock.advance(at),reference.advance(at)));
+        CHECK(clock.freeze().snapshot()==reference.snapshot());
+    }
+    CHECK(frozen.snapshot()==MeterState{base,original});
+}
+void unsorted() {
+    std::vector<Crossing> cities;
+    cities.emplace_back(42);
+    cities.emplace_back(43);
+    Workshops generic,fast;
+    generic.initialize(1,50'000,2);
+    fast.initialize(1,50'000,2);
+    fast.methods(true,true);
+    std::vector<Arrival> unordered{{7,0,0,0,0},{0,0,0,0,0},{4,0,0,0,0},{1,0,0,0,0}};
+    auto ordered=unordered;
+    std::sort(ordered.begin(),ordered.end(),[](auto a,auto b){return a.id<b.id;});
+    for (U32 c=0;c<2;++c) {
+        generic.receive(c,ordered);
+        fast.receive(c,unordered);
+    }
+    proof::Production ref,got;
+    generic.step(1,cities,nullptr,&ref);
+    fast.step(1,cities,nullptr,&got);
+    CHECK(fast.sorted_batches()==1 && !fast.ordered_batches());
+    CHECK(got.joins==ref.joins && got.joins.size()==4 && got.hits==ref.hits);
+    CHECK(generic.freeze().state.snapshot()==fast.freeze().state.snapshot());
+    fast.methods(false,false);
+    CHECK(generic.freeze().state.snapshot()==fast.freeze().state.snapshot());
+}
 std::string bytes(const Scenario::Frozen& state,ArchivePacking mode=ArchivePacking::raw) {
     std::ostringstream sink(std::ios::binary);
     ArchiveWriter out(sink,state.header,mode);
@@ -45,6 +106,8 @@ void check_team(const Scenario& trial,U32 watch) {
 
 int main() {
     using namespace lab;
+    interruption();
+    unsorted();
     Executor one(1),pool(4);
     for (auto layout:{1u,2u}) {
         auto test=std::make_unique<Scenario>();
@@ -53,6 +116,7 @@ int main() {
         auto first=test->snapshot();
         CHECK(first.workshops && first.header.schema==Scenario::schema+1+Scenario::with_jobs);
         auto other=restore(bytes(first,ArchivePacking::compact));
+        other->workshops->methods(true,true);
         for (const U32 end:{110u,805u,6000u,6203u,12000u}) {
             while (test->calendar.now()<end) {
                 test->step(one);
@@ -68,7 +132,9 @@ int main() {
             const auto expected=bytes(test->snapshot());
             CHECK(bytes(image)==expected);
             auto candidate=restore(bytes(image,ArchivePacking::compact));
+            candidate->workshops->methods(true,true);
             CHECK(bytes(candidate->snapshot())==expected);
+            if (end==805) CHECK(other->workshops->ordered_batches() && !other->workshops->sorted_batches());
             other=std::move(candidate);
             if (end==110) {
                 // Valid CRCs cannot hide this splice: both meter clocks

@@ -1,0 +1,112 @@
+[Labs.replay]
+ss_replay version=1 seed=464384013 rows=100000 cities=1 days=1 until=260 reference_lanes=1 lanes=4 camera=2 grain=12 flags=37 town_lanes=0 exhaustive=1 input=bridge_cycle_v1
+checkpoint=0 crc=2099119206 byte_equal=7388371
+checkpoint=100 crc=916671265 byte_equal=9968851
+ byte_equal=9968851 corrupt_rejected=1
+resume=100 byte_equal=9968851
+checkpoint=101 crc=3715492383 byte_equal=9979447
+checkpoint=110 crc=3083792080 byte_equal=10085287
+background_equal=10085287 tick=110
+checkpoint=260 crc=4006340384 byte_equal=10328107
+process working_set_bytes=62656512 peak_working_set_bytes=74776576 private_bytes=62803968
+steps=260 batches=13 pauses=3 publications=102 snapshots=6 compared_bytes=57835350 reads=1 departures=40000 admissions=2041910 arrivals=23668 settlements=103668 moves=0 completions=658 differences=0 result=PASS
+
+[Labs.workshops]
+
+
+[Labs.phase]
+first_difference=1 concurrent_capture=1 duplicate_retry=1 incomplete_rejected=1 result=PASS
+
+[Labs.long_run]
+household_updates=96000 exhausted=1 wrapped_balance_rejected=1
+regional_oracle_days=2 invalid_counters_rejected=2
+legacy_live=1 days=360 entries=49 missing_event_rejected=1 resumed=111
+continuous_days=513 steps=3078000 agents=40 shift_1023=1 shift_1024=1 restores=6 digest=5246077098968096917
+boundary_fixture=1 prefix_actions=10559944 final_start=575999962 final_steps=38 final_tick=576000000 final_digest=6659448501757690462 overrun_rejected=1
+result=PASS
+
+[Core.meters]
+
+
+[Core.local_transit]
+steps=12230 compared=1308617 admissions=93648 arrivals=87120 transfers=487 result=PASS
+
+[Labs.settlements]
+lanes=1 compact=0 wheel=0 reused=0 pair=0 plan=0 ticks=9000 admissions=28703 arrivals=9404 differences=0
+lanes=4 compact=1 wheel=0 reused=0 pair=0 plan=0 ticks=9000 admissions=28703 arrivals=9404 differences=0
+lanes=8 compact=1 wheel=1 reused=0 pair=0 plan=0 ticks=9000 admissions=28703 arrivals=9404 differences=0
+lanes=4 compact=1 wheel=1 reused=21 pair=0 plan=0 ticks=9000 admissions=28703 arrivals=9404 differences=0
+lanes=1 compact=1 wheel=0 reused=0 pair=1 plan=0 ticks=9000 admissions=28703 arrivals=9404 differences=0
+lanes=8 compact=1 wheel=1 reused=21 pair=1 plan=0 ticks=9000 admissions=28703 arrivals=9404 differences=0
+lanes=4 compact=1 wheel=1 reused=0 pair=1 plan=1 ticks=9000 admissions=28703 arrivals=9404 differences=0
+lanes=8 compact=1 wheel=1 reused=21 pair=1 plan=2 ticks=9000 admissions=28703 arrivals=9404 differences=0
+lanes=4 compact=0 wheel=1 reused=0 pair=0 plan=0 ticks=9000 admissions=28703 arrivals=9404 differences=0
+
+[Labs.competition_wide]
+competition rows=40000 input_lanes=4 method=2 scattered=1 budget=1 order=3 avx2=1 sse2=0 seed=4242
+seats=36000 proposals=82428 assigned=36000 unmatched=4000 displaced=27899 first_choice=17430 digest=15478661718087475290
+compared_choices=160000 compared_offers=82428 final_rows=40000 differences=0
+process working_set_bytes=10002432 peak_working_set_bytes=12722176 private_bytes=3198976
+result=PASS
+
+[Labs.competition_packed]
+competition rows=40000 input_lanes=4 method=2 scattered=1 budget=1 order=4 avx2=1 sse2=0 seed=4242
+seats=36000 proposals=82428 assigned=36000 unmatched=4000 displaced=27899 first_choice=17430 digest=15478661718087475290
+compared_choices=160000 compared_offers=82428 final_rows=40000 differences=0
+process working_set_bytes=10035200 peak_working_set_bytes=12709888 private_bytes=2867200
+result=PASS
+
+[Labs.competition_blocks]
+competition rows=40000 input_lanes=4 method=2 scattered=1 budget=1 order=1 avx2=0 sse2=0 seed=4242
+seats=36000 proposals=82428 assigned=36000 unmatched=4000 displaced=27899 first_choice=17430 digest=15478661718087475290
+compared_choices=160000 compared_offers=82428 final_rows=40000 differences=0
+process working_set_bytes=10027008 peak_working_set_bytes=12742656 private_bytes=2842624
+result=PASS
+
+[Labs.competition_local]
+competition rows=4000 input_lanes=1 method=2 scattered=0 budget=1 order=0 avx2=0 sse2=0 seed=4242
+seats=3600 proposals=8271 assigned=3600 unmatched=400 displaced=2789 first_choice=1741 digest=1744009435887646357
+compared_choices=16000 compared_offers=8271 final_rows=4000 differences=0
+process working_set_bytes=9850880 peak_working_set_bytes=9973760 private_bytes=2818048
+result=PASS
+
+[Labs.competition_simd]
+competition rows=40000 input_lanes=4 method=2 scattered=1 budget=1 order=2 avx2=0 sse2=1 seed=4242
+seats=36000 proposals=82428 assigned=36000 unmatched=4000 displaced=27899 first_choice=17430 digest=15478661718087475290
+compared_choices=160000 compared_offers=82428 final_rows=40000 differences=0
+process working_set_bytes=9863168 peak_working_set_bytes=12742656 private_bytes=2682880
+result=PASS
+
+[Labs.competition_separate]
+competition rows=40000 input_lanes=4 method=2 scattered=1 budget=1 order=5 avx2=1 sse2=0 seed=4242
+seats=36000 proposals=82428 assigned=36000 unmatched=4000 displaced=27899 first_choice=17430 digest=15478661718087475290
+compared_choices=160000 compared_offers=82428 final_rows=40000 differences=0
+process working_set_bytes=10035200 peak_working_set_bytes=12709888 private_bytes=3170304
+result=PASS
+
+[Labs.competition_scattered]
+competition rows=400000 input_lanes=4 method=2 scattered=1 budget=1 order=0 avx2=0 sse2=0 seed=4242
+seats=360000 proposals=822814 assigned=360000 unmatched=40000 displaced=277918 first_choice=174864 digest=8659789956046981125
+compared_choices=1600000 compared_offers=822814 final_rows=400000 differences=0
+process working_set_bytes=9830400 peak_working_set_bytes=38588416 private_bytes=2637824
+result=PASS
+
+[Labs.replay_restart]
+-- ss_replay version=1 seed=464384013 rows=600000 cities=4 days=1 until=110 reference_lanes=1 lanes=8 camera=3 grain=4 flags=293 town_lanes=6 exhaustive=0 input=bridge_cycle_v1
+replay_from=99 interval=1 byte_equal=65396851 byte_equal=65396851
+checkpoint=99 crc=2765188236 byte_equal=65396851
+checkpoint=100 crc=1263079256 byte_equal=65454443
+resume=100 byte_equal=65454443
+checkpoint=101 crc=2562168234 byte_equal=65512963
+checkpoint=102 crc=3275392527 byte_equal=65577131
+checkpoint=103 crc=1011003299 byte_equal=65639695
+checkpoint=104 crc=2021205240 byte_equal=65699019
+checkpoint=105 crc=641847990 byte_equal=65765039
+checkpoint=106 crc=2382329623 byte_equal=65822219
+checkpoint=107 crc=3828941812 byte_equal=65882063
+checkpoint=108 crc=503248374 byte_equal=65947831
+checkpoint=109 crc=1037434399 byte_equal=66014515
+checkpoint=110 crc=2650234064 byte_equal=66074611
+background_equal=66074611 tick=110
+process working_set_bytes=325021696 peak_working_set_bytes=451854336 private_bytes=357715968
+steps=11 batches=3 pauses=1 publications=2 snapshots=13 compared_bytes=854860991 reads=1 departures=8958 admissions=450950 arrivals=5154 settlements=22693 moves=704 completions=179 differences=0 result=PASS

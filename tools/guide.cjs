@@ -23,6 +23,10 @@ const names = {
   'docs/VIEWER.html':'查看器操作',
   'docs/BUILD.html':'构建与接入',
   'ARCHITECTURE.html':'架构与职责',
+  'docs/SS-REPORT.html':'SS 确定性与吞吐实测',
+  'docs/SS-CONTRACT.html':'模拟边界与回放契约',
+  'docs/benchmarks/SS/README.html':'复现 SS 实验',
+  'docs/benchmarks/SS/MEASUREMENTS.html':'SS 测量与逐日数据',
   'docs/PLANET.html':'星球与等距画面',
   'docs/METROPOLIS.html':'双岸城与十万人通勤',
   'docs/ACCESS_FLOW.html':'取水与服务队列',
@@ -35,8 +39,8 @@ const names = {
   'docs/METERS.html':'工序与连续计量',
   'docs/HISTORY.html':'因果记录',
   'docs/STATE.html':'状态与存读档',
-  'docs/BENCHMARKS.html':'性能与边界',
-  'results.html':'原始记录索引'
+  'docs/BENCHMARKS.html':'0.2.0 性能与边界',
+  'results.html':'0.2.0 原始记录索引'
 };
 const groups = {Quick:'规则样例',Map:'球面与地理',Core:'调度与通行',
   Meters:'计量与预测',World:'综合模拟',Scale:'城市规模',Settlements:'乡镇通勤',Ranges:'成批出行',
@@ -259,7 +263,8 @@ function records(r) {
         '<div class="measure"><p><a href="'+log+'">原始日志</a><code>'+html(item.command)+
         '</code></p>'+table+'</div></details>';
   }).join('\n');
-  return `<h1>原始记录索引</h1><p>${r.suites.length} 组、${r.cases} 项负载通过一致性检查，另有 ${r.comparisons} 项跨记录比对。展开条目查看命令和采样值。单位为毫秒，耗时没有参与正确性判定。</p>
+  return `<h1>0.2.0 原始记录索引</h1><p>0.3.0 的 <a href="docs/SS-REPORT.html">SS 实测报告</a>与<a href="docs/benchmarks/SS/MEASUREMENTS.html">逐项测量</a>单独收录。</p>
+<p>${r.suites.length} 组、${r.cases} 项负载通过一致性检查，另有 ${r.comparisons} 项跨记录比对。展开条目查看命令和采样值。单位为毫秒，耗时没有参与正确性判定。</p>
 <p>各程序的采样范围不同。请先看<a href="docs/BENCHMARKS.html">测量说明</a>，再比较相同负载。</p>
 <div class="records">
 <div class="filters">

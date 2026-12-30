@@ -1,0 +1,17 @@
+@@run {"name":"audit4","program":"competition","args":"30000000 4 2 1 1 5 5","exit":0,"wall":20.6594237,"cpu":23.453125,"peakBytes":2144268288,"utc":"2026-12-30T18:42:27.4330442Z"}
+competition rows=30000000 input_lanes=4 method=2 scattered=1 budget=1 order=5 avx2=1 sse2=0 audit_pairs=5 seed=4242
+audit_lanes=4 worker_audit_ms=215.781 audit_equal=1
+audit_pair=1 parallel=0 elapsed_ms=484.832 checked_rows=30000000 checked_proposals=61677836 checked_digest=8532160628563337592
+audit_pair=1 parallel=1 elapsed_ms=220.565 checked_rows=30000000 checked_proposals=61677836 checked_digest=8532160628563337592
+audit_pair=2 parallel=1 elapsed_ms=220.523 checked_rows=30000000 checked_proposals=61677836 checked_digest=8532160628563337592
+audit_pair=2 parallel=0 elapsed_ms=477.707 checked_rows=30000000 checked_proposals=61677836 checked_digest=8532160628563337592
+audit_pair=3 parallel=0 elapsed_ms=482.204 checked_rows=30000000 checked_proposals=61677836 checked_digest=8532160628563337592
+audit_pair=3 parallel=1 elapsed_ms=219.651 checked_rows=30000000 checked_proposals=61677836 checked_digest=8532160628563337592
+audit_pair=4 parallel=1 elapsed_ms=222.371 checked_rows=30000000 checked_proposals=61677836 checked_digest=8532160628563337592
+audit_pair=4 parallel=0 elapsed_ms=483.985 checked_rows=30000000 checked_proposals=61677836 checked_digest=8532160628563337592
+audit_pair=5 parallel=0 elapsed_ms=480.206 checked_rows=30000000 checked_proposals=61677836 checked_digest=8532160628563337592
+audit_pair=5 parallel=1 elapsed_ms=223.136 checked_rows=30000000 checked_proposals=61677836 checked_digest=8532160628563337592
+seats=27000000 proposals=61677836 assigned=27000000 unmatched=3000000 displaced=20827595 first_choice=13136743 digest=8532160628563337592
+compared_choices=120000000 compared_offers=61677836 final_rows=30000000 differences=0
+process working_set_bytes=11493376 peak_working_set_bytes=2144268288 private_bytes=4374528
+result=PASS

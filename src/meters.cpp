@@ -72,15 +72,16 @@ struct Pages {
 };
 constexpr U32 batch=1024;
 constexpr U64 row_bytes=3*sizeof(U64);
-void encode(ArchiveWriter& writer,U32 tag,Tick now,const Pages& rows) {
-    writer.begin({tag,1,12+row_bytes*rows.size()});
+template<class Get>
+void encode_rows(ArchiveWriter& writer,U32 tag,Tick now,U32 size,Get get) {
+    writer.begin({tag,1,12+row_bytes*size});
     writer.integer(now);
-    writer.integer(rows.size());
+    writer.integer(size);
     std::array<U64,batch*3> buffer;
-    for (U32 first=0;first<rows.size();) {
-        const auto n=std::min(batch,rows.size()-first);
+    for (U32 first=0;first<size;) {
+        const auto n=std::min(batch,size-first);
         for (U32 i=0;i<n;++i) {
-            const auto m=rows[first+i].read(now);
+            const auto m=get(first+i);
             buffer[i]=m.value;
             buffer[i+n]=m.target;
             buffer[i+2*n]=std::bit_cast<U64>(m.rate);
@@ -90,6 +91,9 @@ void encode(ArchiveWriter& writer,U32 tag,Tick now,const Pages& rows) {
     }
     writer.end();
 }
+void encode(ArchiveWriter& writer,U32 tag,Tick now,const Pages& rows) {
+    encode_rows(writer,tag,now,rows.size(),[&](U32 i){return rows[i].read(now);});
+}
 MeterState flatten(Tick now,const Pages& rows) {
     MeterState result{now,{}};
     result.rows.reserve(rows.size());
@@ -97,6 +101,14 @@ MeterState flatten(Tick now,const Pages& rows) {
     return result;
 }
 } // namespace
+
+void MeterState::write(ArchiveWriter& writer,U32 tag) const {
+    if (rows.size()>UINT32_MAX) throw std::invalid_argument("too many meters");
+    Row check;
+    for (const auto& m:rows)
+        if (!check.make(m,now)) throw std::invalid_argument("invalid meter");
+    encode_rows(writer,tag,now,static_cast<U32>(rows.size()),[&](U32 i){return rows[i];});
+}
 
 struct Meters::Impl {
     // Deadlines own dense runs of ids. Position lookup makes erasure

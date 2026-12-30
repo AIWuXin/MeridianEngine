@@ -48,6 +48,13 @@ function verify(dir,seal=false) {
     'source/docs/benchmarks/Year/year-local.txt','source/docs/benchmarks/Year/year-capital.txt',
     'source/docs/benchmarks/Capital/capital-case.txt','source/docs/benchmarks/City/street-proof.txt',
     'guide/docs/METROPOLIS.html','source/CMakeLists.txt',
+    'source/.gitattributes','source/tests/replay_restart.cmake',
+    'guide/docs/SS-REPORT.html','guide/docs/SS-CONTRACT.html',
+    'guide/docs/benchmarks/SS/MEASUREMENTS.html','guide/docs/benchmarks/SS/README.html',
+    'source/docs/benchmarks/SS/WINDOWS.svg','source/docs/benchmarks/SS/PACED.svg',
+    'source/docs/benchmarks/SS/raw/final8.sslog','source/docs/benchmarks/SS/raw/gpu-month.sslog',
+    'source/tools/ss.ps1','source/tools/ss-posix.sh','source/tools/ss-perf.sh',
+    'source/tools/check-ss.cjs','source/tools/ss-tables.cjs',
     'guide/docs/CONNECTED.html','source/examples/consumer/crossings.cpp',
     'source/docs/benchmarks/City/linked-wide.txt','source/src/region_routes.cpp',
     'guide/docs/RANGES.html','source/docs/benchmarks/Ranges/port-burst-4t.txt',
@@ -73,7 +80,10 @@ function verify(dir,seal=false) {
   const nav=new Map();
   for (const file of list.filter(n=>n==='index.html' || /^guide\/.+\.html$/.test(n))) {
     const source=read(file);
-    assert(!source.includes('@@') && !source.includes('\uFFFD'),'template error or encoding '+file);
+    // Only the landing page is a template. Markdown may describe literal
+    // log delimiters such as @@run. Match the named tokens in guide.cjs.
+    const unexpanded=file==='index.html' ? source.includes('@@') : /@@[A-Z]+@@/.test(source);
+    assert(!unexpanded && !source.includes('\uFFFD'),'template error or encoding '+file);
     const ids=new Set();
     for (const item of source.matchAll(/\bid="([^"]+)"/g)) {
       assert(!ids.has(item[1]),'duplicate ID in '+file+' '+item[1]);
@@ -109,7 +119,7 @@ function verify(dir,seal=false) {
     if (file.startsWith('source/')) {
       assert(!/(^|\/)(out|release|build|\.git|node_modules|\.vs)\//.test(file),'generated folder '+file);
       assert(!/\.(bin|exe|dll|lib|obj|pdb|zip|mp4)$/i.test(file),'generated binary '+file);
-      if (/^source\/docs\/.+\.(txt|md|json)$/i.test(file))
+      if (/^source\/docs\/.+\.(txt|md|json|sslog|svg)$/i.test(file))
         assert(!/(?:[A-Z]:[\\/](?:Users|agent|Windows|Program Files)[\\/]|\/mnt\/[a-z]\/agent\/)/i.test(read(file)),
           'machine-specific path in '+file);
     }

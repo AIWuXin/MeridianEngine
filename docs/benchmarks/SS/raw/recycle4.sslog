@@ -1,0 +1,18 @@
+@@run {"name":"recycle4","program":"competition","args":"30000000 4 3 1 1 5 5","exit":0,"wall":43.5099325,"cpu":48.28125,"peakBytes":2144526336,"utc":"2026-12-30T18:52:40.0112589Z"}
+competition rows=30000000 input_lanes=4 method=3 scattered=1 budget=1 order=5 avx2=1 sse2=0 reuse_pairs=5 seed=4242
+regenerated=30000000 incomplete_rejected=1
+audit_lanes=4 worker_audit_ms=223.316 audit_equal=1
+reuse_pair=1 recycled=0 prepare_ms=186.388500 compute_ms=1754.505900 elapsed_ms=1940.894400 checked_rows=30000000 checked_proposals=61677836 checked_digest=8532160628563337592
+reuse_pair=1 recycled=1 prepare_ms=113.971500 compute_ms=1843.898800 elapsed_ms=1957.870300 checked_rows=30000000 checked_proposals=61677836 checked_digest=8532160628563337592
+reuse_pair=2 recycled=1 prepare_ms=114.791200 compute_ms=1928.659400 elapsed_ms=2043.450600 checked_rows=30000000 checked_proposals=61677836 checked_digest=8532160628563337592
+reuse_pair=2 recycled=0 prepare_ms=184.906100 compute_ms=1859.743800 elapsed_ms=2044.649900 checked_rows=30000000 checked_proposals=61677836 checked_digest=8532160628563337592
+reuse_pair=3 recycled=0 prepare_ms=205.959200 compute_ms=1724.516100 elapsed_ms=1930.475300 checked_rows=30000000 checked_proposals=61677836 checked_digest=8532160628563337592
+reuse_pair=3 recycled=1 prepare_ms=119.175400 compute_ms=1822.836100 elapsed_ms=1942.011500 checked_rows=30000000 checked_proposals=61677836 checked_digest=8532160628563337592
+reuse_pair=4 recycled=1 prepare_ms=114.813200 compute_ms=1814.008200 elapsed_ms=1928.821400 checked_rows=30000000 checked_proposals=61677836 checked_digest=8532160628563337592
+reuse_pair=4 recycled=0 prepare_ms=210.265100 compute_ms=1817.012200 elapsed_ms=2027.277300 checked_rows=30000000 checked_proposals=61677836 checked_digest=8532160628563337592
+reuse_pair=5 recycled=0 prepare_ms=196.213500 compute_ms=1771.607700 elapsed_ms=1967.821200 checked_rows=30000000 checked_proposals=61677836 checked_digest=8532160628563337592
+reuse_pair=5 recycled=1 prepare_ms=114.115500 compute_ms=1994.258600 elapsed_ms=2108.374100 checked_rows=30000000 checked_proposals=61677836 checked_digest=8532160628563337592
+seats=27000000 proposals=61677836 assigned=27000000 unmatched=3000000 displaced=20827595 first_choice=13136743 digest=8532160628563337592
+compared_choices=120000000 compared_offers=61677836 final_rows=30000000 differences=0
+process working_set_bytes=10022912 peak_working_set_bytes=2144526336 private_bytes=2723840
+result=PASS

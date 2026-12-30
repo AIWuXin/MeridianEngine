@@ -10,7 +10,7 @@ struct SessionData {
     std::unique_ptr<Scenario> world;
     bool closure=true;
     LinkId crossed=no_link;
-    static constexpr U32 days=360,cities=4;
+    static constexpr U32 days=BridgePlan::max_days,cities=4;
     static constexpr U32 metadata=0x70000001;
     static void write(ArchiveWriter& out,const Scenario::Frozen& snapshot,bool closed,LinkId edge) {
         snapshot.save(out);
@@ -24,7 +24,7 @@ struct SessionData {
         const auto profile=Scenario::schema+(rows==geo::count*1000?3u:2u)+
             (work?Scenario::with_jobs:0u)+(local?Scenario::with_local:0u)+
             (basins?Scenario::with_basins:0u)+(expanded?Scenario::with_capital:0u);
-        require(in.info().schema==profile && in.info().tick && rows<=30'000'000,
+        require((in.info().schema&~Scenario::with_plan)==profile && in.info().tick && rows<=30'000'000,
             "not a live scenario");
         auto next=Scenario::read_records(in,rows);
         require(next->population.rows.size()==rows && next->cities.size()==cities &&
@@ -35,23 +35,19 @@ struct SessionData {
             "bad crossing metadata");
         // Only the configured replay schedule may be resumed by this host.
         const auto now=next->calendar.now();
-        const auto plan=next->calendar.snapshot();
-        std::size_t cursor=0;
-        auto expected=[&](Tick at,U32 payload) {
-            if (at<now) return;
-            for (U32 city=0;city<cities;++city) {
-                if (payload && !closed && (!expanded || !city)) continue;
-                require(cursor<plan.size(),"incomplete calendar");
-                const auto& e=plan[cursor++];
-                require(e.tick==at && e.source==city && e.payload==payload,"schedule mismatch");
-            }
-        };
-        for (U32 d=0;d<days;++d) {
-            const auto base=d*Crossing::cycle;
-            if (d) expected(base,0);
-            expected(base+Crossing::close_at,1);
+        const auto mask=closed?BridgePlan::all(cities):expanded?BridgePlan::all(cities)-1:0u;
+        const bool legacy=!(in.info().schema&Scenario::with_plan);
+        if (legacy) {
+            // Validate all still pending legacy keys before compacting them.
+            // Keep the original end date and the original issued inventory.
+            BridgePlan original{BridgePlan::legacy_days,mask};
+            require(original.matches(next->calendar,cities,true),"legacy schedule mismatch");
+            original.reset(next->calendar,cities);
+            next->plan=original;
+        } else {
+            require((next->plan.days==days || next->plan.days==BridgePlan::legacy_days) &&
+                    next->plan.mask==mask,"schedule mismatch");
         }
-        require(cursor==plan.size(),"extra calendar entries");
         const auto phase=(now-1)%Crossing::cycle;
         for (const auto& c:next->cities) {
             const bool blocked=(closed || (expanded && !c.back)) && phase>=Crossing::close_at &&

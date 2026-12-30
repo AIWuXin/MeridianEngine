@@ -8,17 +8,21 @@ namespace lab {
 class Shipments {
     using U32=std::uint32_t;
     using U64=std::uint64_t;
-    static constexpr U64 initial=1'000'000'000;
+    // A city ships 100,000 units per day, paid at three per unit.
+    // Cover even a single receiving account getting all 96,000 days.
+    // Legacy scenarios keep exactly the original issuance.
+    static constexpr U64 legacy_stock=1'000'000'000,extended_stock=30'000'000'000;
+    U64 initial;
     static constexpr U32 destinations=static_cast<U32>(Crossing::sinks.size());
     static constexpr U32 funds=1+destinations;
     static constexpr U32 accounts=2*funds;
-    static std::vector<Account> opening() {
+    static std::vector<Account> opening(U64 supply) {
         std::vector<Account> a(accounts);
-        a[0]={10,initial};
+        a[0]={10,supply};
         a[funds]={20,0};
         for (U32 i=1;i<=destinations;++i) {
             a[i]={10,0};
-            a[funds+i]={20,initial};
+            a[funds+i]={20,supply};
         }
         return a;
     }
@@ -26,7 +30,7 @@ class Shipments {
     std::vector<Event> keys_;
     std::vector<Instruction> work_;
     std::vector<Transfer> legs_;
-    Ledger book_{opening()};
+    Ledger book_;
     static U32 target(const Crossing& c,U32 id) {
         // Tie each expanded workplace entrance to one of eight receiving
         // accounts. Street nodes do not use the legacy rectangular grid.
@@ -44,10 +48,13 @@ class Shipments {
     }
     void clear() { keys_.clear(); work_.clear(); legs_.clear(); }
 public:
-    Shipments() { book_.reserve_capacity(Crossing::requests); }
+    explicit Shipments(bool extended=false)
+        :initial(extended?extended_stock:legacy_stock),book_(opening(initial)) {
+        book_.reserve_capacity(Crossing::requests);
+    }
     static constexpr Tick allowance=140;
     U64 sent{},received{},delivered{},on_time{},late_count{},peak_open{},checksum{};
-    void step(const Crossing& c,U32 from,std::span<const Arrival> arrived) {
+    void step(const Crossing& c,U32 from,std::span<const Arrival> arrived,proof::Manifest* log=nullptr) {
         const auto tick=c.transport.now()-1;
         if (from==c.sent && arrived.empty()) return;
         clear();
@@ -60,7 +67,9 @@ public:
                 legs_.push_back({funds+dst,funds,value(i)});
                 push(tick,0,i,{Operation::reserve,0,{start,start+2}});
             }
+            if (log) log->transfers=legs_;
             for (auto r:book_.apply(keys_,work_,legs_)) {
+                if (log) log->receipts.push_back(r);
                 require(r.accepted(),"reservation failed");
                 ticket_[r.key.source]=r.ticket;
             }
@@ -72,6 +81,7 @@ public:
             push(tick,2,id,{Operation::receive,ticket_[id]});
         }
         for (auto r:book_.apply(keys_,work_)) {
+            if (log) log->receipts.push_back(r);
             const auto id=r.key.source;
             require(r.accepted() && r.ticket==ticket_[id],"settlement failed");
             if (r.key.phase==1) {
@@ -137,7 +147,7 @@ public:
         const auto now=c.transport.now();
         const auto days=now?(now-1)/Crossing::cycle:0;
         const auto base=days*Crossing::cycle;
-        auto expected=opening();
+        auto expected=opening(initial);
         U64 shipped=0,landed=0,timely=0,late=0;
         for (U32 id=0;id<Crossing::requests;++id) {
             const auto& person=c.local[id];
@@ -180,6 +190,11 @@ public:
             book_.balance(funds).account.stock==3*received,"invalid shipment ledger");
     }
     TicketId ticket(U32 id) const { return ticket_.at(id); }
+    void check(const Crossing& city) const {
+        require(sent>=received && sent<=initial && book_.outstanding()==city.waiting_for_receipts()
+                && book_.balance(0).account.stock==initial-sent &&
+                book_.balance(funds).account.stock==3*received,"shipment conservation");
+    }
     const Booking* lookup(TicketId id) const { return book_.find(id); }
 };
 } // namespace lab

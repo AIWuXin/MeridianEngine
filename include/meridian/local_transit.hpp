@@ -36,6 +36,10 @@ public:
     [[nodiscard]] std::span<const Link> links() const noexcept;
     [[nodiscard]] bool submit(Request request);
     void change(LinkId id,Passage passage);
+    // Optional optimization for queues dominated by ranks 0 and 1. All
+    // ranks and ages remain supported. May be changed at a step boundary
+    // and persists across restart/restore, like other execution hints.
+    void prefer_two_queues(bool enabled) noexcept;
     // Arrivals and optional admissions in ascending trip-id order.
     // Returned storage is borrowed until advance, restore or destruction.
     std::span<const Arrival> step(std::vector<Admission>* admissions=nullptr);
@@ -46,6 +50,12 @@ public:
     // Preserves id_count and access, replaces graph, timetable and trips.
     // Invalid or unsupported input returns false with the old state intact.
     [[nodiscard]] bool restore(const TransitState& state);
+    // Reuse an empty arena as a new service with the same ordered endpoints
+    // and timetable. Replace every passage, id range, access mask and the
+    // clock, invalidating routes and borrowed spans. May rewind time because
+    // no journeys survive. Ineligible input leaves the instance untouched.
+    [[nodiscard]] bool restart_empty(Tick at,std::span<const Passage> passages,
+                                     std::uint32_t id_count,std::uint32_t access=UINT32_MAX);
     // Retained element storage including id slots, queues and work buffers.
     // Excludes object headers, inline fields and allocator overhead.
     [[nodiscard]] std::uint64_t payload_bytes() const noexcept;

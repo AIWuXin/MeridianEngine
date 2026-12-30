@@ -49,6 +49,8 @@ if ($LASTEXITCODE) {throw 'Module boundary verification failed'}
 if ($LASTEXITCODE) {throw 'Atlas verification failed'}
 & node (Join-Path $PSScriptRoot 'check-results.cjs') (Join-Path $root 'docs/benchmarks')
 if ($LASTEXITCODE) {throw 'Benchmark verification failed'}
+& node (Join-Path $PSScriptRoot 'check-ss.cjs') (Join-Path $root 'docs/benchmarks/SS/raw') | Select-Object -Last 1
+if ($LASTEXITCODE) {throw 'SS benchmark verification failed'}
 & node (Join-Path $PSScriptRoot 'check-interop.cjs') (Join-Path $root 'docs/benchmarks')
 if ($LASTEXITCODE) {throw 'Cross-build archive verification failed'}
 & node (Join-Path $PSScriptRoot 'check-restart.cjs') (Join-Path $root 'docs/benchmarks')
@@ -69,17 +71,17 @@ if (!$SkipConsumerCheck) {
 }
 # Collect the finite set of sources before creating the destination.
 $sourceFiles=[Collections.Generic.List[string]]::new()
-foreach ($item in @('.gitignore','README.md','ARCHITECTURE.md','CMakeLists.txt')) { $sourceFiles.Add($item) }
+foreach ($item in @('.gitignore','.gitattributes','README.md','ARCHITECTURE.md','CMakeLists.txt')) { $sourceFiles.Add($item) }
 $include=[ordered]@{
     include=@('.hpp')
     src=@('.cpp','.hpp')
-    tests=@('.cpp','.hpp')
+    tests=@('.cpp','.hpp','.cmake')
     labs=@('.cpp','.hpp','.atlas','.cjs','.srt','.ffmeta','.manifest')
     examples=@('.cpp','.hpp','.txt')
     cmake=@('.in','.cmake')
     shaders=@('.hlsl')
-    docs=@('.md','.png','.txt','.json')
-    tools=@('.cjs','.ps1','.html','.css','.js','.md')
+    docs=@('.md','.png','.txt','.json','.svg','.sslog')
+    tools=@('.cjs','.ps1','.html','.css','.js','.md','.sh')
 }
 foreach ($folder in $include.Keys) {
     foreach ($item in Get-ChildItem -LiteralPath (Join-Path $root $folder) -Recurse -File) {

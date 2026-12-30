@@ -1,0 +1,291 @@
+@@run {"name":"profile-f33","program":"settlements","args":"30000 40 4 1 0 250 1 1 8 1 33","exit":0,"wall":1.9174053,"cpu":5.484375,"peakBytes":143884288,"utc":"2026-12-30T15:36:19.6202747Z"}
+mode=settlements rows=30000000 places=30000 share=40 lanes=4 days=1 dense=0 stagger=250 compact=1 basins=1 profile=1 grain=8 flags=33 warmup=0
+prepare_ms=48.2941
+process working_set_bytes=118874112 peak_working_set_bytes=118874112 private_bytes=113688576
+ss_window_day=1 steps=6000 wall_ms=1669.595600 cpu_ms=5296.875000 steps_per_s=3593.684602 step_mean_ms=0.278134 step_max_ms=195.919200 over_budget=32 late_steps=986 backlog_peak_ms=196.642800 backlog_end_ms=0.000000
+loop_ms=1669.595600 peak_wakes=1039 peak_deliveries=5079
+all_ticks n=6000 mean_ms=0.278134 p50_ms=0.236400 p95_ms=0.344400 p99_ms=0.473200 max_ms=195.919200 worst_index=4324
+districts=29996 agents=11840000 share=40 stagger=250 signature=2984762840032913761 sent=23607459 arrived=23460537 hops=73120797 travel_ticks=921278655 wait_ticks=548118235 changed=3025824 arrival_digest=17695729339336915606
+visited=5081915 possible=179976000 peak_active=188914 peak_queued=112954 memory_bytes=94720000 idle_payload_bytes=0 choice_bytes=0
+profile_ticks=6000 pop_sort_us=1.017083 buffers_us=0.075750 cow_prepare_us=2.935250 worker_wall_us=264.497317 merge_us=5.378600 rebook_us=3.775800 caller_tail_us=6.838017 idle_lane_sum_us=169.375450 block_sum_us=888.613817 enter_sum_us=14.611900 retire_sum_us=8.540400 created=59992 dropped=59276 reused=0 parked=0 reordered=118800 buffer_growth=148 blocks=637859
+tail_pending=72541 tail_on_road=146922 with_tail_delivered=23680000 with_tail_digest=8915303682921334208
+process working_set_bytes=145014784 peak_working_set_bytes=145014784 private_bytes=139526144
+audit_ms=106.263600 digest=535908654610780944
+advance_steps=6000 advance_wall_ms=1669.595600 advance_cpu_ms=5296.875000 pure_step_ms=1668.802800 scheduling_and_observation_ms=0.792800 checkpoint_excluded_ms=0.000000 advance_steps_per_s=3593.684602 windows=1 passing_windows=1 worst_window_day=1 worst_steps_per_s=3593.684602
+budget_ms=0.500000 over_budget=32 late_steps=986 backlog_peak_ms=196.642800 backlog_end_ms=0.000000 backlog_peak_tick=4325 peak_recovered=1 recovery_steps=982 recovery_ms=294.234500
+over_12.5_ms=1
+late_completions=16 peak_synthetic_backlog_ms=183.419200 final_synthetic_backlog_ms=0.000000 result=PASS
+@@run {"name":"profile-f97","program":"settlements","args":"30000 40 4 1 0 250 1 1 8 1 97","exit":0,"wall":1.7368116,"cpu":5.625,"peakBytes":155643904,"utc":"2026-12-30T15:36:21.4155653Z"}
+mode=settlements rows=30000000 places=30000 share=40 lanes=4 days=1 dense=0 stagger=250 compact=1 basins=1 profile=1 grain=8 flags=97 warmup=0
+prepare_ms=111.44
+process working_set_bytes=130666496 peak_working_set_bytes=130666496 private_bytes=125456384
+ss_window_day=1 steps=6000 wall_ms=1443.829200 cpu_ms=5375.000000 steps_per_s=4155.616191 step_mean_ms=0.240515 step_max_ms=0.821600 over_budget=41 late_steps=72 backlog_peak_ms=0.883500 backlog_end_ms=0.000000
+loop_ms=1443.829200 peak_wakes=1039 peak_deliveries=5079
+all_ticks n=6000 mean_ms=0.240515 p50_ms=0.229800 p95_ms=0.335300 p99_ms=0.467600 max_ms=0.821600 worst_index=354
+districts=29996 agents=11840000 share=40 stagger=250 signature=2984762840032913761 sent=23607459 arrived=23460537 hops=73120797 travel_ticks=921278655 wait_ticks=548118235 changed=3025824 arrival_digest=17695729339336915606
+visited=5081915 possible=179976000 peak_active=188914 peak_queued=112954 memory_bytes=94720000 idle_payload_bytes=0 choice_bytes=11959984
+profile_ticks=6000 pop_sort_us=1.034383 buffers_us=0.077600 cow_prepare_us=3.068983 worker_wall_us=226.597950 merge_us=5.461150 rebook_us=3.815833 caller_tail_us=6.568883 idle_lane_sum_us=69.152117 block_sum_us=837.239683 enter_sum_us=14.950850 retire_sum_us=8.673400 created=59992 dropped=59276 reused=0 parked=0 reordered=118800 buffer_growth=148 blocks=637859
+tail_pending=72541 tail_on_road=146922 with_tail_delivered=23680000 with_tail_digest=8915303682921334208
+process working_set_bytes=158359552 peak_working_set_bytes=158359552 private_bytes=152899584
+audit_ms=102.843000 digest=535908654610780944
+advance_steps=6000 advance_wall_ms=1443.829200 advance_cpu_ms=5375.000000 pure_step_ms=1443.087800 scheduling_and_observation_ms=0.741400 checkpoint_excluded_ms=0.000000 advance_steps_per_s=4155.616191 windows=1 passing_windows=1 worst_window_day=1 worst_steps_per_s=4155.616191
+budget_ms=0.500000 over_budget=41 late_steps=72 backlog_peak_ms=0.883500 backlog_end_ms=0.000000 backlog_peak_tick=355 peak_recovered=1 recovery_steps=11 recovery_ms=4.545600
+over_12.5_ms=0
+late_completions=0 peak_synthetic_backlog_ms=0.000000 final_synthetic_backlog_ms=0.000000 result=PASS
+@@run {"name":"profile-f161","program":"settlements","args":"30000 40 4 1 0 250 1 1 8 1 161","exit":0,"wall":1.7304792,"cpu":5.4375,"peakBytes":145100800,"utc":"2026-12-30T15:36:23.1505553Z"}
+mode=settlements rows=30000000 places=30000 share=40 lanes=4 days=1 dense=0 stagger=250 compact=1 basins=1 profile=1 grain=8 flags=161 warmup=0
+prepare_ms=51.1919
+process working_set_bytes=118734848 peak_working_set_bytes=118734848 private_bytes=113483776
+ss_window_day=1 steps=6000 wall_ms=1418.159800 cpu_ms=5250.000000 steps_per_s=4230.834917 step_mean_ms=0.236234 step_max_ms=0.520900 over_budget=2 late_steps=2 backlog_peak_ms=0.020900 backlog_end_ms=0.000000
+loop_ms=1418.159800 peak_wakes=1039 peak_deliveries=5079
+all_ticks n=6000 mean_ms=0.236234 p50_ms=0.229800 p95_ms=0.317800 p99_ms=0.371100 max_ms=0.520900 worst_index=3472
+districts=29996 agents=11840000 share=40 stagger=250 signature=2984762840032913761 sent=23607459 arrived=23460537 hops=73120797 travel_ticks=921278655 wait_ticks=548118235 changed=3025824 arrival_digest=17695729339336915606
+visited=5081915 possible=179976000 peak_active=188914 peak_queued=112954 memory_bytes=94720000 idle_payload_bytes=0 choice_bytes=691155
+profile_ticks=6000 pop_sort_us=1.020683 buffers_us=0.072833 cow_prepare_us=2.986167 worker_wall_us=222.522233 merge_us=5.377967 rebook_us=3.794500 caller_tail_us=6.870050 idle_lane_sum_us=70.636517 block_sum_us=819.452417 enter_sum_us=14.771400 retire_sum_us=8.977683 created=59992 dropped=59276 reused=0 parked=0 reordered=118800 buffer_growth=148 blocks=637859
+tail_pending=72541 tail_on_road=146922 with_tail_delivered=23680000 with_tail_digest=8915303682921334208
+process working_set_bytes=146493440 peak_working_set_bytes=146493440 private_bytes=141197312
+audit_ms=102.961400 digest=535908654610780944
+advance_steps=6000 advance_wall_ms=1418.159800 advance_cpu_ms=5250.000000 pure_step_ms=1417.403500 scheduling_and_observation_ms=0.756300 checkpoint_excluded_ms=0.000000 advance_steps_per_s=4230.834917 windows=1 passing_windows=1 worst_window_day=1 worst_steps_per_s=4230.834917
+budget_ms=0.500000 over_budget=2 late_steps=2 backlog_peak_ms=0.020900 backlog_end_ms=0.000000 backlog_peak_tick=3472 peak_recovered=1 recovery_steps=1 recovery_ms=0.326400
+over_12.5_ms=0
+late_completions=0 peak_synthetic_backlog_ms=0.000000 final_synthetic_backlog_ms=0.000000 result=PASS
+@@run {"name":"towns-f33-1","program":"settlements","args":"30000 40 4 1 0 250 1 1 8 0 33","exit":0,"wall":1.7320131,"cpu":5.515625,"peakBytes":143785984,"utc":"2026-12-30T15:36:24.8882030Z"}
+mode=settlements rows=30000000 places=30000 share=40 lanes=4 days=1 dense=0 stagger=250 compact=1 basins=1 profile=0 grain=8 flags=33 warmup=0
+prepare_ms=47.8085
+process working_set_bytes=118661120 peak_working_set_bytes=118661120 private_bytes=113426432
+ss_window_day=1 steps=6000 wall_ms=1495.256400 cpu_ms=5328.125000 steps_per_s=4012.689730 step_mean_ms=0.249079 step_max_ms=0.861200 over_budget=29 late_steps=46 backlog_peak_ms=0.788900 backlog_end_ms=0.000000
+loop_ms=1495.256400 peak_wakes=1039 peak_deliveries=5079
+all_ticks n=6000 mean_ms=0.249079 p50_ms=0.237600 p95_ms=0.345100 p99_ms=0.427600 max_ms=0.861200 worst_index=1567
+districts=29996 agents=11840000 share=40 stagger=250 signature=2984762840032913761 sent=23607459 arrived=23460537 hops=73120797 travel_ticks=921278655 wait_ticks=548118235 changed=3025824 arrival_digest=17695729339336915606
+visited=5081915 possible=179976000 peak_active=188914 peak_queued=112954 memory_bytes=94720000 idle_payload_bytes=0 choice_bytes=0
+tail_pending=72541 tail_on_road=146922 with_tail_delivered=23680000 with_tail_digest=8915303682921334208
+process working_set_bytes=146153472 peak_working_set_bytes=146153472 private_bytes=140718080
+audit_ms=104.613700 digest=535908654610780944
+advance_steps=6000 advance_wall_ms=1495.256400 advance_cpu_ms=5328.125000 pure_step_ms=1494.476100 scheduling_and_observation_ms=0.780300 checkpoint_excluded_ms=0.000000 advance_steps_per_s=4012.689730 windows=1 passing_windows=1 worst_window_day=1 worst_steps_per_s=4012.689730
+budget_ms=0.500000 over_budget=29 late_steps=46 backlog_peak_ms=0.788900 backlog_end_ms=0.000000 backlog_peak_tick=1348 peak_recovered=1 recovery_steps=5 recovery_ms=1.523000
+over_12.5_ms=0
+late_completions=0 peak_synthetic_backlog_ms=0.000000 final_synthetic_backlog_ms=0.000000 result=PASS
+@@run {"name":"towns-f97-1","program":"settlements","args":"30000 40 4 1 0 250 1 1 8 0 97","exit":0,"wall":1.7117937,"cpu":5.546875,"peakBytes":155586560,"utc":"2026-12-30T15:36:26.6029519Z"}
+mode=settlements rows=30000000 places=30000 share=40 lanes=4 days=1 dense=0 stagger=250 compact=1 basins=1 profile=0 grain=8 flags=97 warmup=0
+prepare_ms=111.329
+process working_set_bytes=130748416 peak_working_set_bytes=130748416 private_bytes=125579264
+ss_window_day=1 steps=6000 wall_ms=1418.536600 cpu_ms=5296.875000 steps_per_s=4229.711098 step_mean_ms=0.236302 step_max_ms=0.896800 over_budget=19 late_steps=41 backlog_peak_ms=1.518000 backlog_end_ms=0.000000
+loop_ms=1418.536600 peak_wakes=1039 peak_deliveries=5079
+all_ticks n=6000 mean_ms=0.236302 p50_ms=0.229000 p95_ms=0.329500 p99_ms=0.410100 max_ms=0.896800 worst_index=370
+districts=29996 agents=11840000 share=40 stagger=250 signature=2984762840032913761 sent=23607459 arrived=23460537 hops=73120797 travel_ticks=921278655 wait_ticks=548118235 changed=3025824 arrival_digest=17695729339336915606
+visited=5081915 possible=179976000 peak_active=188914 peak_queued=112954 memory_bytes=94720000 idle_payload_bytes=0 choice_bytes=11959984
+tail_pending=72541 tail_on_road=146922 with_tail_delivered=23680000 with_tail_digest=8915303682921334208
+process working_set_bytes=157286400 peak_working_set_bytes=157286400 private_bytes=151916544
+audit_ms=102.815700 digest=535908654610780944
+advance_steps=6000 advance_wall_ms=1418.536600 advance_cpu_ms=5296.875000 pure_step_ms=1417.809400 scheduling_and_observation_ms=0.727200 checkpoint_excluded_ms=0.000000 advance_steps_per_s=4229.711098 windows=1 passing_windows=1 worst_window_day=1 worst_steps_per_s=4229.711098
+budget_ms=0.500000 over_budget=19 late_steps=41 backlog_peak_ms=1.518000 backlog_end_ms=0.000000 backlog_peak_tick=379 peak_recovered=1 recovery_steps=15 recovery_ms=5.925000
+over_12.5_ms=0
+late_completions=0 peak_synthetic_backlog_ms=0.000000 final_synthetic_backlog_ms=0.000000 result=PASS
+@@run {"name":"towns-f161-1","program":"settlements","args":"30000 40 4 1 0 250 1 1 8 0 161","exit":0,"wall":1.6307137,"cpu":5.296875,"peakBytes":144474112,"utc":"2026-12-30T15:36:28.2362578Z"}
+mode=settlements rows=30000000 places=30000 share=40 lanes=4 days=1 dense=0 stagger=250 compact=1 basins=1 profile=0 grain=8 flags=161 warmup=0
+prepare_ms=50.7081
+process working_set_bytes=118730752 peak_working_set_bytes=118730752 private_bytes=113520640
+ss_window_day=1 steps=6000 wall_ms=1402.200800 cpu_ms=5125.000000 steps_per_s=4278.987717 step_mean_ms=0.233570 step_max_ms=0.565800 over_budget=5 late_steps=6 backlog_peak_ms=0.074400 backlog_end_ms=0.000000
+loop_ms=1402.200800 peak_wakes=1039 peak_deliveries=5079
+all_ticks n=6000 mean_ms=0.233570 p50_ms=0.225500 p95_ms=0.321600 p99_ms=0.392000 max_ms=0.565800 worst_index=2277
+districts=29996 agents=11840000 share=40 stagger=250 signature=2984762840032913761 sent=23607459 arrived=23460537 hops=73120797 travel_ticks=921278655 wait_ticks=548118235 changed=3025824 arrival_digest=17695729339336915606
+visited=5081915 possible=179976000 peak_active=188914 peak_queued=112954 memory_bytes=94720000 idle_payload_bytes=0 choice_bytes=691155
+tail_pending=72541 tail_on_road=146922 with_tail_delivered=23680000 with_tail_digest=8915303682921334208
+process working_set_bytes=146325504 peak_working_set_bytes=146325504 private_bytes=140824576
+audit_ms=101.857800 digest=535908654610780944
+advance_steps=6000 advance_wall_ms=1402.200800 advance_cpu_ms=5125.000000 pure_step_ms=1401.419200 scheduling_and_observation_ms=0.781600 checkpoint_excluded_ms=0.000000 advance_steps_per_s=4278.987717 windows=1 passing_windows=1 worst_window_day=1 worst_steps_per_s=4278.987717
+budget_ms=0.500000 over_budget=5 late_steps=6 backlog_peak_ms=0.074400 backlog_end_ms=0.000000 backlog_peak_tick=2277 peak_recovered=1 recovery_steps=2 recovery_ms=0.803700
+over_12.5_ms=0
+late_completions=0 peak_synthetic_backlog_ms=0.000000 final_synthetic_backlog_ms=0.000000 result=PASS
+@@run {"name":"towns-f161-2","program":"settlements","args":"30000 40 4 1 0 250 1 1 8 0 161","exit":0,"wall":1.6271605,"cpu":5.265625,"peakBytes":144674816,"utc":"2026-12-30T15:36:29.8677610Z"}
+mode=settlements rows=30000000 places=30000 share=40 lanes=4 days=1 dense=0 stagger=250 compact=1 basins=1 profile=0 grain=8 flags=161 warmup=0
+prepare_ms=47.7319
+process working_set_bytes=118562816 peak_working_set_bytes=118562816 private_bytes=113352704
+ss_window_day=1 steps=6000 wall_ms=1408.614000 cpu_ms=5078.125000 steps_per_s=4259.506153 step_mean_ms=0.234641 step_max_ms=0.648600 over_budget=8 late_steps=13 backlog_peak_ms=0.406700 backlog_end_ms=0.000000
+loop_ms=1408.614000 peak_wakes=1039 peak_deliveries=5079
+all_ticks n=6000 mean_ms=0.234641 p50_ms=0.225000 p95_ms=0.336400 p99_ms=0.409700 max_ms=0.648600 worst_index=1811
+districts=29996 agents=11840000 share=40 stagger=250 signature=2984762840032913761 sent=23607459 arrived=23460537 hops=73120797 travel_ticks=921278655 wait_ticks=548118235 changed=3025824 arrival_digest=17695729339336915606
+visited=5081915 possible=179976000 peak_active=188914 peak_queued=112954 memory_bytes=94720000 idle_payload_bytes=0 choice_bytes=691155
+tail_pending=72541 tail_on_road=146922 with_tail_delivered=23680000 with_tail_digest=8915303682921334208
+process working_set_bytes=146038784 peak_working_set_bytes=146038784 private_bytes=140529664
+audit_ms=102.384900 digest=535908654610780944
+advance_steps=6000 advance_wall_ms=1408.614000 advance_cpu_ms=5078.125000 pure_step_ms=1407.845400 scheduling_and_observation_ms=0.768600 checkpoint_excluded_ms=0.000000 advance_steps_per_s=4259.506153 windows=1 passing_windows=1 worst_window_day=1 worst_steps_per_s=4259.506153
+budget_ms=0.500000 over_budget=8 late_steps=13 backlog_peak_ms=0.406700 backlog_end_ms=0.000000 backlog_peak_tick=1811 peak_recovered=1 recovery_steps=5 recovery_ms=1.980000
+over_12.5_ms=0
+late_completions=0 peak_synthetic_backlog_ms=0.000000 final_synthetic_backlog_ms=0.000000 result=PASS
+@@run {"name":"towns-f97-2","program":"settlements","args":"30000 40 4 1 0 250 1 1 8 0 97","exit":0,"wall":1.7402002,"cpu":5.46875,"peakBytes":156127232,"utc":"2026-12-30T15:36:31.6101736Z"}
+mode=settlements rows=30000000 places=30000 share=40 lanes=4 days=1 dense=0 stagger=250 compact=1 basins=1 profile=0 grain=8 flags=97 warmup=0
+prepare_ms=113.759
+process working_set_bytes=130506752 peak_working_set_bytes=130506752 private_bytes=125198336
+ss_window_day=1 steps=6000 wall_ms=1440.810000 cpu_ms=5234.375000 steps_per_s=4164.324234 step_mean_ms=0.240004 step_max_ms=0.705400 over_budget=9 late_steps=15 backlog_peak_ms=0.262700 backlog_end_ms=0.000000
+loop_ms=1440.810000 peak_wakes=1039 peak_deliveries=5079
+all_ticks n=6000 mean_ms=0.240004 p50_ms=0.237100 p95_ms=0.305000 p99_ms=0.365100 max_ms=0.705400 worst_index=4699
+districts=29996 agents=11840000 share=40 stagger=250 signature=2984762840032913761 sent=23607459 arrived=23460537 hops=73120797 travel_ticks=921278655 wait_ticks=548118235 changed=3025824 arrival_digest=17695729339336915606
+visited=5081915 possible=179976000 peak_active=188914 peak_queued=112954 memory_bytes=94720000 idle_payload_bytes=0 choice_bytes=11959984
+tail_pending=72541 tail_on_road=146922 with_tail_delivered=23680000 with_tail_digest=8915303682921334208
+process working_set_bytes=157630464 peak_working_set_bytes=157630464 private_bytes=152276992
+audit_ms=102.368200 digest=535908654610780944
+advance_steps=6000 advance_wall_ms=1440.810000 advance_cpu_ms=5234.375000 pure_step_ms=1440.021300 scheduling_and_observation_ms=0.788700 checkpoint_excluded_ms=0.000000 advance_steps_per_s=4164.324234 windows=1 passing_windows=1 worst_window_day=1 worst_steps_per_s=4164.324234
+budget_ms=0.500000 over_budget=9 late_steps=15 backlog_peak_ms=0.262700 backlog_end_ms=0.000000 backlog_peak_tick=4700 peak_recovered=1 recovery_steps=4 recovery_ms=1.561300
+over_12.5_ms=0
+late_completions=0 peak_synthetic_backlog_ms=0.000000 final_synthetic_backlog_ms=0.000000 result=PASS
+@@run {"name":"towns-f33-2","program":"settlements","args":"30000 40 4 1 0 250 1 1 8 0 33","exit":0,"wall":1.6568452,"cpu":5.359375,"peakBytes":143777792,"utc":"2026-12-30T15:36:33.2691837Z"}
+mode=settlements rows=30000000 places=30000 share=40 lanes=4 days=1 dense=0 stagger=250 compact=1 basins=1 profile=0 grain=8 flags=33 warmup=0
+prepare_ms=47.8829
+process working_set_bytes=118894592 peak_working_set_bytes=118894592 private_bytes=113709056
+ss_window_day=1 steps=6000 wall_ms=1405.602200 cpu_ms=5187.500000 steps_per_s=4268.633046 step_mean_ms=0.234151 step_max_ms=0.623100 over_budget=2 late_steps=4 backlog_peak_ms=0.123100 backlog_end_ms=0.000000
+loop_ms=1405.602200 peak_wakes=1039 peak_deliveries=5079
+all_ticks n=6000 mean_ms=0.234151 p50_ms=0.230700 p95_ms=0.296600 p99_ms=0.360000 max_ms=0.623100 worst_index=380
+districts=29996 agents=11840000 share=40 stagger=250 signature=2984762840032913761 sent=23607459 arrived=23460537 hops=73120797 travel_ticks=921278655 wait_ticks=548118235 changed=3025824 arrival_digest=17695729339336915606
+visited=5081915 possible=179976000 peak_active=188914 peak_queued=112954 memory_bytes=94720000 idle_payload_bytes=0 choice_bytes=0
+tail_pending=72541 tail_on_road=146922 with_tail_delivered=23680000 with_tail_digest=8915303682921334208
+process working_set_bytes=145215488 peak_working_set_bytes=145215488 private_bytes=139702272
+audit_ms=102.846300 digest=535908654610780944
+advance_steps=6000 advance_wall_ms=1405.602200 advance_cpu_ms=5187.500000 pure_step_ms=1404.904500 scheduling_and_observation_ms=0.697700 checkpoint_excluded_ms=0.000000 advance_steps_per_s=4268.633046 windows=1 passing_windows=1 worst_window_day=1 worst_steps_per_s=4268.633046
+budget_ms=0.500000 over_budget=2 late_steps=4 backlog_peak_ms=0.123100 backlog_end_ms=0.000000 backlog_peak_tick=380 peak_recovered=1 recovery_steps=3 recovery_ms=1.339600
+over_12.5_ms=0
+late_completions=0 peak_synthetic_backlog_ms=0.000000 final_synthetic_backlog_ms=0.000000 result=PASS
+@@run {"name":"towns-f33-3","program":"settlements","args":"30000 40 4 1 0 250 1 1 8 0 33","exit":0,"wall":1.6039675,"cpu":5.1875,"peakBytes":143699968,"utc":"2026-12-30T15:36:34.8751829Z"}
+mode=settlements rows=30000000 places=30000 share=40 lanes=4 days=1 dense=0 stagger=250 compact=1 basins=1 profile=0 grain=8 flags=33 warmup=0
+prepare_ms=48.537
+process working_set_bytes=118775808 peak_working_set_bytes=118775808 private_bytes=113557504
+ss_window_day=1 steps=6000 wall_ms=1384.584500 cpu_ms=5000.000000 steps_per_s=4333.429993 step_mean_ms=0.230650 step_max_ms=0.509700 over_budget=1 late_steps=1 backlog_peak_ms=0.009700 backlog_end_ms=0.000000
+loop_ms=1384.584500 peak_wakes=1039 peak_deliveries=5079
+all_ticks n=6000 mean_ms=0.230650 p50_ms=0.228800 p95_ms=0.278300 p99_ms=0.336400 max_ms=0.509700 worst_index=3266
+districts=29996 agents=11840000 share=40 stagger=250 signature=2984762840032913761 sent=23607459 arrived=23460537 hops=73120797 travel_ticks=921278655 wait_ticks=548118235 changed=3025824 arrival_digest=17695729339336915606
+visited=5081915 possible=179976000 peak_active=188914 peak_queued=112954 memory_bytes=94720000 idle_payload_bytes=0 choice_bytes=0
+tail_pending=72541 tail_on_road=146922 with_tail_delivered=23680000 with_tail_digest=8915303682921334208
+process working_set_bytes=144920576 peak_working_set_bytes=144920576 private_bytes=139329536
+audit_ms=102.245300 digest=535908654610780944
+advance_steps=6000 advance_wall_ms=1384.584500 advance_cpu_ms=5000.000000 pure_step_ms=1383.897300 scheduling_and_observation_ms=0.687200 checkpoint_excluded_ms=0.000000 advance_steps_per_s=4333.429993 windows=1 passing_windows=1 worst_window_day=1 worst_steps_per_s=4333.429993
+budget_ms=0.500000 over_budget=1 late_steps=1 backlog_peak_ms=0.009700 backlog_end_ms=0.000000 backlog_peak_tick=3266 peak_recovered=1 recovery_steps=1 recovery_ms=0.377100
+over_12.5_ms=0
+late_completions=0 peak_synthetic_backlog_ms=0.000000 final_synthetic_backlog_ms=0.000000 result=PASS
+@@run {"name":"towns-f97-3","program":"settlements","args":"30000 40 4 1 0 250 1 1 8 0 97","exit":0,"wall":1.6699355,"cpu":5.359375,"peakBytes":155889664,"utc":"2026-12-30T15:36:36.5473681Z"}
+mode=settlements rows=30000000 places=30000 share=40 lanes=4 days=1 dense=0 stagger=250 compact=1 basins=1 profile=0 grain=8 flags=97 warmup=0
+prepare_ms=114.231
+process working_set_bytes=130633728 peak_working_set_bytes=130633728 private_bytes=125423616
+ss_window_day=1 steps=6000 wall_ms=1382.793400 cpu_ms=5125.000000 steps_per_s=4339.042984 step_mean_ms=0.230348 step_max_ms=0.525600 over_budget=1 late_steps=1 backlog_peak_ms=0.025600 backlog_end_ms=0.000000
+loop_ms=1382.793400 peak_wakes=1039 peak_deliveries=5079
+all_ticks n=6000 mean_ms=0.230348 p50_ms=0.227200 p95_ms=0.288400 p99_ms=0.349000 max_ms=0.525600 worst_index=4637
+districts=29996 agents=11840000 share=40 stagger=250 signature=2984762840032913761 sent=23607459 arrived=23460537 hops=73120797 travel_ticks=921278655 wait_ticks=548118235 changed=3025824 arrival_digest=17695729339336915606
+visited=5081915 possible=179976000 peak_active=188914 peak_queued=112954 memory_bytes=94720000 idle_payload_bytes=0 choice_bytes=11959984
+tail_pending=72541 tail_on_road=146922 with_tail_delivered=23680000 with_tail_digest=8915303682921334208
+process working_set_bytes=157548544 peak_working_set_bytes=157548544 private_bytes=152346624
+audit_ms=103.380100 digest=535908654610780944
+advance_steps=6000 advance_wall_ms=1382.793400 advance_cpu_ms=5125.000000 pure_step_ms=1382.087700 scheduling_and_observation_ms=0.705700 checkpoint_excluded_ms=0.000000 advance_steps_per_s=4339.042984 windows=1 passing_windows=1 worst_window_day=1 worst_steps_per_s=4339.042984
+budget_ms=0.500000 over_budget=1 late_steps=1 backlog_peak_ms=0.025600 backlog_end_ms=0.000000 backlog_peak_tick=4637 peak_recovered=1 recovery_steps=1 recovery_ms=0.426500
+over_12.5_ms=0
+late_completions=0 peak_synthetic_backlog_ms=0.000000 final_synthetic_backlog_ms=0.000000 result=PASS
+@@run {"name":"towns-f161-3","program":"settlements","args":"30000 40 4 1 0 250 1 1 8 0 161","exit":0,"wall":1.5597748,"cpu":4.734375,"peakBytes":146186240,"utc":"2026-12-30T15:36:38.1095528Z"}
+mode=settlements rows=30000000 places=30000 share=40 lanes=4 days=1 dense=0 stagger=250 compact=1 basins=1 profile=0 grain=8 flags=161 warmup=0
+prepare_ms=48.1133
+process working_set_bytes=118763520 peak_working_set_bytes=118763520 private_bytes=113553408
+ss_window_day=1 steps=6000 wall_ms=1342.214700 cpu_ms=4562.500000 steps_per_s=4470.223728 step_mean_ms=0.223593 step_max_ms=1.018300 over_budget=14 late_steps=30 backlog_peak_ms=1.534100 backlog_end_ms=0.000000
+loop_ms=1342.214700 peak_wakes=1039 peak_deliveries=5079
+all_ticks n=6000 mean_ms=0.223593 p50_ms=0.219800 p95_ms=0.275600 p99_ms=0.375600 max_ms=1.018300 worst_index=3383
+districts=29996 agents=11840000 share=40 stagger=250 signature=2984762840032913761 sent=23607459 arrived=23460537 hops=73120797 travel_ticks=921278655 wait_ticks=548118235 changed=3025824 arrival_digest=17695729339336915606
+visited=5081915 possible=179976000 peak_active=188914 peak_queued=112954 memory_bytes=94720000 idle_payload_bytes=0 choice_bytes=691155
+tail_pending=72541 tail_on_road=146922 with_tail_delivered=23680000 with_tail_digest=8915303682921334208
+process working_set_bytes=146305024 peak_working_set_bytes=146305024 private_bytes=140922880
+audit_ms=102.689600 digest=535908654610780944
+advance_steps=6000 advance_wall_ms=1342.214700 advance_cpu_ms=4562.500000 pure_step_ms=1341.556000 scheduling_and_observation_ms=0.658700 checkpoint_excluded_ms=0.000000 advance_steps_per_s=4470.223728 windows=1 passing_windows=1 worst_window_day=1 worst_steps_per_s=4470.223728
+budget_ms=0.500000 over_budget=14 late_steps=30 backlog_peak_ms=1.534100 backlog_end_ms=0.000000 backlog_peak_tick=3388 peak_recovered=1 recovery_steps=13 recovery_ms=4.912300
+over_12.5_ms=0
+late_completions=0 peak_synthetic_backlog_ms=0.000000 final_synthetic_backlog_ms=0.000000 result=PASS
+@@run {"name":"towns-f161-4","program":"settlements","args":"30000 40 4 1 0 250 1 1 8 0 161","exit":0,"wall":1.6412641,"cpu":5.46875,"peakBytes":144986112,"utc":"2026-12-30T15:36:39.7530235Z"}
+mode=settlements rows=30000000 places=30000 share=40 lanes=4 days=1 dense=0 stagger=250 compact=1 basins=1 profile=0 grain=8 flags=161 warmup=0
+prepare_ms=48.1117
+process working_set_bytes=118726656 peak_working_set_bytes=118726656 private_bytes=113516544
+ss_window_day=1 steps=6000 wall_ms=1420.123900 cpu_ms=5296.875000 steps_per_s=4224.983468 step_mean_ms=0.236555 step_max_ms=0.549600 over_budget=3 late_steps=3 backlog_peak_ms=0.049600 backlog_end_ms=0.000000
+loop_ms=1420.123900 peak_wakes=1039 peak_deliveries=5079
+all_ticks n=6000 mean_ms=0.236555 p50_ms=0.229600 p95_ms=0.312900 p99_ms=0.381700 max_ms=0.549600 worst_index=167
+districts=29996 agents=11840000 share=40 stagger=250 signature=2984762840032913761 sent=23607459 arrived=23460537 hops=73120797 travel_ticks=921278655 wait_ticks=548118235 changed=3025824 arrival_digest=17695729339336915606
+visited=5081915 possible=179976000 peak_active=188914 peak_queued=112954 memory_bytes=94720000 idle_payload_bytes=0 choice_bytes=691155
+tail_pending=72541 tail_on_road=146922 with_tail_delivered=23680000 with_tail_digest=8915303682921334208
+process working_set_bytes=147329024 peak_working_set_bytes=147329024 private_bytes=141860864
+audit_ms=102.812800 digest=535908654610780944
+advance_steps=6000 advance_wall_ms=1420.123900 advance_cpu_ms=5296.875000 pure_step_ms=1419.330900 scheduling_and_observation_ms=0.793000 checkpoint_excluded_ms=0.000000 advance_steps_per_s=4224.983468 windows=1 passing_windows=1 worst_window_day=1 worst_steps_per_s=4224.983468
+budget_ms=0.500000 over_budget=3 late_steps=3 backlog_peak_ms=0.049600 backlog_end_ms=0.000000 backlog_peak_tick=167 peak_recovered=1 recovery_steps=1 recovery_ms=0.422800
+over_12.5_ms=0
+late_completions=0 peak_synthetic_backlog_ms=0.000000 final_synthetic_backlog_ms=0.000000 result=PASS
+@@run {"name":"towns-f97-4","program":"settlements","args":"30000 40 4 1 0 250 1 1 8 0 97","exit":0,"wall":1.6960005,"cpu":5.28125,"peakBytes":155602944,"utc":"2026-12-30T15:36:41.4512740Z"}
+mode=settlements rows=30000000 places=30000 share=40 lanes=4 days=1 dense=0 stagger=250 compact=1 basins=1 profile=0 grain=8 flags=97 warmup=0
+prepare_ms=114.859
+process working_set_bytes=130764800 peak_working_set_bytes=130764800 private_bytes=125444096
+ss_window_day=1 steps=6000 wall_ms=1385.132500 cpu_ms=5015.625000 steps_per_s=4331.715558 step_mean_ms=0.230726 step_max_ms=0.699000 over_budget=5 late_steps=11 backlog_peak_ms=0.228900 backlog_end_ms=0.000000
+loop_ms=1385.132500 peak_wakes=1039 peak_deliveries=5079
+all_ticks n=6000 mean_ms=0.230726 p50_ms=0.222400 p95_ms=0.317700 p99_ms=0.390200 max_ms=0.699000 worst_index=1454
+districts=29996 agents=11840000 share=40 stagger=250 signature=2984762840032913761 sent=23607459 arrived=23460537 hops=73120797 travel_ticks=921278655 wait_ticks=548118235 changed=3025824 arrival_digest=17695729339336915606
+visited=5081915 possible=179976000 peak_active=188914 peak_queued=112954 memory_bytes=94720000 idle_payload_bytes=0 choice_bytes=11959984
+tail_pending=72541 tail_on_road=146922 with_tail_delivered=23680000 with_tail_digest=8915303682921334208
+process working_set_bytes=157642752 peak_working_set_bytes=157642752 private_bytes=152104960
+audit_ms=104.305000 digest=535908654610780944
+advance_steps=6000 advance_wall_ms=1385.132500 advance_cpu_ms=5015.625000 pure_step_ms=1384.357800 scheduling_and_observation_ms=0.774700 checkpoint_excluded_ms=0.000000 advance_steps_per_s=4331.715558 windows=1 passing_windows=1 worst_window_day=1 worst_steps_per_s=4331.715558
+budget_ms=0.500000 over_budget=5 late_steps=11 backlog_peak_ms=0.228900 backlog_end_ms=0.000000 backlog_peak_tick=1456 peak_recovered=1 recovery_steps=6 recovery_ms=2.662700
+over_12.5_ms=0
+late_completions=0 peak_synthetic_backlog_ms=0.000000 final_synthetic_backlog_ms=0.000000 result=PASS
+@@run {"name":"towns-f33-4","program":"settlements","args":"30000 40 4 1 0 250 1 1 8 0 33","exit":0,"wall":1.7167208,"cpu":5.5625,"peakBytes":143327232,"utc":"2026-12-30T15:36:43.1701532Z"}
+mode=settlements rows=30000000 places=30000 share=40 lanes=4 days=1 dense=0 stagger=250 compact=1 basins=1 profile=0 grain=8 flags=33 warmup=0
+prepare_ms=49.511
+process working_set_bytes=118906880 peak_working_set_bytes=118906880 private_bytes=113704960
+ss_window_day=1 steps=6000 wall_ms=1456.431200 cpu_ms=5359.375000 steps_per_s=4119.659068 step_mean_ms=0.242614 step_max_ms=0.518800 over_budget=1 late_steps=1 backlog_peak_ms=0.018800 backlog_end_ms=0.000000
+loop_ms=1456.431200 peak_wakes=1039 peak_deliveries=5079
+all_ticks n=6000 mean_ms=0.242614 p50_ms=0.239500 p95_ms=0.304300 p99_ms=0.361900 max_ms=0.518800 worst_index=4589
+districts=29996 agents=11840000 share=40 stagger=250 signature=2984762840032913761 sent=23607459 arrived=23460537 hops=73120797 travel_ticks=921278655 wait_ticks=548118235 changed=3025824 arrival_digest=17695729339336915606
+visited=5081915 possible=179976000 peak_active=188914 peak_queued=112954 memory_bytes=94720000 idle_payload_bytes=0 choice_bytes=0
+tail_pending=72541 tail_on_road=146922 with_tail_delivered=23680000 with_tail_digest=8915303682921334208
+process working_set_bytes=145399808 peak_working_set_bytes=145399808 private_bytes=139952128
+audit_ms=102.006100 digest=535908654610780944
+advance_steps=6000 advance_wall_ms=1456.431200 advance_cpu_ms=5359.375000 pure_step_ms=1455.686300 scheduling_and_observation_ms=0.744900 checkpoint_excluded_ms=0.000000 advance_steps_per_s=4119.659068 windows=1 passing_windows=1 worst_window_day=1 worst_steps_per_s=4119.659068
+budget_ms=0.500000 over_budget=1 late_steps=1 backlog_peak_ms=0.018800 backlog_end_ms=0.000000 backlog_peak_tick=4589 peak_recovered=1 recovery_steps=1 recovery_ms=0.469500
+over_12.5_ms=0
+late_completions=0 peak_synthetic_backlog_ms=0.000000 final_synthetic_backlog_ms=0.000000 result=PASS
+@@run {"name":"towns-f33-5","program":"settlements","args":"30000 40 4 1 0 250 1 1 8 0 33","exit":0,"wall":1.6390404,"cpu":5.453125,"peakBytes":143876096,"utc":"2026-12-30T15:36:44.8115160Z"}
+mode=settlements rows=30000000 places=30000 share=40 lanes=4 days=1 dense=0 stagger=250 compact=1 basins=1 profile=0 grain=8 flags=33 warmup=0
+prepare_ms=51.0678
+process working_set_bytes=118870016 peak_working_set_bytes=118870016 private_bytes=113651712
+ss_window_day=1 steps=6000 wall_ms=1412.582600 cpu_ms=5265.625000 steps_per_s=4247.539224 step_mean_ms=0.235314 step_max_ms=0.786900 over_budget=5 late_steps=10 backlog_peak_ms=0.586000 backlog_end_ms=0.000000
+loop_ms=1412.582600 peak_wakes=1039 peak_deliveries=5079
+all_ticks n=6000 mean_ms=0.235314 p50_ms=0.231000 p95_ms=0.299500 p99_ms=0.339200 max_ms=0.786900 worst_index=1625
+districts=29996 agents=11840000 share=40 stagger=250 signature=2984762840032913761 sent=23607459 arrived=23460537 hops=73120797 travel_ticks=921278655 wait_ticks=548118235 changed=3025824 arrival_digest=17695729339336915606
+visited=5081915 possible=179976000 peak_active=188914 peak_queued=112954 memory_bytes=94720000 idle_payload_bytes=0 choice_bytes=0
+tail_pending=72541 tail_on_road=146922 with_tail_delivered=23680000 with_tail_digest=8915303682921334208
+process working_set_bytes=145178624 peak_working_set_bytes=145178624 private_bytes=139689984
+audit_ms=103.332100 digest=535908654610780944
+advance_steps=6000 advance_wall_ms=1412.582600 advance_cpu_ms=5265.625000 pure_step_ms=1411.886700 scheduling_and_observation_ms=0.695900 checkpoint_excluded_ms=0.000000 advance_steps_per_s=4247.539224 windows=1 passing_windows=1 worst_window_day=1 worst_steps_per_s=4247.539224
+budget_ms=0.500000 over_budget=5 late_steps=10 backlog_peak_ms=0.586000 backlog_end_ms=0.000000 backlog_peak_tick=1658 peak_recovered=1 recovery_steps=4 recovery_ms=1.348300
+over_12.5_ms=0
+late_completions=0 peak_synthetic_backlog_ms=0.000000 final_synthetic_backlog_ms=0.000000 result=PASS
+@@run {"name":"towns-f97-5","program":"settlements","args":"30000 40 4 1 0 250 1 1 8 0 97","exit":0,"wall":1.6354914,"cpu":5.390625,"peakBytes":155934720,"utc":"2026-12-30T15:36:46.4490272Z"}
+mode=settlements rows=30000000 places=30000 share=40 lanes=4 days=1 dense=0 stagger=250 compact=1 basins=1 profile=0 grain=8 flags=97 warmup=0
+prepare_ms=111.039
+process working_set_bytes=130740224 peak_working_set_bytes=130740224 private_bytes=125550592
+ss_window_day=1 steps=6000 wall_ms=1344.585100 cpu_ms=5140.625000 steps_per_s=4462.343068 step_mean_ms=0.223985 step_max_ms=0.501900 over_budget=1 late_steps=1 backlog_peak_ms=0.001900 backlog_end_ms=0.000000
+loop_ms=1344.585100 peak_wakes=1039 peak_deliveries=5079
+all_ticks n=6000 mean_ms=0.223985 p50_ms=0.223000 p95_ms=0.274400 p99_ms=0.319900 max_ms=0.501900 worst_index=211
+districts=29996 agents=11840000 share=40 stagger=250 signature=2984762840032913761 sent=23607459 arrived=23460537 hops=73120797 travel_ticks=921278655 wait_ticks=548118235 changed=3025824 arrival_digest=17695729339336915606
+visited=5081915 possible=179976000 peak_active=188914 peak_queued=112954 memory_bytes=94720000 idle_payload_bytes=0 choice_bytes=11959984
+tail_pending=72541 tail_on_road=146922 with_tail_delivered=23680000 with_tail_digest=8915303682921334208
+process working_set_bytes=157868032 peak_working_set_bytes=157868032 private_bytes=152293376
+audit_ms=102.926100 digest=535908654610780944
+advance_steps=6000 advance_wall_ms=1344.585100 advance_cpu_ms=5140.625000 pure_step_ms=1343.907800 scheduling_and_observation_ms=0.677300 checkpoint_excluded_ms=0.000000 advance_steps_per_s=4462.343068 windows=1 passing_windows=1 worst_window_day=1 worst_steps_per_s=4462.343068
+budget_ms=0.500000 over_budget=1 late_steps=1 backlog_peak_ms=0.001900 backlog_end_ms=0.000000 backlog_peak_tick=211 peak_recovered=1 recovery_steps=1 recovery_ms=0.304100
+over_12.5_ms=0
+late_completions=0 peak_synthetic_backlog_ms=0.000000 final_synthetic_backlog_ms=0.000000 result=PASS
+@@run {"name":"towns-f161-5","program":"settlements","args":"30000 40 4 1 0 250 1 1 8 0 161","exit":0,"wall":1.5412175,"cpu":4.9375,"peakBytes":147701760,"utc":"2026-12-30T15:36:47.9996510Z"}
+mode=settlements rows=30000000 places=30000 share=40 lanes=4 days=1 dense=0 stagger=250 compact=1 basins=1 profile=0 grain=8 flags=161 warmup=0
+prepare_ms=47.5068
+process working_set_bytes=118792192 peak_working_set_bytes=118792192 private_bytes=113573888
+ss_window_day=1 steps=6000 wall_ms=1309.229000 cpu_ms=4750.000000 steps_per_s=4582.849906 step_mean_ms=0.218091 step_max_ms=0.562400 over_budget=2 late_steps=2 backlog_peak_ms=0.063300 backlog_end_ms=0.000000
+loop_ms=1309.229000 peak_wakes=1039 peak_deliveries=5079
+all_ticks n=6000 mean_ms=0.218091 p50_ms=0.216500 p95_ms=0.256600 p99_ms=0.301300 max_ms=0.562400 worst_index=181
+districts=29996 agents=11840000 share=40 stagger=250 signature=2984762840032913761 sent=23607459 arrived=23460537 hops=73120797 travel_ticks=921278655 wait_ticks=548118235 changed=3025824 arrival_digest=17695729339336915606
+visited=5081915 possible=179976000 peak_active=188914 peak_queued=112954 memory_bytes=94720000 idle_payload_bytes=0 choice_bytes=691155
+tail_pending=72541 tail_on_road=146922 with_tail_delivered=23680000 with_tail_digest=8915303682921334208
+process working_set_bytes=147701760 peak_working_set_bytes=147701760 private_bytes=142319616
+audit_ms=103.615000 digest=535908654610780944
+advance_steps=6000 advance_wall_ms=1309.229000 advance_cpu_ms=4750.000000 pure_step_ms=1308.544000 scheduling_and_observation_ms=0.685000 checkpoint_excluded_ms=0.000000 advance_steps_per_s=4582.849906 windows=1 passing_windows=1 worst_window_day=1 worst_steps_per_s=4582.849906
+budget_ms=0.500000 over_budget=2 late_steps=2 backlog_peak_ms=0.063300 backlog_end_ms=0.000000 backlog_peak_tick=182 peak_recovered=1 recovery_steps=1 recovery_ms=0.265500
+over_12.5_ms=0
+late_completions=0 peak_synthetic_backlog_ms=0.000000 final_synthetic_backlog_ms=0.000000 result=PASS

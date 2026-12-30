@@ -118,6 +118,45 @@ struct Population {
         }
     }
 
+    // Verify a partial day without replaying the prefix. A stored account
+    // cannot acquire a second update by wrapping a corrupt visit count.
+    // The caller has already bounded the horizon and checked table extents.
+    void validate(Tick now) const {
+        const auto cut=periodic_slice(groups.size(),now,period).begin;
+        for (U32 page=0;page<groups.page_count();++page) {
+            const auto g=groups.page(page);
+            const auto r=rows.page(page);
+            for (U32 j=0;j<g.size();++j) {
+                const auto family=g.first()+j;
+                const auto key=draw(seed,family,0,0);
+                const auto balance=1'000'000+(key&4095);
+                const auto visits=now/period+(family<cut);
+                const auto phase=((U64{family}+1)*period-1)/groups.size();
+                const auto last=visits?(visits-1)*period+phase:0;
+                const auto paid=g.column<1>()[j];
+                require(g.handle(j).generation==1 && g.column<3>()[j]==family/250 &&
+                        g.column<4>()[j]==visits && g.column<5>()[j]==last &&
+                        (visits || g.column<2>()[j]==key),"inconsistent account clock");
+                require(paid<=balance && g.column<0>()[j]==balance-paid &&
+                        paid>=std::min(balance,4*visits) && paid<=32*visits,
+                        "invalid household transfer");
+                for (U32 i=4*j;i<4*j+4;++i) {
+                    const auto id=r.handle(i);
+                    const auto x=draw(seed,id.value(),1,0);
+                    // y=(3*x+noise+attribute)/4 stays below or equal to
+                    // 1023+255 by induction from its initial range 500..999.
+                    const auto level=r.column<7>()[i];
+                    require(id.generation==1 && r.column<0>()[i]==id.value() &&
+                            r.column<1>()[i]==family && r.column<2>()[i]==(x>>16)%50'000 &&
+                            r.column<3>()[i]==family/250 && r.column<4>()[i]==(x>>32) &&
+                            r.column<5>()[i]==(x&63) && r.column<6>()[i]==((x>>6)&255) &&
+                            level<=1278 && (visits || level==500+x%500) && !r.column<8>()[i],
+                            "inconsistent resident record");
+                }
+            }
+        }
+    }
+
     U64 audit(U64 days) const {
         U64 sum=0;
         for (U32 p=0;p<groups.page_count();++p) {

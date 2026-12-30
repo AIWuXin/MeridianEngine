@@ -46,6 +46,7 @@ void limits() {
         auto bad=original;
         bad.rows[2]=wrong;
         CHECK(!t.restore(bad) && original==t.snapshot());
+        THROWS_AS(std::invalid_argument,save(bad));
         THROWS_AS(std::invalid_argument,Meters(bad.rows,bad.now));
     };
     reject({1,2,-2});
@@ -79,6 +80,7 @@ void extrema() {
     const std::array<Meter,4> values{{{UINT64_MAX,0,INT64_MIN},{0,UINT64_MAX,INT64_MAX},
                                      {0,UINT64_MAX,1},{UINT64_MAX,0,-1}}};
     Meters t(values);
+    CHECK(save(t.snapshot())==save(t));
     CHECK(t.next()==2 && t.due(1)==3 && t.due(2)==UINT64_MAX);
     CHECK(t.advance(1).empty());
     CHECK(t.at(0).value==static_cast<U64>(INT64_MAX) && t.at(1).value==static_cast<U64>(INT64_MAX));
@@ -108,6 +110,7 @@ void images() {
     auto old=a.freeze();
     auto want=a.snapshot();
     auto bytes=save(a);
+    CHECK(save(want)==bytes);
     CHECK(a.advance(23).size()==1 && a.detached_bytes(old)==4096);
     CHECK(a.apply(std::array{MeterEdit{136,a.at(136),{7,77,3}}}));
     CHECK(old.snapshot()==want && save(old)==bytes && empty.snapshot().rows[136]==Meter{});
@@ -182,7 +185,7 @@ void random_reference() {
         if (round%31==0) jumped=read_meters(save(jumped),slots);
         if (round%3==0) jumped.repack(MeterLayout::deadline,128u<<(round%10));
         if (round%17==0) jumped.repack(MeterLayout::id);
-        if (round%19==0) CHECK(save(fine)==save(jumped));
+        if (round%19==0) CHECK(save(fine)==save(jumped) && save(fine.snapshot())==save(jumped));
         CHECK(jumped.next()==fine.next() && jumped.active()==fine.active());
         for (U32 i=0;i<slots;++i) CHECK(jumped.at(i)==ref[i] && fine.due(i)==jumped.due(i));
     }

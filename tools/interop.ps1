@@ -6,6 +6,8 @@ param(
     [string]$WindowsDir='out/win64/Release',
     [string]$GccDir='out/linux',
     [string]$ClangDir='out/clang',
+    [string]$Distribution='',
+    [switch]$SS,
     [switch]$World,
     [switch]$Raw
 )
@@ -30,7 +32,9 @@ try {
     Write-Output "output=$folder"
     function Invoke-MeridianHandoff([string]$Compiler,[string[]]$Parameters) {
         $exe=$tools[$Compiler]
+        if ($SS -and $Parameters[0] -in 'relay','verify') { $Parameters += '--ss' }
         if ($Compiler -eq 'msvc') { $line=& $exe @Parameters $option }
+        elseif ($Distribution) { $line=& wsl.exe -d $Distribution --exec $exe @Parameters $option }
         else { $line=& wsl.exe --exec $exe @Parameters $option }
         if ($LASTEXITCODE -or !$line -or $line -notmatch 'result=PASS$') {
             throw "Failed $Compiler $Parameters $line"
@@ -44,6 +48,10 @@ try {
             if ($kv.Count -eq 2) { $values[$kv[0]]=$kv[1] }
         }
         if ($values.rows -ne "$rows" -or $values.capital -ne '1') {throw 'Wrong workload'}
+        if ($SS -and $Parameters[0] -in 'relay','verify') {
+            if ($values.trial_lanes -ne '8' -or $values.town_lanes -ne '6' -or
+                $values.flags -ne '37' -or $values.grain -ne '8') {throw 'Wrong SS reader'}
+        }
         return $values
     }
     $morning="$folder/msvc-310.bin"

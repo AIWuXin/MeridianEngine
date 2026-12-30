@@ -4,6 +4,10 @@
 #include "street_panel.hpp"
 #include "comparison.hpp"
 #include "allocation.hpp"
+#include "allocation_audit.hpp"
+#include "compact_allocation.hpp"
+#include "ss_options.hpp"
+#include "ss_clock.hpp"
 #include <meridian/journal.hpp>
 #include <meridian/scheduled.hpp>
 #include <algorithm>
@@ -140,12 +144,28 @@ double frame(Scene& scene,const TrafficFrame& data,double progress,bool dynamic,
     return submitted;
 }
 
-void run(Reference& ref,const fs::path& art,unsigned n,unsigned cities,unsigned mode,U32 regional,U32 workshops,bool local,bool basins,Viewport size,bool expanded,bool retain) {
+struct Pace {
+    U32 hz=80,lanes=4,town_lanes=0,days=1,publish=80,inputs=1,budget=12'288;
+    U32 audit_lanes=0;
+    Methods methods{12,0};
+    bool stress=false,wall_publish=false,recycle=false;
+    U32 ticks() const noexcept {return days*Population::period;}
+    bool visible(U32 boundary) const noexcept {
+        return boundary==ticks() || U64{boundary}*publish/hz!=U64{boundary-1}*publish/hz;
+    }
+    auto offset(U32 tick) const noexcept {
+        return std::chrono::nanoseconds(U64{tick}*1'000'000'000/hz);
+    }
+};
+
+void run(Reference& ref,const fs::path& art,unsigned n,unsigned cities,unsigned mode,U32 regional,U32 workshops,bool local,bool basins,Viewport size,bool expanded,bool retain,const Pace& pace) {
     static const std::array names{"headless","fixed","flight","restore+flight"};
-    const U32 lanes = mode==0 ? 1u : 4u;
-    Executor pool(lanes);
+    const U32 lanes = mode==0 ? 1u : pace.lanes;
+    Execution dispatch(lanes,mode?pace.town_lanes:0);
+    auto& pool=dispatch.main;
     auto world = std::make_unique<Scenario>();
-    world->initialize(n,cities,1,pool,true,regional,workshops,local,basins,expanded);
+    world->initialize(n,cities,pace.days,pool,true,regional,workshops,local,basins,expanded);
+    if (mode) pace.methods.apply(*world);
     auto poses=expanded && mode?std::make_unique<city::StreetCapture>(*world->capital):nullptr;
     const auto location=visit(*world);
     Panels panel;
@@ -162,9 +182,9 @@ void run(Reference& ref,const fs::path& art,unsigned n,unsigned cities,unsigned 
     Samples frames,steps,visible;
     TrafficFrame out;
     std::cout << "mode=" << names[mode] << " lanes=" << lanes << std::flush;
-    for (unsigned t=0;t<Population::period;++t) {
+    for (unsigned t=0;t<pace.ticks();++t) {
         Stopwatch timer;
-        world->step(pool);
+        dispatch.step(*world);
         steps.add(timer.ms());
         ref.record(*world,!mode);
         if (t==109) {
@@ -176,6 +196,7 @@ void run(Reference& ref,const fs::path& art,unsigned n,unsigned cities,unsigned 
                 auto staged = Scenario::load(reader);
                 compare(*staged,ref.middle);
                 world = std::move(staged);
+                pace.methods.apply(*world);
             }
         }
         if (view && (t<600 || t%24==0)) {
@@ -187,10 +208,10 @@ void run(Reference& ref,const fs::path& art,unsigned n,unsigned cities,unsigned 
             frames.add(draw_timer.ms());
         }
     }
-    auto key = world->audit(1);
+    auto key = world->audit(pace.days);
     if (!mode) save(*world,ref.end);
     else compare(*world,ref.end);
-    std::cout << " checked_ticks=6000 digest=" << key << '\n';
+    std::cout << " checked_ticks="<<pace.ticks()<<" digest=" << key << '\n';
     if (world->districts) { world->districts->report(); std::cout<<'\n'; }
     if (world->workshops) world->workshops->report();
     if (world->settlements) world->settlements->report();
@@ -201,19 +222,30 @@ void run(Reference& ref,const fs::path& art,unsigned n,unsigned cities,unsigned 
     std::cout << std::flush;
 }
 
-void paced(Reference& ref,const fs::path& art,unsigned n,unsigned cities,U32 regional,U32 rate,bool compact,U32 jobs,U32 workshops,bool local,bool basins,Viewport size,bool expanded,bool profile,bool retain) {
+// Selection probes go through the same immutable presentation exchange as
+// actual watched residents. Only the producer reads simulation data.
+struct Observed : TrafficFrame {
+    U32 probe=0;
+    Clock::time_point accepted{};
+};
+template<class Solver> void paced(Reference& ref,const fs::path& art,unsigned n,unsigned cities,U32 regional,U32 rate,bool compact,U32 jobs,U32 workshops,bool local,bool basins,Viewport size,bool expanded,bool profile,bool retain,const Pace& pace) {
     Stopwatch loading;
-    ThreadTrace tasks(profile?6000u:0u);
+    const auto ticks=pace.ticks();
+    ThreadTrace tasks(profile?ticks:0u);
     FrameTrace trace;
-    Executor pool(4);
+    Execution dispatch(pace.lanes,pace.town_lanes);
+    auto& pool=dispatch.main;
     Scenario world;
-    world.initialize(n,cities,1,pool,true,regional,workshops,local,basins,expanded);
+    world.initialize(n,cities,pace.days,pool,true,regional,workshops,local,basins,expanded);
+    pace.methods.apply(world);
+    const auto initialized=loading.ms();
     auto poses=expanded?std::make_unique<city::StreetCapture>(*world.capital):nullptr;
     const auto witness=expanded?capital_trip:sample_trip;
     const auto location=visit(world);
     Panels panel;
     d3d11::Config cfg{size,Scene::slots};
     d3d11::Renderer gpu(cfg);
+    std::cout<<"adapter="<<gpu.adapter()<<'\n';
     Scene view(gpu,cfg.viewport,art,3);
     view.city_layer.reuse_detail=retain;
     Stopwatch startup;
@@ -225,24 +257,45 @@ void paced(Reference& ref,const fs::path& art,unsigned n,unsigned cities,U32 reg
              <<" initial_inherited="<<initial.inherited<<" initial_fallbacks="<<initial.fallbacks
              <<" initial_active="<<initial.pending<<std::endl;
     // Optional next-day proposals. Modes 1/2 prepare ahead of timing.
-    // Modes 3/4 include input preparation on the scheduled worker.
+    // Modes 3-9 include input preparation on the scheduled worker.
+    // 4-9 use identical scattered choices with generic, compact heap,
+    // SSE2, AVX2, packed and separate block cutoffs respectively.
     // Scratch is a deterministic function of the fixture and proposal
     // count, not part of the current day's authoritative archive.
-    std::unique_ptr<Matching> plans;
-    constexpr U32 budget=12'288;
+    std::unique_ptr<Solver> plans;
+    auto prepare=[jobs](U32 rows,bool wide,Executor& workers) {
+        if constexpr (std::is_same_v<Solver,Matching>) return Matching(allocation::fixture(rows,wide,workers));
+        else {
+            using Order=allocation::Compact::Order;
+            const auto method=jobs==9?Order::separate:jobs==8?Order::packed:
+                              jobs==7?Order::wide:jobs==6?Order::simd:Order::heap;
+            return allocation::Compact(rows,wide,workers,method);
+        }
+    };
+    const auto budget=pace.budget;
     Samples assignment;
-    assignment.data.reserve(6000);
-    const bool scattered=jobs==2 || jobs==4;
-    double scheduled_setup=0,scheduled_commit=0;
+    assignment.data.reserve(ticks);
+    const bool scattered=jobs==2 || jobs>=4;
+    // A finished plan stays private until the same due boundary, even if
+    // its optional audit also finishes early. The worker never prints a
+    // result or updates a published choice. Exceptions propagate at due.
+    struct Completed {
+        Solver plan;
+        std::optional<allocation::Audit> receipt;
+        double setup,compute,worker,audit;
+        bool recycled;
+    };
     U32 observed_ready=0;
+    struct AllocationTime {U32 due,observed;double setup,commit,audit,compute,worker,checked,release;bool recycled;};
+    std::vector<AllocationTime> allocations;
     if (jobs) require(n%4000==0,"allocation requires groups of 4000");
     if (jobs && jobs<3) {
         Stopwatch start;
-        plans=std::make_unique<Matching>(allocation::fixture(n,scattered,pool));
+        plans=std::make_unique<Solver>(prepare(n,scattered,pool));
         std::cout<<"assignment_mode="<<jobs<<" proposals_per_tick="<<budget
                  <<" setup_ms="<<start.ms()<<" reserved_bytes="<<plans->storage_bytes()<<std::endl;
     }
-    Publication<TrafficFrame> ring;
+    Publication<Observed> ring;
     // Render the initial, populated world while its clock is still stopped.
     // This is one real frame, reported separately. It consumes no scheduled
     // step, no forecast beyond the ordinary path, and no timed frame slot.
@@ -263,9 +316,11 @@ void paced(Reference& ref,const fs::path& art,unsigned n,unsigned cities,U32 reg
         panel.capital_frames=panel.people_frames=panel.queue_frames=0;
     }
     std::atomic<bool> done{false};
+    std::atomic<bool> stepped{false};
+    std::atomic<U32> requested{0};
     std::exception_ptr error;
     Samples sim,frame_times,late,rush_frames,during_save,during_frames;
-    sim.data.reserve(6000); late.data.reserve(6000); frame_times.data.reserve(4500);
+    sim.data.reserve(ticks); late.data.reserve(ticks); frame_times.data.reserve(4500);
     std::atomic<bool> writing=false;
     std::atomic<U64> bytes{0};
     struct StepCost { U64 tick,bytes; double tick_ms,extract_ms,all_ms; };
@@ -277,18 +332,28 @@ void paced(Reference& ref,const fs::path& art,unsigned n,unsigned cities,U32 reg
     opening.data.reserve(60);
     later.data.reserve(4500);
     U64 reused=0,initial_reused=0,initial_uploads=0,initial_issued=0;
-    slow_steps.reserve(6000); slow_frames.reserve(4500);
-    tick.data.reserve(6000); extract_ms.data.reserve(6000);
+    slow_steps.reserve(ticks); slow_frames.reserve(4500);
+    tick.data.reserve(ticks); extract_ms.data.reserve(ticks);
     record.data.reserve(4500); wait_gpu.data.reserve(4500);
     double captured_ms=0,issued_ms=0,completed_ms=0,join_ms=0;
+    double advance_ms=0,advance_cpu_ms=0;
+    std::vector<double> day_ends;
+    day_ends.reserve(pace.days);
+    U32 emitted=0;
+    Samples engine,real_lag;
+    engine.data.reserve(ticks);
+    real_lag.data.reserve(ticks);
     std::uint64_t completed_at=0;
     DeadlineWait waiter;
+    const auto flight_seconds=pace.stress?std::min(25.,static_cast<double>(ticks)/pace.hz):25.;
+    const auto budget_ms=1000./pace.hz;
+    const auto cpu_start=bench::cpu_ms();
     const auto t0 = Clock::now();
     std::jthread producer([&](std::stop_token stop) {
         try {
             DeadlineWait sim_waiter;
             AsyncSaver saver;
-            std::unique_ptr<ScheduledTask<Matching>> scheduled;
+            std::unique_ptr<ScheduledTask<Completed>> scheduled;
             Stopwatch capture;
             auto finish=[&] {
                 Stopwatch join;
@@ -299,34 +364,87 @@ void paced(Reference& ref,const fs::path& art,unsigned n,unsigned cities,U32 reg
                 writing.store(false);
                 require(id.info.tick==110,"wrong background file tick");
             };
-            for (unsigned i=0; i<6000 && !stop.stop_requested(); ++i) {
-                auto target = t0 + std::chrono::microseconds(i*12500ULL);
+            U32 applied=0;
+            U32 echoed=0;
+            U64 last_slot=0;
+            Clock::time_point accepted{};
+            for (unsigned i=0; i<ticks && !stop.stop_requested(); ++i) {
+                auto target = t0 + pace.offset(i);
                 sim_waiter.until(target);
+                const auto input=requested.load();
+                if (input!=applied) {
+                    applied=input;
+                    accepted=Clock::now();
+                }
                 if (profile) tasks.begin();
                 Stopwatch elapsed;
-                if (!i && jobs>=3) {
-                    scheduled=std::make_unique<ScheduledTask<Matching>>(0,6000,
-                        [&,n,scattered](WorkPermit& credit) {
+                if (jobs>=3 && i%Population::period==0) {
+                    observed_ready=0;
+                    const auto due=i+Population::period;
+                    scheduled=std::make_unique<ScheduledTask<Completed>>(i,due,
+                        [&,n,scattered,due,storage=std::move(plans)](WorkPermit& credit) mutable {
                             Stopwatch start;
-                            Executor generation(1);
-                            Matching plan(allocation::fixture(n,scattered,generation));
-                            scheduled_setup=start.ms();
+                            const bool recycled=bool(storage);
+                            auto plan=[&] {
+                                Executor generation(pace.inputs);
+                                if constexpr (std::is_same_v<Solver,allocation::Compact>) {
+                                    if (storage) {
+                                        storage->restart(scattered,generation);
+                                        return std::move(*storage);
+                                    }
+                                }
+                                require(!storage,"invalid previous plan");
+                                return prepare(n,scattered,generation);
+                            }();
+                            const auto setup=start.ms();
+                            double compute_ms=0;
                             while (!plan.finished() && credit.acquire()) {
                                 Stopwatch slice;
                                 plan.advance(budget);
                                 assignment.add(slice.ms());
+                                compute_ms+=assignment.data.back();
                             }
-                            return plan;
+                            std::optional<allocation::Audit> receipt;
+                            double audit=0;
+                            if (plan.finished() && due<ticks && pace.audit_lanes && !credit.cancelled()) {
+                                Stopwatch check;
+                                if (pace.audit_lanes==1) receipt=allocation::inspect(plan,scattered);
+                                else {
+                                    Executor verifier(pace.audit_lanes);
+                                    receipt=allocation::inspect_parallel(plan,scattered,verifier);
+                                }
+                                audit=check.ms();
+                            }
+                            return Completed{std::move(plan),receipt,setup,compute_ms,start.ms(),audit,recycled};
                         });
                 }
-                world.step(pool);
+                Stopwatch simulation;
+                dispatch.step(world);
+                engine.add(simulation.ms());
                 if (scheduled) {
                     if (!observed_ready && scheduled->ready()) observed_ready=i+1;
                     Stopwatch commit;
                     if (auto result=scheduled->advance(i+1)) {
-                        require(i==5999,"early plan publication");
-                        plans=std::make_unique<Matching>(std::move(*result));
-                        scheduled_commit=commit.ms();
+                        require(i+1==scheduled->due() && result->plan.finished(),"early or incomplete plan publication");
+                        const bool checked=pace.audit_lanes && i+1<ticks;
+                        require(result->receipt.has_value()==checked,"missing or premature validation");
+                        require(result->recycled==(pace.recycle && i+1>Population::period),"invalid storage reuse");
+                        plans=std::make_unique<Solver>(std::move(result->plan));
+                        const auto scheduled_commit=commit.ms();
+                        double audit=0,release=0;
+                        if (i+1<ticks) {
+                            Stopwatch check;
+                            if (checked) result->receipt->print();
+                            else allocation::audit(*plans,scattered);
+                            audit=check.ms();
+                            if (!pace.recycle) {
+                                Stopwatch free_plan;
+                                plans.reset();
+                                release=free_plan.ms();
+                            }
+                        }
+                        allocations.push_back({i+1,observed_ready,result->setup,scheduled_commit,
+                            audit,result->compute,result->worker,result->audit,release,result->recycled});
                     }
                 } else if (plans && !plans->finished()) {
                     Stopwatch slice;
@@ -334,9 +452,29 @@ void paced(Reference& ref,const fs::path& art,unsigned n,unsigned cities,U32 reg
                     assignment.add(slice.ms());
                 }
                 const auto after_tick=elapsed.ms();
-                static_cast<void>(ring.publish([&](TrafficFrame& out){
-                    extract(world,out,witness,no_link,true,location,poses.get());
-                }));
+                // A logical-time publication can stall for many refreshes
+                // in a rush and overproduce when the clock catches up.
+                // The optional wall clock affects only the display copy.
+                // Aim for the middle of each interval, and echo a new
+                // selection as soon as its first complete boundary exists.
+                bool publish=pace.visible(i+1);
+                U64 slot=0;
+                if (pace.wall_publish) {
+                    const auto ns=std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now()-t0);
+                    slot=(static_cast<U64>(ns.count())*pace.publish+500'000'000)/1'000'000'000;
+                    publish=slot>last_slot || echoed!=applied || i+1==ticks;
+                }
+                if (publish) {
+                    if (ring.publish([&](Observed& out){
+                        extract(world,out,witness^(applied&1u),no_link,true,location,poses.get());
+                        out.probe=applied;
+                        out.accepted=accepted;
+                    })) {
+                        ++emitted;
+                        echoed=applied;
+                        last_slot=slot;
+                    }
+                }
                 const auto out_ms=elapsed.ms()-after_tick;
                 if (i==109) {
                     capture=Stopwatch{};
@@ -363,7 +501,15 @@ void paced(Reference& ref,const fs::path& art,unsigned n,unsigned cities,U32 reg
                 late.add(std::chrono::duration<double,std::milli>(Clock::now()-target).count());
                 if (profile) tasks.add(i,after_tick,after_tick+out_ms,late.data.back());
                 ref.record(world,false);
+                const auto finished=Clock::now();
+                real_lag.add(std::max(0.,std::chrono::duration<double,std::milli>(
+                    finished-(t0+pace.offset(i+1))).count()));
+                if ((i+1)%Population::period==0)
+                    day_ends.push_back(std::chrono::duration<double,std::milli>(finished-t0).count());
             }
+            advance_ms=std::chrono::duration<double,std::milli>(Clock::now()-t0).count();
+            advance_cpu_ms=bench::cpu_ms()-cpu_start;
+            stepped.store(true);
             if (saver.pending()) finish();
         } catch (...) { error = std::current_exception(); }
         done.store(true);
@@ -373,18 +519,48 @@ void paced(Reference& ref,const fs::path& art,unsigned n,unsigned cities,U32 reg
     U32 peak_bins=0,peak_sprites=0;
     U64 peak_agents=0;
     U32 work_frames=0,street_frames=0;
+    Samples to_boundary,to_gpu;
+    U32 issued=0,confirmed=0;
+    auto sent=t0,next_probe=t0+std::chrono::milliseconds(13);
+    // The initial snapshot (boundary zero) was already drawn before t0.
+    // Rendering it again counts as a frame, but not as new world data.
+    U64 fresh=0,last_boundary=0;
+    auto last_update=t0;
+    double longest_gap_ms=0;
+    auto ms=[](auto delta){return std::chrono::duration<double,std::milli>(delta).count();};
     GroundQuality quality;
     while (!done.load()) {
-        const auto elapsed = std::chrono::duration<double>(Clock::now()-t0).count();
+        const auto now=Clock::now();
+        const auto elapsed = std::chrono::duration<double>(now-t0).count();
+        if (pace.stress && issued==confirmed && now>=next_probe && !stepped.load()) {
+            sent=now;
+            requested.store(++issued);
+            next_probe=now+std::chrono::milliseconds(100);
+        }
         auto read = ring.latest();
         if (read) {
             Stopwatch watch;
             const bool saving=writing.load();
             // Start at the busy crossing. The first timed descent now
             // overlaps the actual burst, closure and background copy.
-            const auto cpu=frame(view,*read,std::fmod(.25+elapsed/25.,1.),true,elapsed,.4/25.,
+            const auto cpu=frame(view,*read,std::fmod(.25+elapsed/flight_seconds,1.),true,elapsed,.4/flight_seconds,
                 panel,profile?&trace:nullptr);
             const auto all=watch.ms();
+            const auto rendered=Clock::now();
+            require(read->boundary>=last_boundary,"presentation moved backwards");
+            if (read->boundary>last_boundary) {
+                ++fresh;
+                longest_gap_ms=std::max(longest_gap_ms,ms(rendered-last_update));
+                last_boundary=read->boundary;
+                last_update=rendered;
+            }
+            if (read->probe>confirmed) {
+                require(read->probe==issued && read->track.id==(witness^(issued&1u)) &&
+                        read->accepted>=sent,"invalid selection echo");
+                confirmed=issued;
+                to_boundary.add(ms(read->accepted-sent));
+                to_gpu.add(ms(rendered-sent));
+            }
             work_frames+=view.team_visible;
             if (read->local && !read->local.trips.empty() && view.camera.zoom()<5.2 &&
                 length(view.camera.frame().center()-view.map.center(location))*view.camera.radius()<1600.
@@ -432,13 +608,56 @@ void paced(Reference& ref,const fs::path& art,unsigned n,unsigned cities,U32 reg
     }
     producer.join();
     if (error) std::rethrow_exception(error);
-    auto seconds = std::chrono::duration<double>(Clock::now()-t0).count();
-    std::cout << "mode=paced compact="<<compact<<" buffered="<<(rate!=0)<<" save_mib_s="<<(rate>1?rate:0)<<" lanes=4 target_ticks_hz=80 target_frames_hz=60 elapsed_s=" << seconds
+    const auto stop_time=Clock::now();
+    const auto seconds=std::chrono::duration<double>(stop_time-t0).count();
+    longest_gap_ms=std::max(longest_gap_ms,ms(stop_time-last_update));
+    require(world.calendar.now()==ticks && advance_ms>0 && engine.data.size()==ticks,"incomplete paced run");
+    std::cout<<std::fixed<<std::setprecision(6);
+    std::cout << "mode=paced compact="<<compact<<" buffered="<<(rate!=0)<<" save_mib_s="<<(rate>1?rate:0)
+              <<" lanes="<<pace.lanes<<" target_ticks_hz="<<pace.hz<<" target_frames_hz=60 elapsed_s=" << seconds
               << " high_resolution=" << waiter.high_resolution() << " last_read_sequence=" << key << " skipped_publications=" << ring.skipped()
-              << " missed_frame_slots=" << missed << " frame_slots="<<presented<<" digest=" << world.audit(1);
+              << " missed_frame_slots=" << missed << " frame_slots="<<presented<<" digest=" << world.audit(pace.days);
     compare(world,ref.end);
     std::cout << '\n';
     require(!missing_snapshot && frame_times.data.size()+missed==presented,"empty frame or lost slot");
+    const auto simulation_slots=std::min(presented,static_cast<U64>(std::ceil(advance_ms*60./1000)));
+    const auto simulation_missed=simulation_slots-static_cast<U64>(std::count_if(slow_frames.begin(),
+        slow_frames.end(),[&](const auto& f){return f.slot<simulation_slots;}));
+    std::cout<<"paced_ticks="<<ticks<<" initialize_ms="<<initialized<<" advance_ms="<<advance_ms
+             <<" advance_cpu_ms="<<advance_cpu_ms<<" actual_hz="<<ticks*1000./advance_ms
+             <<" with_save_drain_hz="<<ticks/seconds<<" publish_hz="<<pace.publish
+             <<" published="<<emitted<<" frames="<<frame_times.data.size()
+             <<" fresh_frames="<<fresh<<" repeat_frames="<<frame_times.data.size()-fresh
+             <<" longest_gap_ms="<<longest_gap_ms<<" last_boundary="<<last_boundary
+             <<" displayed_fps="<<static_cast<double>(frame_times.data.size())/seconds
+             <<" full_slots_before_end="<<simulation_slots<<" missed_before_end="<<simulation_missed
+             <<" target_step_ms="<<budget_ms<<" final_lag_ms="<<real_lag.data.back()<<'\n';
+    // Report actual wall intervals, including any catch-up, mandatory
+    // validation or waiting at midnight. Use the exact aggregate endpoint.
+    if (pace.stress) {
+        require(day_ends.size()==pace.days,"lost daily timing");
+        day_ends.back()=advance_ms;
+        for (U32 day=0;day<pace.days;++day) {
+            const auto begin=day*Population::period,end=begin+Population::period;
+            const auto wall=day_ends[day]-(day?day_ends[day-1]:0.);
+            const auto cost=[&](const Samples& s) {
+                return std::accumulate(s.data.begin()+begin,s.data.begin()+end,0.);
+            };
+            std::cout<<"paced_day="<<day+1<<" day_boundary="<<end<<" day_wall_ms="<<wall
+                     <<" day_hz="<<Population::period*1000./wall<<" day_engine_ms="<<cost(engine)
+                     <<" day_publication_ms="<<cost(extract_ms)
+                     <<" day_end_lag_ms="<<real_lag.data[end-1]<<'\n';
+        }
+    }
+    if (pace.stress) {
+        std::cout<<"probe=resident_selection issued="<<issued<<" confirmed="<<confirmed
+                 <<" pending="<<issued-confirmed<<" pending_ms="<<(issued==confirmed?0.:ms(stop_time-sent))
+                 <<" end=gpu_wait\n";
+        to_boundary.print("input_to_boundary");
+        to_gpu.print("input_to_render");
+    }
+    engine.print("paced_engine");
+    real_lag.print("paced_deadline_lag");
     if (world.workshops) {
         std::cout<<"team_frames="<<work_frames<<" watch_id="<<witness<<'\n';
         require(work_frames>0,"no job indicator");
@@ -471,9 +690,9 @@ void paced(Reference& ref,const fs::path& art,unsigned n,unsigned cities,U32 reg
     std::cout<<"census_frames="<<census_frames<<" peak_bins="<<peak_bins<<" empty_census="<<empty_census
              <<" frames_with_links="<<with_links<<'\n';
     std::cout << "over_sim_budget=" << std::count_if(sim.data.begin(),sim.data.end(),
-        [](double t) {return t>12.5;})
+        [budget_ms](double t) {return t>budget_ms;})
         <<" late_sim_completions="<<std::count_if(late.data.begin(),late.data.end(),
-        [](double t) {return t>12.5;}) << '\n';
+        [budget_ms](double t) {return t>budget_ms;}) << '\n';
     if (rate) require(bytes.load()==fs::file_size(ref.saved),"missing write progress");
     auto longer=[](const auto& a,const auto& b){return a.all_ms>b.all_ms;};
     std::sort(slow_steps.begin(),slow_steps.end(),longer);
@@ -490,11 +709,21 @@ void paced(Reference& ref,const fs::path& art,unsigned n,unsigned cities,U32 reg
     require(!jobs || plans,"missing allocation");
     if (plans) {
         require(plans->finished(),"allocation ran past settlement");
-        if (jobs>=3) std::cout<<"assignment_mode="<<jobs<<" proposals_per_tick="<<budget
-            <<" setup_ms="<<scheduled_setup<<" reserved_bytes="<<plans->storage_bytes()
-            <<" observed_ready_tick="<<observed_ready<<" commit_tick=6000 commit_ms="
-            <<scheduled_commit<<'\n';
+        if (jobs>=3) require(allocations.size()==pace.days,"missing daily competition");
+        for (const auto& a:allocations) std::cout<<"assignment_mode="<<jobs<<" proposals_per_tick="<<budget
+                 <<" input_lanes="<<pace.inputs
+                 <<" block_avx2="<<(jobs>=7 && allocation::SeatBlock::wide())
+                 <<" block_sse2="<<(jobs>=6 && !(jobs>=7 && allocation::SeatBlock::wide()) && allocation::SeatBlock::vectorized())
+                 <<" setup_ms="<<a.setup<<" reserved_bytes="<<plans->storage_bytes()
+                 <<" compute_ms="<<a.compute<<" worker_ms="<<a.worker
+                 <<" permit_and_overhead_ms="<<a.worker-a.setup-a.compute-a.checked
+                 <<" observed_ready_tick="<<a.observed<<" commit_tick="<<a.due<<" commit_ms="
+                 <<a.commit<<" intermediate_audit_ms="<<a.audit
+                 <<" worker_audit_ms="<<a.checked<<" release_ms="<<a.release
+                 <<" recycled="<<a.recycled<<'\n';
+        Stopwatch final_check;
         allocation::audit(*plans,scattered);
+        std::cout<<"final_allocation_audit_ms="<<final_check.ms()<<'\n';
         assignment.print("concurrent_allocation");
     }
     tick.print(plans?"paced_sim_and_allocation":"paced_sim_only");
@@ -520,7 +749,11 @@ void paced(Reference& ref,const fs::path& art,unsigned n,unsigned cities,U32 reg
 int main(int argc,char** argv) try {
     const unsigned n = argc>1 ? number(argv[1],100'000,30'000'000) : 400'000;
     const unsigned cities = argc>2 ? number(argv[2],1,8) : 4;
-    const bool realtime = argc>3 && number(argv[3],0,1);
+    // Modes 0/1 keep the original four-way offline comparison and optional
+    // 80 Hz wall clock. 2 adds a configurable clock, 3 runs that clock
+    // against the same headless trace without repeating the offline GPU runs.
+    const auto mode=argc>3?number(argv[3],0,3):0u;
+    const bool realtime=mode!=0;
     const auto regional=argc>4?number(argv[4],0,2):0u;
     const auto workshops=argc>8?number(argv[8],0,2):0u;
     const bool local=argc>9 && number(argv[9],0,1);
@@ -531,20 +764,55 @@ int main(int argc,char** argv) try {
     // Keep historical CLI invocations as controls. The interactive viewer
     // uses retained detail by default.
     const bool retain=argc>14 && number(argv[14],0,1);
-    require(argc<=15 && (!profile || realtime),"unexpected observe argument");
+    const auto jobs=argc>7?number(argv[7],0,mode>=2?9:4):0u;
+    Pace pace;
+    if (mode>=2) {
+        pace.stress=true;
+        pace.hz=argc>15?number(argv[15],20,10000):2000;
+        pace.lanes=argc>16?number(argv[16],1,32):8;
+        pace.town_lanes=argc>17?number(argv[17],0,pace.lanes-1):(local?pace.lanes/2:0);
+        pace.methods.grain=argc>18?number(argv[18],1,65536):8;
+        pace.methods.flags=argc>19?number(argv[19],0,Methods::supported):Methods::candidate;
+        pace.days=argc>20?number(argv[20],1,30):1;
+        pace.publish=argc>21?number(argv[21],1,pace.hz):std::min(pace.hz,60u);
+        pace.inputs=argc>22?number(argv[22],1,16):1;
+        pace.budget=argc>23?number(argv[23],1024,1'000'000):12'288;
+        pace.wall_publish=argc>24 && number(argv[24],0,1);
+        pace.audit_lanes=argc>25?number(argv[25],0,16):0;
+        pace.recycle=argc>26 && number(argv[26],0,1);
+        pace.methods.validate();
+        require(!pace.town_lanes || local,"split requires local traffic");
+        require(!pace.audit_lanes || (jobs>=3 && pace.days>1),"worker audit needs multiple daily allocations");
+        require(!pace.recycle || (jobs>=8 && pace.days>1),"reuse needs multiple packed allocations");
+        require(!jobs || jobs>=3 || pace.days==1,"preloaded allocation requires a single day");
+    }
+    require(argc<=(pace.stress?27:15) && (!profile || realtime),
+        "usage: observe rows cities mode regions save_rate compact jobs workshops local basins width "
+        "expanded profile retain [target_hz lanes town_lanes grain flags days publish_hz input_lanes budget wall_publish audit_lanes recycle]");
     const Viewport size{width,width*9/16};
     const auto art = fs::absolute(argv[0]).parent_path()/"coast.atlas";
     Reference ref;
     std::cout << "observe rows=" << n << " cities=" << cities << " seed=" << Population::seed
               << " regions=" << regional << " workshops="<<workshops<<" local="<<local<<" basins="<<basins;
     if (expanded) std::cout<<" capital=1";
-    std::cout<<" ticks=6000 viewport="<<size.width<<'x'<<size.height
-             <<" warmup_frames=0 paced_initial_frames="<<realtime<<'\n';
-    for (unsigned mode=0;mode<4;++mode) run(ref,art,n,cities,mode,regional,workshops,local,basins,size,expanded,retain);
-    if (realtime) paced(ref,art,n,cities,regional,argc>5?number(argv[5],0,8192):0,
-        argc>6 && number(argv[6],0,1),argc>7?number(argv[7],0,4):0u,workshops,local,basins,size,expanded,profile,retain);
+    std::cout<<" ticks="<<pace.ticks()<<" viewport="<<size.width<<'x'<<size.height
+             <<" warmup_frames=0 paced_initial_frames="<<realtime;
+    if (pace.stress) {
+        std::cout<<" stress="<<mode<<" days="<<pace.days<<" town_lanes="<<pace.town_lanes
+                 <<" wall_publish="<<pace.wall_publish<<" audit_lanes="<<pace.audit_lanes
+                 <<" recycle="<<pace.recycle<<" daily_timing=1";
+        pace.methods.print();
+    }
+    std::cout<<std::endl;
+    for (unsigned scene=0;scene<(mode==3?1u:4u);++scene)
+        run(ref,art,n,cities,scene,regional,workshops,local,basins,size,expanded,retain,pace);
+    if (realtime) {
+        auto timed=jobs>=5?paced<allocation::Compact>:paced<Matching>;
+        timed(ref,art,n,cities,regional,argc>5?number(argv[5],0,8192):0,
+            argc>6 && number(argv[6],0,1),jobs,workshops,local,basins,size,expanded,profile,retain,pace);
+    }
     std::cout << "reference_bytes tick_110=" << fs::file_size(ref.middle)
-              << " tick_6000=" << fs::file_size(ref.end) << " result=PASS\n";
+              << " tick_"<<pace.ticks()<<"=" << fs::file_size(ref.end) << " result=PASS\n";
 } catch (const std::exception& e) {
     std::cerr << e.what() << '\n';
     return 1;

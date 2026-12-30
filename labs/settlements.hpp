@@ -1,6 +1,10 @@
 #pragma once
 #include "bands.hpp"
 #include "district_sites.hpp"
+#include "step_log.hpp"
+#include "town_profile.hpp"
+#include "bridge_plan.hpp"
+#include "wake_wheel.hpp"
 #include <meridian/calendar.hpp>
 #include <meridian/block_store.hpp>
 #include <meridian/archive.hpp>
@@ -21,7 +25,8 @@ using namespace meridian;
 // fixture village. A node is a public meeting point, not a house or a bed.
 constexpr U32 side=3,nodes=side*side,half=Population::period/2;
 constexpr U32 rush=40,close_at=19,reopen_at=73,limit=600;
-constexpr U32 shift_count=720;
+constexpr U32 shift_count=BridgePlan::max_days*2;
+constexpr Tick legacy_until=Tick{BridgePlan::legacy_days}*Population::period;
 constexpr U32 solar_spread=Population::period/24;
 constexpr std::array<std::pair<U32,U32>,12> streets{{
     {3,4},{4,5},{0,1},{1,2},{6,7},{7,8},
@@ -81,17 +86,39 @@ struct Address {
     }
 };
 
-// A personal travel record occupies eight bytes. A decision can read only
-// this completed history, never a future edit, a camera or a queue estimate.
+// Keep the original word through trip 1023. For later trips the high bit
+// is a tag. The wave base is already known from the completed trip count.
+// Its local phase is in [0,half) and the receipt is at most 'limit' ticks
+// after that phase. A 12-bit offset therefore reconstructs absolute time.
 struct Memory {
     U32 count,wait,line,changes,arrival;
-    static Memory from(U64 bits) noexcept {
-        return {static_cast<U32>(bits&1023),static_cast<U32>((bits>>10)&1023),
-            static_cast<U32>((bits>>20)&3),static_cast<U32>((bits>>22)&1023),
-            static_cast<U32>(bits>>32)};
+    static constexpr U64 wide=U64{1}<<63;
+    static constexpr U32 mask=(1u<<18)-1;
+    static_assert(shift_count<=mask && half+limit<=4096 && limit<=1024);
+    static_assert(Tick{half}*shift_count+limit<0x8000'0000ULL);
+    static Memory from(U64 word) noexcept {
+        if (!(word&wide))
+            return {static_cast<U32>(word&1023),static_cast<U32>((word>>10)&1023),
+                static_cast<U32>((word>>20)&3),static_cast<U32>((word>>22)&1023),
+                static_cast<U32>(word>>32)};
+        const auto n=static_cast<U32>(word&mask);
+        const auto offset=static_cast<U32>((word>>48)&4095);
+        return {n,static_cast<U32>((word>>36)&1023),static_cast<U32>((word>>46)&3),
+            static_cast<U32>((word>>18)&mask),n?(n-1)*half+offset:0u};
     }
-    U64 bits() const noexcept {
-        return count|(wait<<10)|(line<<20)|(changes<<22)|(U64{arrival}<<32);
+    U64 bits() const {
+        require(count<=shift_count && changes<=count && line<side && wait<limit,
+                "local memory outside range");
+        if (!count) {
+            require(!wait && !line && !arrival,"empty local history has data");
+            return 0;
+        }
+        const auto base=(count-1)*half;
+        require(arrival>base && arrival-base<half+limit,"invalid local receipt time");
+        if (count<1024)
+            return count|(wait<<10)|(line<<20)|(changes<<22)|(U64{arrival}<<32);
+        return wide|count|(U64{changes}<<18)|(U64{wait}<<36)|(U64{line}<<46)|
+               (U64{arrival-base}<<48);
     }
 };
 struct Plan {
@@ -110,6 +137,57 @@ inline Plan plan(const Address& site,U32 id,Memory memory,Tick wave) noexcept {
     return {{id,back?other:home,back?home:other,UINT32_MAX,(key>>24)%23==0?0u:1u},line,revise};
 }
 
+// The general scalar plan above remains the reference, including on load
+// and audit. Only the four results of the immutable draw fit in this byte.
+struct Traits {
+    std::uint8_t bits;
+    static Traits make(U32 slot) noexcept {
+        const U64 key=draw(0x67d,slot,0,0);
+        return {static_cast<std::uint8_t>(key%3|((key>>8)%3)<<2|((key>>20)&1)<<4|
+                                         ((key>>24)%23==0?0u:32u))};
+    }
+    Plan decide(const Address& site,U32 id,Memory memory,Tick wave) const noexcept {
+        const U32 home=(bits&3u)*side;
+        const U32 old=memory.count?memory.line:(bits>>2)&3u;
+        const bool back=site.going_home(wave);
+        const bool revise=!back && memory.wait>=4;
+        const U32 line=revise?(old+1+((bits>>4)&1u))%side:old;
+        const U32 other=line*side+side-1;
+        return {{id,back?other:home,back?home:other,UINT32_MAX,(bits>>5)&1u},line,revise};
+    }
+};
+static_assert(sizeof(Traits)==1 && side==3);
+
+// Alternative experiment: hold the departure's actual choice only until
+// delivery. Rebuild that choice from the prior receipt for in-flight loads.
+struct Choice {
+    std::uint8_t bits=UINT8_MAX;
+    void remember(const Plan& p) {
+        require(bits==UINT8_MAX,"duplicate departure decision");
+        bits=static_cast<std::uint8_t>(p.line|(p.changed?4u:0u));
+    }
+    std::pair<U32,bool> finish() {
+        require(bits!=UINT8_MAX,"missing departure decision");
+        const auto saved=std::exchange(bits,static_cast<std::uint8_t>(UINT8_MAX));
+        return {saved&3u,(saved&4u)!=0};
+    }
+};
+static_assert(sizeof(Choice)==1);
+using Decisions=std::unique_ptr<Choice[]>;
+enum class PlanMethod {compute,attributes,departures};
+struct Planning {
+    const Traits* traits{};
+    Decisions* trips{};
+    Plan get(const Address& site,U32 id,Memory m,Tick wave) const noexcept {
+        return traits?traits[id].decide(site,id,m,wave):plan(site,id,m,wave);
+    }
+    std::pair<U32,bool> receipt(const Address& site,U32 id,Memory m,Tick wave) const {
+        if (trips) return (*trips)[id].finish();
+        const auto p=get(site,id,m,wave);
+        return {p.line,p.changed};
+    }
+};
+
 struct Totals {
     U64 sent{},arrived{},wait{},travel{},hops{},changes{},digest{};
     bool operator==(const Totals&) const=default;
@@ -124,8 +202,50 @@ struct Work {
     Totals delta{};
     U32 queued{},moving{};
 };
+using WakeWheel=TownWakes<half,Work>;
 using Records=std::vector<U64>;
 using Histories=BlockStore<Records>;
+
+// Cache only drained compact arenas. One owner per logical block, with
+// separate slots for the two static graph/timetable layouts. Nothing here
+// is observed by the archive, used for routing or shared between worlds.
+struct alignas(64) FlowCache {
+    static constexpr U32 blocks=128,slots=4;
+    static constexpr U64 max_payload=48u<<10;
+    std::array<std::optional<LocalTransit>,slots> idle;
+    auto bins(bool gated) {
+        auto all=std::span{idle};
+        return gated?all.first(1):all.subspan(1);
+    }
+    LocalTransit take(const Address& place,Tick now,BlockTime* stats) {
+        for (auto& slot:bins(place.gated())) if (slot) {
+            std::array<Passage,edge_count> roads;
+            for (U32 i=0;i<edge_count;i+=2) roads[i]=roads[i+1]=place.road(i);
+            // Endpoints and departure phases belong to the bin. All costs,
+            // permissions, active ids, clock and routing rows start afresh.
+            require(slot->restart_empty(now,roads,place.count()),"invalid borrowed local arena");
+            auto service=std::move(*slot);
+            slot.reset();
+            if (stats) ++stats->reused;
+            return service;
+        }
+        return LocalTransit(nodes,place.roads(),place.count(),place.table());
+    }
+    void put(LocalTransit& service,bool gated,BlockTime* stats) {
+        require(!service.counts().total(),"retiring occupied local network");
+        for (auto& slot:bins(gated)) if (!slot) {
+            if (service.payload_bytes()>max_payload) return;
+            slot.emplace(std::move(service));
+            if (stats) ++stats->parked;
+            return;
+        }
+    }
+    U64 retained() const noexcept {
+        U64 bytes=0;
+        for (const auto& slot:idle) if (slot) bytes+=slot->payload_bytes();
+        return bytes;
+    }
+};
 // The general solver is kept as a differential reference. The layout
 // includes only unit trips of one access class, short passages and fixed
 // schedules. It fits the compact solver without changing the save format.
@@ -140,6 +260,14 @@ class LocalFlow {
     }
 public:
     LocalFlow(const Address& place,bool compact):solver(create(place,compact)) {}
+    LocalFlow(const Address& place,Tick now,FlowCache& cache,BlockTime* stats)
+        :solver(cache.take(place,now,stats)) {}
+    void retire(FlowCache& cache,bool gated,BlockTime* stats) {
+        cache.put(std::get<LocalTransit>(solver),gated,stats);
+    }
+    void two_queues(bool enabled) {
+        if (auto* compact=std::get_if<LocalTransit>(&solver)) compact->prefer_two_queues(enabled);
+    }
     template<class F> auto run(F&& f) {return std::visit(std::forward<F>(f),solver);}
     bool restore(const TransitState& state) {return run([&](auto& t){return t.restore(state);});}
     bool skip_to(Tick at) {return run([&](auto& t){return t.skip_to(at);});}
@@ -156,24 +284,50 @@ struct Town {
     explicit Town(Address at) : place(at) {
         require(at.count()>=rush && at.count()<=1000,"local shift bounds");
     }
-    void enter(Tick now,bool compact) {
-        flow.emplace(place,compact);
+    void enter(Tick now,bool compact,FlowCache* cache=nullptr,BlockTime* stats=nullptr) {
+        if (cache) flow.emplace(place,now,*cache,stats);
+        else flow.emplace(place,compact);
         require(flow->skip_to(now),"cannot start local network");
     }
     // A dense reference keeps all networks alive and calls step every
     // tick. Sleeping networks can go away completely after the last trip.
-    Work step(Histories::Writer records,Tick now,bool dense,bool compact=true) {
+    Work step(Histories::Writer records,Tick now,bool dense,bool compact=true,proof::Wake* log=nullptr,
+               BlockTime* stats=nullptr,FlowCache* cache=nullptr,bool pair=false,Planning plans={}) {
         const auto wave=place.ordinal(now),begin=place.begins(wave);
         if (!flow) {
             require(now==begin || dense,"woke a town too late");
-            enter(now,compact);
+            if (stats) {
+                Stopwatch clock;
+                enter(now,compact,cache,stats);
+                stats->enter+=clock.ms();
+                ++stats->created;
+            } else enter(now,compact,cache);
+            flow->two_queues(pair);
+            if (plans.trips) *plans.trips=std::make_unique<Choice[]>(place.count());
         }
-        auto result=flow->run([&](auto& transit){return advance(transit,records,now,dense,wave,begin);});
-        if (!dense && result.next==place.begins(wave+1)) flow.reset();
+        if (log) {
+            log->reset();
+            log->place=place.district;
+        }
+        auto result=flow->run([&](auto& transit){return advance(transit,records,now,dense,wave,begin,log,plans);});
+        if (!dense && result.next==place.begins(wave+1)) {
+            const auto retire=[&] {
+                if (cache) flow->retire(*cache,place.gated(),stats);
+                if (plans.trips) plans.trips->reset();
+                flow.reset();
+            };
+            if (stats) {
+                Stopwatch clock;
+                retire();
+                stats->retire+=clock.ms();
+                ++stats->dropped;
+            } else retire();
+        }
         return result;
     }
     template<class Solver>
-    Work advance(Solver& transit,Histories::Writer records,Tick now,bool dense,Tick wave,Tick begin) {
+    Work advance(Solver& transit,Histories::Writer records,Tick now,bool dense,Tick wave,Tick begin,
+                  proof::Wake* log,Planning plans) {
         require(dense?transit.now()==now:transit.skip_to(now),"skipped a local action");
         if (now==begin+close_at || now==begin+reopen_at) {
             const auto closed=now==begin+close_at;
@@ -187,11 +341,20 @@ struct Town {
             for (U32 id=part.begin;id<part.end;++id) {
                 auto m=Memory::from(records.read()[id]);
                 require(m.count==wave && now==place.departs(id,wave),"duplicate shift");
-                require(transit.submit(plan(place,id,m,wave).trip),"invalid village trip");
+                const auto p=plans.get(place,id,m,wave);
+                require(transit.submit(p.trip),"invalid village trip");
+                if (plans.trips) (*plans.trips)[id].remember(p);
+                if (log) log->requests.push_back(p.trip);
             }
             delta.sent=part.size();
         }
-        const auto arrivals=transit.step();
+        const auto arrivals=[&] {
+            if (!log) return transit.step();
+            if constexpr (std::is_same_v<Solver,Transit>)
+                return transit.step(UINT32_MAX,&log->admissions);
+            else return transit.step(&log->admissions);
+        }();
+        if (log) log->arrivals.assign(arrivals.begin(),arrivals.end());
         auto* updated=arrivals.empty()?nullptr:records.edit().data();
         for (const auto& a:arrivals) {
             const auto id=static_cast<U32>(a.id);
@@ -199,14 +362,14 @@ struct Town {
             auto m=Memory::from(word);
             require(a.finish==now && a.start==place.departs(id,wave) && m.count==wave &&
                     now-begin<limit && a.hops>=2 && a.waited<now-a.start,"invalid village arrival");
-            const auto decision=plan(place,id,m,wave);
-            word=Memory{m.count+1,static_cast<U32>(a.waited),decision.line,
-                m.changes+static_cast<U32>(decision.changed),static_cast<U32>(now+1)}.bits();
+            const auto [line,changed]=plans.receipt(place,id,m,wave);
+            word=Memory{m.count+1,static_cast<U32>(a.waited),line,
+                m.changes+static_cast<U32>(changed),static_cast<U32>(now+1)}.bits();
             ++delta.arrived;
             delta.wait+=a.waited;
             delta.travel+=now-a.start;
             delta.hops+=a.hops;
-            delta.changes+=decision.changed;
+            delta.changes+=changed;
             delta.digest+=mix64(word+mix64(place.agents.begin+id)+mix64(a.hops));
         }
         const auto count=transit.counts();
@@ -235,16 +398,40 @@ class Settlements {
     DistrictBands bands_;
     bool dense_,compact_;
     std::vector<Town> towns_;
+    std::unique_ptr<FlowCache[]> cache_;
+    bool pair_{};
+    std::vector<Traits> traits_;
+    std::vector<U32> offsets_;
+    std::vector<Decisions> decisions_;
+    Planning planning(U32 index) {
+        return {traits_.empty()?nullptr:traits_.data()+offsets_[index],
+                decisions_.empty()?nullptr:&decisions_[index]};
+    }
     Histories records_;
     std::vector<Histories::Writer> writers_;
     Calendar clock_;
+    std::optional<WakeWheel> wheel_;
     std::vector<Event> events_;
     std::vector<Work> results_;
+    bool align_results_{};
+    std::span<Work> result_rows(U32 n) {
+        // Within eight contiguous 72-byte records, exactly one begins on
+        // a 64-byte boundary. No per-record padding or pointer cast needed.
+        static_assert(sizeof(Work)==72 && alignof(Work)==8);
+        results_.resize(n+(align_results_?7:0));
+        std::size_t skip=0;
+        if (align_results_ && n) {
+            const auto base=reinterpret_cast<std::uintptr_t>(results_.data());
+            skip=(8-(base/8)%8)%8;
+        }
+        return std::span{results_}.subspan(skip,n);
+    }
     std::vector<Load> loads_;
     U64 signature_=0,agents_=0;
     Totals totals_;
     Load active_;
     U64 visited_{},peak_{},peak_waiting_{};
+    U32 grain_=12;
     void book(U32 i,Tick at) {
         require(clock_.push({at,0,i,0,0}),"invalid local wake");
     }
@@ -272,7 +459,107 @@ public:
             if (offsets) signature_=mix64(signature_+draw(0x6c5,id,at.agents.begin,at.count()));
         }
     }
-    Tick now() const noexcept { return clock_.now(); }
+    Tick now() const noexcept { return wheel_?wheel_->now():clock_.now(); }
+    void align_results(bool enabled) noexcept {align_results_=enabled;}
+    // Offline line replay of the scalar history accesses and output buffers
+    // for the most recent step. Never part of a throughput trial.
+    template<class Model> void trace_arrays(Model& model,std::span<const proof::Wake> wakes) {
+        const auto output=result_rows(static_cast<U32>(wakes.size()));
+        for (U32 k=0;k<wakes.size();++k) {
+            const auto& events=wakes[k];
+            const auto& rows=records_.at(events.place-first());
+            for (const auto& r:events.requests) model.touch(&rows.at(r.id),sizeof(U64));
+            for (const auto& a:events.arrivals) {
+                model.touch(&rows.at(a.id),sizeof(U64));
+                model.touch(&rows.at(a.id),sizeof(U64));
+            }
+            model.touch(&output[k],sizeof(Work));
+        }
+        for (const auto& row:output) model.touch(&row,sizeof(Work));
+    }
+    void reuse_networks(bool enabled) {
+        if (enabled && compact_) {
+            if (!cache_) cache_=std::make_unique<FlowCache[]>(FlowCache::blocks);
+        } else cache_.reset();
+    }
+    void two_queues(bool enabled) {
+        pair_=enabled && compact_;
+        for (auto& town:towns_) if (town.flow) town.flow->two_queues(pair_);
+    }
+    // This fixture binds every commuting slot to generation 1 for its
+    // lifetime. A different seed, ruleset or identity table must rebuild,
+    // never import another world's cache. Activation is barrier-only.
+    void plan_method(PlanMethod method) {
+        std::vector<Traits> traits;
+        std::vector<U32> offsets;
+        std::vector<Decisions> decisions;
+        if (method==PlanMethod::attributes) {
+            traits.reserve(agents_);
+            offsets.reserve(towns_.size());
+            for (const auto& town:towns_) {
+                offsets.push_back(static_cast<U32>(traits.size()));
+                const auto& ids=town.place.agents;
+                for (auto i=ids.begin;i<ids.end;++i) traits.push_back(Traits::make(i));
+            }
+            require(traits.size()==agents_,"incorrect trait count");
+        } else if (method==PlanMethod::departures) {
+            decisions.resize(towns_.size());
+            std::vector<Journey> live;
+            for (U32 i=0;i<towns_.size();++i) {
+                const auto& town=towns_[i];
+                if (!town.flow) continue;
+                const auto at=town.place;
+                decisions[i]=std::make_unique<Choice[]>(at.count());
+                town.flow->copy_journeys(live);
+                for (const auto& journey:live) {
+                    const auto id=static_cast<U32>(journey.request.id);
+                    const auto m=Memory::from(records_[i][id]);
+                    const auto p=plan(at,id,m,at.ordinal(journey.start));
+                    require(p.trip==journey.request,"stale departure decision");
+                    decisions[i][id].remember(p);
+                }
+            }
+        }
+        traits_.swap(traits);
+        offsets_.swap(offsets);
+        decisions_.swap(decisions);
+    }
+    U64 choice_bytes() const noexcept {
+        U64 bytes=traits_.capacity()*sizeof(Traits)+offsets_.capacity()*sizeof(U32)
+                 +decisions_.capacity()*sizeof(Decisions);
+        for (U32 i=0;i<decisions_.size();++i)
+            if (decisions_[i]) bytes+=towns_[i].place.count()*sizeof(Choice);
+        return bytes;
+    }
+    U64 cached_payload() const noexcept {
+        U64 bytes=0;
+        if (cache_) for (U32 i=0;i<FlowCache::blocks;++i) bytes+=cache_[i].retained();
+        return bytes;
+    }
+    // A barrier-only choice. The calendar is derived from the same wake
+    // times on initialization and on load. Neither representation is saved.
+    void wake_wheel(bool enabled) {
+        if (enabled==wheel_.has_value()) return;
+        if (enabled) {
+            require(!dense_,"dense reference uses the general calendar");
+            WakeWheel fast(now(),static_cast<U32>(towns_.size()));
+            for (const auto& e:clock_.snapshot()) {
+                require(!e.phase && !e.sequence && !e.payload && fast.push(e.source,e.tick),
+                        "ineligible local reservation");
+            }
+            require(fast.size()==towns_.size(),"missing local reservation");
+            clock_=Calendar(now(),1);
+            wheel_.emplace(std::move(fast));
+        } else {
+            Calendar slow(now(),half+1);
+            wheel_->each([&](U32 id,Tick at) {
+                require(slow.push({at,0,id,0,0}),"invalid calendar handoff");
+            });
+            require(slow.size()==towns_.size(),"missing wake on handoff");
+            clock_=std::move(slow);
+            wheel_.reset();
+        }
+    }
     U64 agents() const noexcept { return agents_; }
     U64 fingerprint() const noexcept { return signature_; }
     const DistrictBands& bands() const noexcept { return bands_; }
@@ -284,23 +571,58 @@ public:
     const Records& records(U32 index) const {return records_.at(index);}
     std::span<const Load> loads() const noexcept { return loads_; }
     U32 first() const noexcept { return bands_.large; }
-    void step(Executor& pool) {
+    void grain(U32 value) {
+        require(value && value<=65'536,"invalid settlement grain");
+        grain_=value;
+    }
+    void step(Executor& pool,std::vector<proof::Wake>* log=nullptr,bool delay=false,TownProfile* profile=nullptr) {
+        std::optional<Stopwatch> watch;
+        if (profile) watch.emplace();
         const auto tick=now();
-        require(tick<half*shift_count && clock_.pop(events_),"invalid local clock");
-        const auto n=static_cast<U32>(events_.size());
-        results_.resize(n);
+        require(tick<Tick{half}*shift_count,"invalid local clock");
+        std::span<const U32> due;
+        if (wheel_) due=wheel_->due();
+        else require(clock_.pop(events_),"invalid local calendar");
+        const auto n=static_cast<U32>(wheel_?due.size():events_.size());
+        const auto source=[&](U32 k) {return wheel_?due[k]:events_[k].source;};
+        const auto popped=profile?watch->ms():0.;
+        if (profile) {
+            profile->pop+=popped;
+            profile->sorted+=wheel_?wheel_->reordered():clock_.last_sort().reordered;
+            profile->buffer_growth+=(n+(align_results_?7:0)>results_.capacity())+(n>writers_.capacity());
+            profile->blocks.resize((n+grain_-1)/grain_);
+        }
+        if (log) log->resize(n);
+        const auto output=result_rows(n);
         // One wake per town. Detach only the touched directories here.
         // A town forks its own history only upon an actual arrival.
         writers_.reserve(n);
-        for (const auto& e:events_) writers_.push_back(records_.prepare(e.source));
-        pool.run(n,12,[&](U32,Range r) {
-            for (U32 k=r.begin;k<r.end;++k)
-                results_[k]=towns_[events_[k].source].step(writers_[k],tick,dense_,compact_);
+        const auto allocated=profile?watch->ms():0.;
+        for (U32 k=0;k<n;++k) writers_.push_back(records_.prepare(source(k)));
+        const auto detached=profile?watch->ms():0.;
+        const auto caller=profile?std::this_thread::get_id():std::thread::id{};
+        pool.run(n,grain_,[&](U32 block,Range r) {
+            auto* stats=profile?&profile->blocks[block]:nullptr;
+            if (stats) {
+                *stats={};
+                stats->at=watch->ms();
+                stats->worker=std::this_thread::get_id();
+                stats->caller=stats->worker==caller;
+            }
+            if (delay) proof::perturb(tick,block);
+            auto* cache=cache_ && block<FlowCache::blocks?&cache_[block]:nullptr;
+            for (U32 k=r.begin;k<r.end;++k) {
+                const auto index=source(k);
+                output[k]=towns_[index].step(writers_[k],tick,dense_,compact_,
+                    log?&(*log)[k]:nullptr,stats,cache,pair_,planning(index));
+            }
+            if (stats) stats->until=watch->ms();
         });
+        const auto dispatched=profile?watch->ms():0.;
         writers_.clear();
         for (U32 k=0;k<n;++k) {
-            auto id=events_[k].source;
-            const auto& r=results_[k];
+            auto id=source(k);
+            const auto& r=output[k];
             auto& old=loads_[id];
             require(old.total()+r.delta.sent==r.delta.arrived+r.queued+r.moving,
                 "local queue and traffic counts do not balance");
@@ -308,10 +630,23 @@ public:
             active_.moving=active_.moving-old.moving+r.moving;
             old={r.queued,r.moving};
             totals_+=r.delta;
-            book(id,r.next);
+            if (!profile && !wheel_) book(id,r.next);
+        }
+        const auto merged=profile?watch->ms():0.;
+        if (wheel_) require(wheel_->renew(output),"invalid local reschedule");
+        if (profile) {
+            // Split the same ordered loop to isolate rebooking for the
+            // profiler. The uninstrumented path above stays fused.
+            if (!wheel_) for (U32 k=0;k<n;++k) book(events_[k].source,output[k].next);
+            const auto booked=watch->ms();
+            profile->buffers+=allocated-popped;
+            profile->detach+=detached-allocated;
+            profile->merge+=merged-dispatched;
+            profile->book+=booked-merged;
+            profile->collect(detached,dispatched,pool.lanes(),output.data(),grain_*sizeof(Work));
         }
         require(totals_.sent==totals_.arrived+active_.total() &&
-            clock_.size()==towns_.size(),"village activity balance");
+            (wheel_?wheel_->size():clock_.size())==towns_.size(),"village activity balance");
         visited_+=n;
         peak_=std::max<U64>(peak_,active_.total());
         peak_waiting_=std::max<U64>(peak_waiting_,active_.queued);
@@ -335,7 +670,7 @@ public:
                 const auto word=history[id];
                 const auto m=Memory::from(word);
                 const bool away=it!=trips.end() && it->request.id==id;
-                require(m.count==wave+(id<started && !away) && m.arrival<=now() &&
+                require(m.count==wave+(id<started && !away) && m.arrival<=now() && m.bits()==word &&
                     m.line<side && m.wait<limit && (m.count?
                     m.arrival>at.departs(id,m.count-1)+m.wait+1 &&
                     m.arrival<=at.begins(m.count-1)+limit:!word),"missed resident activity");
@@ -390,7 +725,8 @@ public:
             <<" changed="<<t.changes<<" arrival_digest="<<t.digest<<'\n'
             <<"visited="<<visited_<<" possible="<<now()*towns_.size()
             <<" peak_active="<<peak_<<" peak_queued="<<peak_waiting_
-            <<" memory_bytes="<<agents_*sizeof(U64)<<'\n';
+            <<" memory_bytes="<<agents_*sizeof(U64)<<" idle_payload_bytes="<<cached_payload()
+            <<" choice_bytes="<<choice_bytes()<<'\n';
     }
     // Keep only occupied networks. Clock, reverse trees, graph topology and
     // the wake calendar are derived. Each street is reproducible from the
@@ -432,7 +768,7 @@ public:
             const auto& t=totals;
             const std::array<U64,10> head{signature,agents,t.sent,t.arrived,t.wait,
                 t.travel,t.hops,t.changes,t.digest,t.sent-t.arrived};
-            w.begin({tag,1,80+count*4ULL+agents*8+head.back()*36});
+            w.begin({tag,tick>legacy_until?2u:1u,80+count*4ULL+agents*8+head.back()*36});
             w.array<U64>(head);
             require(records.size()==count,"invalid local directory");
             for (U32 i=0;i<slices.size();++i) slices[i].write(w,records,i*grain);
@@ -475,6 +811,10 @@ public:
             towns_[i].flow->copy_journeys(active);
             require(active.size()==n,"local load changed during snapshot");
             for (const auto& j:active) {
+                // A wave never leaves this 32-bit absolute subdomain.
+                // LocalTransit may internally rebase at an empty clock.
+                require(j.ready<=UINT32_MAX && j.entered<=UINT32_MAX && j.due<=UINT32_MAX &&
+                        j.waited<=UINT32_MAX && j.hops<=UINT32_MAX,"local time does not fit archive");
                 const std::array<U32,Frozen::fields> row{static_cast<U32>(j.request.id),
                     j.node,j.link,static_cast<U32>(j.stage),static_cast<U32>(j.ready),
                     static_cast<U32>(j.entered),static_cast<U32>(j.due),
@@ -491,13 +831,14 @@ public:
     }
     // Only decode into a fresh candidate. The owner checks the archive
     // footer and all other world records before replacing the live state.
-    static std::unique_ptr<Settlements> read(ArchiveReader& r,U32 tag,DistrictBands layout) {
+    static std::unique_ptr<Settlements> read(ArchiveReader& r,U32 tag,DistrictBands layout,
+                                             bool compact=true) {
         const auto tick=r.info().tick;
         require(tick<=Tick{half}*shift_count,"local time outside test horizon");
-        static_cast<void>(r.expect(tag));
+        static_cast<void>(r.expect(tag,tick>legacy_until?2u:1u));
         std::array<U64,10> head;
         r.array<U64>(head);
-        auto out=std::make_unique<Settlements>(layout);
+        auto out=std::make_unique<Settlements>(layout,false,compact);
         auto& p=*out;
         const auto [signature,agents,sent,arrived,wait,travel,hops,changes,digest,active]=head;
         require(signature==p.signature_ && agents==p.agents_ && active<=agents &&
@@ -550,7 +891,7 @@ public:
                 const bool away=it!=trips.end() && it->request.id==id;
                 if (away) ++it;
                 require(item.count==wave+(id<started && !away) && item.changes<=item.count &&
-                        item.line<side && item.wait<limit && item.arrival<=tick,
+                        item.line<side && item.wait<limit && item.arrival<=tick && item.bits()==word,
                         "wrong resident history");
                 if (!item.count) require(!word,"unearned resident memory");
                 else {
