@@ -519,4 +519,21 @@ assert.equal(receipt.prefix.tsan.tests,1);
 defective('prefix-thread.txt',/budget=3333/,'budget=3332',value=>platform.prefixSanitizer(value,'thread'));
 defective('prefix-address.txt',/verified_slices=494/,'verified_slices=493',value=>platform.prefixSanitizer(value,'address,undefined'));
 defective('prefix-thread.txt',/differences=0/,'differences=1',value=>platform.prefixSanitizer(value,'thread'));
+const dailyTrials=trialEvidence('prefix-daily');
+const checkDaily=rows=>trials.testGraphics(rows,30);
+assert.equal(checkDaily(dailyTrials).rows.length,4);
+for (const [index,pattern,replacement] of [
+  [0,/^assignment_mode=13 .*\n/m,''],
+  [1,/generation_ms=\S+/,'generation_ms=0'],
+  [1,/^selection_views=.*\n/m,''],
+  [2,/^final_allocation_audit_ms=.*\n/m,''],
+  [2,/evicted=20827595/,'evicted=20827594'],
+  [2,/prefix_wait_ms=\S+/,'prefix_wait_ms=99999'],
+  [2,/target_ticks_hz=0/,'target_ticks_hz=2400'],
+  [3,/compared_boundaries=180000/,'compared_boundaries=179999'],
+  [3,/^paced_day=30 .*\n/m,'']])
+  brokenTrial(checkDaily,dailyTrials,index,pattern,replacement);
+expectFailure(()=>checkDaily(dailyTrials.slice(1)));
+expectFailure(()=>checkDaily([dailyTrials[1],dailyTrials[0],...dailyTrials.slice(2)]));
+expectFailure(()=>checkDaily(integratedTrials));
 console.log('invalid_measurements_rejected='+bad);

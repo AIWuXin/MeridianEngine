@@ -164,9 +164,11 @@ function controls(text,feed) {
   return entries.length;
 }
 
-function testGraphics(entries,days=3,width=48,uncapped=false) {
+function testGraphics(entries,days=3) {
+  const full=days===30, width=48;
+  assert.ok(full || days===3);
   inventory(entries,'observe');
-  assert.equal(entries.length,10);
+  assert.equal(entries.length,full?4:10);
   const rows=[];
   const args=(mode,days=3,width=48,uncapped=false)=>'30000000 4 3 2 1 1 '+mode+' 1 1 1 1920 1 0 1 2400 11 7 8 37 '+days+' 60 4 131072 1 4 1 5 --serve-selection --temporal 515815 '+width+(uncapped?' --uncapped':'')+' --runtime';
   const median=values=>t.describe(values.map(hz=>({hz}))).median;
@@ -175,14 +177,24 @@ function testGraphics(entries,days=3,width=48,uncapped=false) {
     const result=t.check(entry);
     const data=ss.parse(entry.raw);
     const round=Math.floor(index/2)+1,staged=(index%2+round)%2===0,method=staged?14:13;
-    assert.equal(entry.info.name,(staged?'overlap-':'sequential-')+round);
+    const uncapped=full && round===2;
+    const suffix=full?(uncapped?'uncapped':'limited'):round;
+    assert.equal(entry.info.name,(staged?'overlap-':'sequential-')+suffix);
     assert.equal(entry.info.args,args(method,days,width,uncapped));
     assert.equal(result.uncapped,uncapped);
     assert.equal(result.days,days);
     assert.equal(result.mask,515815);
     assert.equal(result.width,width);
     assert.ok(result.owners && result.steps===days*6000);
-    assert.equal(result.digest,'6004355870408743395');
+    assert.equal(result.digest,full?'16451950978913723183':'6004355870408743395');
+    assert.equal(result.commits,135*days);
+    const archive=data.row('reference_bytes ');
+    assert.equal(archive.tick_110,full?'2373744391':'2373743403');
+    assert.equal(archive['tick_'+result.steps],full?'2362106551':'2361957699');
+    assert.equal(+data.row('limiter=').compared_boundaries,result.steps);
+    const p=data.row('mode=paced ');
+    assert.equal(data.row('observe ').placement,'5');
+    assert.equal(p.target_ticks_hz,uncapped?'0':'2400');
     const state=[result.digest,data.row('reference_bytes '),data.row('display_commits='),data.row('observe ')];
     if (reference) assert.deepEqual(state,reference,'changed the simulated world or daily schedule');
     reference=state;
@@ -200,14 +212,20 @@ function testGraphics(entries,days=3,width=48,uncapped=false) {
       assert.ok(staged?g>0:g===0 && w===0);
     }
     const first=jobs[0],start=data.row('paced_day=');
-    rows.push({round,method,firstDay:+start.day_wall_ms,rate:result.rate,min:result.min,
+    const average=k=>jobs.reduce((s,j)=>s+ +j[k],0)/days;
+    rows.push({round,method,uncapped,firstDay:+start.day_wall_ms,rate:result.rate,min:result.min,
       start:+first.setup_ms,firstSolve:+first.compute_ms,firstAudit:+first.worker_audit_ms,
       generated:+first.generation_ms,blocked:+first.prefix_wait_ms,worker:+first.worker_ms,
       wait:result.waitMs,passed:result.at2000,p99:result.inputP99,dayEnd:result.committedP99,
       missed:result.dropped,reused:result.reused,frames:result.frames,tail:result.drainMs,
       finalAudit:result.finalAuditMs,worstWait:result.worstWaitMs,meanWorker:result.workerMs,
+      meanGeneration:average('generation_ms'),meanBlocked:average('prefix_wait_ms'),
+      meanSetup:average('setup_ms'),meanCompute:average('compute_ms'),meanAudit:average('worker_audit_ms'),
+      held:result.held,pending:result.pending,misses:result.misses,p95:result.inputP95,
+      load:result.loadMs,audit:result.auditMs,sim:result.simMs,publish:result.publishMs,
       process:entry.info.wall,cpu:entry.info.cpu});
   }
+  if (full) return {days,width,rows,differences:0};
   const describe=method=>{
     const runs=rows.filter(r=>r.method===method);
     return {firstDays:runs.map(x=>x.firstDay),medianFirstMs:median(runs.map(x=>x.firstDay)),
@@ -216,7 +234,7 @@ function testGraphics(entries,days=3,width=48,uncapped=false) {
         medianP99:median(runs.map(x=>x.p99)),passedDays:runs.reduce((s,x)=>s+x.passed,0),
         passingFirst:runs.filter(x=>x.firstDay<=3000).length,passingAll:runs.filter(x=>x.passed===days).length};
   };
-  return {days,width,uncapped,rows,sequential:describe(13),overlap:describe(14),differences:0};
+  return {days,width,uncapped:false,rows,sequential:describe(13),overlap:describe(14),differences:0};
 }
 
 function validate(directory) {
@@ -227,8 +245,11 @@ function validate(directory) {
   const small={prefix:controls(fixture('prefix'),true),state:controls(fixture('state'),false)};
   const experiments=read('prefix-graphics');
   const graphics=testGraphics(experiments);
-  chronology([...feed,...pending,...experiments]);
-  return {prefix,state,small,graphics,result:'PASS'};
+  const complete=read('prefix-daily');
+  const daily=testGraphics(complete,30);
+  chronology([...feed,...pending,...experiments,...complete]);
+  assert.equal(complete[0].info.binary,experiments[0].info.binary);
+  return {prefix,state,small,graphics,daily,result:'PASS'};
 }
 if (require.main===module)
   console.log(JSON.stringify(validate(process.argv[2]||path.resolve(__dirname,'../docs/benchmarks/Temporal/experiments'))));
