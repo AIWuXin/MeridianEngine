@@ -11,9 +11,9 @@ dest=$(mktemp -d -t meridian-san.XXXXXXXX)
 echo "proof=$dest sanitizer=$san"
 args=(-G Ninja -DCMAKE_CXX_COMPILER=g++ -DCMAKE_BUILD_TYPE=Debug
   "-DCMAKE_CXX_FLAGS_DEBUG=-g1 -O1 -fno-omit-frame-pointer -fno-pie -fsanitize=$san"
-  "-DCMAKE_EXE_LINKER_FLAGS=-no-pie -fsanitize=$san" -DBUILD_TESTING=ON)
+  "-DCMAKE_EXE_LINKER_FLAGS=-no-pie -fsanitize=$san")
 jobs=${JOBS:-4}
-cmake -S . -B "$dest/build" "${args[@]}" -DMERIDIAN_BUILD_LABS=OFF -DMERIDIAN_STRICT=ON >"$dest/config.txt"
+cmake -S . -B "$dest/build" "${args[@]}" -DBUILD_TESTING=ON -DMERIDIAN_BUILD_LABS=OFF -DMERIDIAN_STRICT=ON >"$dest/config.txt"
 cmake --build "$dest/build" --parallel "$jobs" --target meridian_core meridian_planet meridian_pixels \
   meridian_runtime_test meridian_entities_test meridian_road_network_test meridian_spatial_queries_test \
   meridian_windows_test meridian_renewal_windows_test meridian_periodic_stream_test meridian_regions_test \
@@ -26,7 +26,7 @@ cmake -S "$dest/windows" -B "$dest/windows-build" "${args[@]}" \
   -DCMAKE_FIND_USE_SYSTEM_PACKAGE_REGISTRY=OFF >"$dest/windows-config.txt"
 cmake --build "$dest/windows-build" --parallel "$jobs" >"$dest/windows-build.txt" 2>&1 || { tail -n 48 "$dest/windows-build.txt"; exit 1; }
 cp -R examples/runtime_sandbox "$dest/app"
-cmake -S "$dest/app" -B "$dest/app-build" "${args[@]}" -DRIVERGATE_STRICT=ON -DRIVERGATE_WINDOW=OFF \
+cmake -S "$dest/app" -B "$dest/app-build" "${args[@]}" -DBUILD_TESTING=ON -DRIVERGATE_STRICT=ON -DRIVERGATE_WINDOW=OFF \
   "-DMeridianEngine_DIR:PATH=$dest/sdk/lib/cmake/MeridianEngine" -DCMAKE_FIND_USE_PACKAGE_REGISTRY=OFF \
   -DCMAKE_FIND_USE_SYSTEM_PACKAGE_REGISTRY=OFF >"$dest/app-config.txt"
 cmake --build "$dest/app-build" --parallel "$jobs" >"$dest/app-build.txt" 2>&1 || { tail -n 48 "$dest/app-build.txt"; exit 1; }
@@ -57,11 +57,20 @@ run() {
       echo "test=$1 attempts=$attempt result=PASS"
       return 0
     else code=$?; fi
+    if grep -Eq 'WARNING: ThreadSanitizer:|SUMMARY: ThreadSanitizer:|runtime error:|[Aa]ssertion .*failed' "$log"; then
+      cat "$log"
+      return "$code"
+    fi
     if [[ $san == thread && $code == 66 ]] &&
-        grep '^FATAL: ThreadSanitizer: unexpected memory mapping ' "$log"; then continue; fi
+        grep -E '^FATAL: ThreadSanitizer: unexpected memory mapping 0x[0-9a-f]+-0x[0-9a-f]+$' "$log"; then continue; fi
     if [[ ${#runner[@]} -gt 0 ]] && grep -q '^#0 .*__sanitizer::internal_mmap ' "$log" &&
-        grep -q '__tsan::InitializeAllocator' "$log" && grep -q ' in _dl_init ' "$log"; then
+        grep -q '^#[0-9][0-9]* .*__tsan::InitializeAllocator' "$log" && grep -q '^#[0-9][0-9]* .* in _dl_init ' "$log"; then
       echo "pre_main=tsan_allocator_mapping stack=$log"
+      # Keep the three relevant frames in the portable run log, even when
+      # the transient build directory is not part of the published kit.
+      grep -m 1 '^#0 .*__sanitizer::internal_mmap ' "$log"
+      grep -m 1 '^#[0-9][0-9]* .*__tsan::InitializeAllocator' "$log"
+      grep -m 1 '^#[0-9][0-9]* .* in _dl_init ' "$log"
       continue
     fi
     cat "$log"

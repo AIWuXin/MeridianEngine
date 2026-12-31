@@ -311,7 +311,7 @@ function interactive(input,key,standard,mask) {
 function oldDisplay(entry,owners) {
   const {info,row,data}=measured(entry);
   assert.equal(info.revision,v040);
-  assert.ok(!info.dirty && row.owners===owners && row.lanes===8 && row.side===6 && !row.uncapped);
+  assert.ok(info.dirty===false && row.owners===owners && row.lanes===8 && row.side===6 && !row.uncapped);
   assert.equal(row.days,owners?30:10);
   const old='30000000 4 3 2 1 1 '+(owners?'9':'0')+' 1 1 1 1920 1 0 1 2400 8 6 8 37 ';
   if (owners) assert.ok(['0','2'].some(layout=>info.args===old+'30 60 4 131072 1 4 1 '+layout+' --runtime'));
@@ -354,13 +354,19 @@ function environment(entries,record,revision,active) {
   for (const group of active) {
     const env=record[group];
     assert.ok(env && env.base===revision && env.dirty===false,'unexpected source state '+group);
-    assert.ok(env.configuration.startsWith('Release x64') && env.compiler && env.flags.length>=2);
+    for (const field of ['os','build','cpu','power','compiler','configuration'])
+      assert.ok(typeof env[field]==='string' && env[field].trim(),'missing '+field+' for '+group);
+    assert.ok(env.configuration.startsWith('Release x64') && Array.isArray(env.flags) && env.flags.length>=2);
+    assert.ok(env.flags.every(x=>typeof x==='string' && x.trim()) && Array.isArray(env.gpu));
     assert.ok(num(env.loadPct)>=0 && num(env.loadPct)<=100);
-    assert.ok(num(env.logical)>0 && num(env.ramKiB)>0 && num(env.affinity)>0);
+    assert.ok(num(env.logical)>=num(env.cores) && env.cores>0 && num(env.affinity)>0);
+    assert.ok(num(env.ramKiB)>0 && num(env.freeKiB)>=0 && env.freeKiB<=env.ramKiB);
     const machine=Object.fromEntries(['os','build','cpu','cores','logical','ramKiB','gpu','affinity','power','compiler','flags','configuration'].map(k=>[k,env[k]]));
     if (!hardware) hardware=machine;
     else assert.deepEqual(machine,hardware,'mixed test environments');
-    assert.ok(Date.parse(env.utc)<=Date.parse(sorted(entries[group])[0].info.utc),'environment from another run');
+    const first=sorted(entries[group])[0].info;
+    assert.ok(Date.parse(env.utc)<=Date.parse(first.utc)-1000*num(first.wall)+100,
+              'environment sampled after the first process started: '+group);
     samples[group]={utc:env.utc,loadPct:env.loadPct,freeKiB:env.freeKiB};
   }
   return {hardware,samples};
@@ -398,6 +404,8 @@ function controlYear(entries) {
 }
 function summarize(input,env) {
   chronology(Object.values(input).flat());
+  const samples=Object.values(env).map(x=>Date.parse(x.utc));
+  assert.equal(new Set(samples).size,samples.length,'reused environment sample');
   const orig=controlYear(input.original);
   const original=baseline(orig);
   const active=[...runs,...supplements.filter(k=>Object.hasOwn(input,k))];

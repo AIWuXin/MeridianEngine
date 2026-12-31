@@ -7,6 +7,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const ss=require('./check-ss.cjs');
+const {checkRecord}=require('./check-temporal.cjs');
 const legacy='base-matrix base-smoke base-globe base-year base-flight base-separate sdk-matrix ss-matrix sdk-globe ss-globe legacy030 legacy040 pairs ss-year sdk-year sdk-flight sdk-separate sdk-horizon sdk-extended cutoffs sdk-detached sdk-placed sdk-owners'.split(' ');
 const modes={
   scale:/^stale_hits=0 checked=10000000 /m,
@@ -23,6 +24,9 @@ function compare(name,rows,controls) {
   const expected=controls.map(e=>ss.check(e).digest);
   for (const [i,entry] of rows.entries()) {
     assert.ok(Date.parse(entry.info.utc)>Date.parse(controls[i].info.utc),'old or undated trial '+name);
+    // Reapply the stricter result/field checks to the fresh process, not
+    // to the historical fixture. Retain ss.checkGroup for cross-run tests.
+    checkRecord(entry);
     if (expected[i]!=null) assert.equal(results[i].digest,expected[i],name+' digest');
     if (entry.info.program==='combined')
       ss.equalRun(ss.parse(entry.raw),ss.parse(controls[i].raw));

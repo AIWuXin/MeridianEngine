@@ -168,4 +168,4 @@ JOBS=8 bash tools/runtime-sanitizers.sh address
 JOBS=8 bash tools/runtime-sanitizers.sh thread
 ```
 
-WSL2 中若 ThreadSanitizer 在程序进入主函数之前因保留地址冲突无法启动，可安装 GDB 并设 `MERIDIAN_TSAN_GDB=1`。脚本仅对明确的运行库映射冲突或经启动栈确认的同类故障重试。竞态报告、一般信号或断言失败会直接终止。检测器数据不计入性能。
+WSL2 中若 ThreadSanitizer 在程序进入主函数之前因保留地址冲突无法启动，可安装 GDB 并设 `MERIDIAN_TSAN_GDB=1`。脚本仅对明确的运行库映射冲突或经启动栈确认的同类故障重试。后者会在日志中列出出错的内存映射、检测器分配器初始化和动态加载器初始化三个栈帧。竞态报告、一般信号或断言失败会直接终止。检测器数据不计入性能。

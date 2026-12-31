@@ -265,6 +265,10 @@ assert.equal(heritage.compare('base-matrix',rerun,prior).length,5);
 expectFailure(()=>heritage.compare('base-matrix',prior,prior));
 expectFailure(()=>heritage.compare('base-matrix',rerun.slice(0,-1),prior));
 expectFailure(()=>heritage.compare('base-matrix',[...rerun.slice(0,4),rerun[1]],prior));
+for (const value of ['result=FAIL result=PASS','result=PASS\nresult=PASS','result=PASS\ndifferences=0 result=PASS']) {
+  const damaged=corrupt(rerun[0],/result=PASS/,value);
+  expectFailure(()=>heritage.compare('base-matrix',[damaged,...rerun.slice(1)],prior));
+}
 // Both forms of the baseline (standalone and a freshly run All suite) must
 // have the original year. Additional short controls are paired, never ignored.
 const cleanControls=['v040','head'].flatMap(version=>measurements(version+'-short').map((e,i)=>

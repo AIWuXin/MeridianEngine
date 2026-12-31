@@ -521,7 +521,7 @@ function rejectionPairs(data) {
   });
   return times;
 }
-function check(entry) {
+function checkRecord(entry) {
   const {info,raw}=entry;
   assert.equal(info.exit,0);
   positive(info.wall,'wall');assert.ok(number(info.cpu)>=0);
@@ -539,6 +539,11 @@ function check(entry) {
       keys.add(key);
     }
   }
+  return data;
+}
+function check(entry) {
+  const {info,raw}=entry;
+  const data=checkRecord(entry);
   if (info.program==='temporal_parts') return part(data,info);
   if (info.program==='temporal_lifetime') return lifetime(data,info);
   if (info.program==='temporal_endpoints') return endpoints(data,info);
@@ -612,5 +617,5 @@ function main(args) {
   else for (const row of verify(entries)) console.log(JSON.stringify(row));
   console.log('validated='+entries.length);
 }
-module.exports={check,verify,verifyLaneMasks,writePack,describe,validatePairs,history,townBoundaries,rejectionPairs};
+module.exports={check,checkRecord,verify,verifyLaneMasks,writePack,describe,validatePairs,history,townBoundaries,rejectionPairs};
 if (require.main===module) main(process.argv.slice(2));

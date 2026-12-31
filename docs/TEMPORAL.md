@@ -5,14 +5,17 @@
 
 ## 先跑一个不依赖引擎源码的程序
 
-将安装树和 `examples/exact_windows` 分别复制到一个新目录，命名为 `sdk` 和 `exact_windows`。
-下面的命令在这个新目录中执行。示例的 CMake 项目只查找已安装的 Core 和它声明的依赖。
+下载 Windows SDK ZIP 时直接在解压目录运行 `./verify-windows.ps1`。若从源码构建，将安装树和 `examples/exact_windows` 分别复制到一个新目录，命名为 `sdk` 和 `exact_windows`。
+手动构建时，从 `sdk` 和 `exact_windows` 的共同父目录执行下列命令。示例的 CMake 项目只查找已安装的 Core 和它声明的依赖。
 
 ```powershell
 $package = (Resolve-Path ./sdk/lib/cmake/MeridianEngine).Path
 cmake -S exact_windows -B build -G "Visual Studio 17 2022" -A x64 "-DMeridianEngine_DIR=$package"
+if ($LASTEXITCODE) { throw 'configure' }
 cmake --build build --config Release
+if ($LASTEXITCODE) { throw 'build' }
 ctest --test-dir build -C Release --no-tests=error --output-on-failure -V
+if ($LASTEXITCODE) { throw 'examples' }
 ```
 
 * [闹钟](../examples/exact_windows/main.cpp) 中，命令所属步为 37。第一次调用停在 37，闹钟仍定在 90。处理命令后在 50、140、230 响铃。推进 250 步只需 4 次系统回调。移除声明后仍然逐步得到相同的四条事件。
