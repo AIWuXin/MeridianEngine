@@ -1,6 +1,6 @@
 # 复现时间推进与 SDK 验收
 
-[结果与边界](../../TEMPORAL-REPORT.md) · [关键路径剖析](PROFILE.md) · [逐日时间账](MEASUREMENTS.md) · [SDK 指南](../../TEMPORAL.md) · [SS 契约](../../SS-CONTRACT.md)
+[结果与边界](../../TEMPORAL-REPORT.md) · [关键路径剖析](PROFILE.md) · [优化取舍与复原实验](EXPERIMENTS.md) · [逐日时间账](MEASUREMENTS.md) · [SDK 指南](../../TEMPORAL.md) · [SS 契约](../../SS-CONTRACT.md)
 
 ## 只核对已有结果
 
