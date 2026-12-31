@@ -1,0 +1,75 @@
+proof=@proof sanitizer=address,undefined
+runtime barriers=25 schedules=3 stable=1 overlap=1 invalid_views=0 result=PASS
+test=./build/meridian_runtime_test attempts=1 result=PASS
+window_endpoints=492 lanes=1,4,8 omitted_event_detected=1 result=PASS
+test=./build/meridian_windows_test attempts=1 result=PASS
+renewal_windows=PASS
+test=./build/meridian_renewal_windows_test attempts=1 result=PASS
+periodic_visitor=PASS
+test=./build/meridian_periodic_stream_test attempts=1 result=PASS
+test=./build/meridian_regions_test attempts=1 result=PASS
+test=./build/meridian_flow_reference_test attempts=1 result=PASS
+steps=12244 compared=1308691 admissions=93658 arrivals=88323 transfers=488 result=PASS
+test=./build/meridian_local_transit_test attempts=1 result=PASS
+test=./build/meridian_matching_test attempts=1 result=PASS
+test=./build/meridian_entities_test attempts=1 result=PASS
+test=./build/meridian_road_network_test attempts=1 result=PASS
+test=./build/meridian_spatial_queries_test attempts=1 result=PASS
+test=./build/meridian_scheduled_test attempts=1 result=PASS
+test=./build/meridian_paged_test attempts=1 result=PASS
+before_input=37 due=90
+boundary=250 events=4 calls=4 undeclared_calls=250 result=PASS
+test=./windows-build/exact_windows attempts=1 result=PASS
+boundary=513 commits=5 events=1026 checkpoint=97 reset=151 byte_equal=1 result=PASS
+test=./windows-build/exact_streams attempts=1 result=PASS
+boundary=181 amount=567 events=2 paused_debt=40 delivery=120 stopped_debt=1 result=PASS
+test=./windows-build/exact_host attempts=1 result=PASS
+steps=10 serial_and_parallel_equal=1 result=PASS
+test=./app-build/registration attempts=1 result=PASS
+branch=A tracked=5 arrived=13 started=14 completed=18 bread=6
+branch=B tracked=5 arrived=23 started=26 completed=30 bread=6
+stepwise=1 reload=1 parallel=1 ledger=1 stock_contest=1 opposite_task_completion=1 deletion=1 simultaneous_completion=1 result=PASS
+test=./app-build/river_checks attempts=1 result=PASS
+audit_methods=3 rejected=18 result=PASS
+test=./build/meridian_decision_checks attempts=1 result=PASS
+competition rows=80000 input_lanes=4 method=4 scattered=1 budget=33 order=8 avx2=1 sse2=0 audit_pairs=0 seed=4242
+verified_slices=4988 verified_evictions=55831 verified_decisions=164593
+audit_lanes=4 worker_audit_ms=2.89652 audit_equal=1
+rejection_pair=1 extrema=0 elapsed_ms=2.82162 checked_rows=80000 checked_proposals=164593 checked_digest=13122342470636382642
+rejection_pair=1 extrema=1 elapsed_ms=1.77504 checked_rows=80000 checked_proposals=164593 checked_digest=13122342470636382642
+rejection_pair=2 extrema=1 elapsed_ms=1.72556 checked_rows=80000 checked_proposals=164593 checked_digest=13122342470636382642
+rejection_pair=2 extrema=0 elapsed_ms=2.7401 checked_rows=80000 checked_proposals=164593 checked_digest=13122342470636382642
+rejection_pair=3 extrema=0 elapsed_ms=2.73394 checked_rows=80000 checked_proposals=164593 checked_digest=13122342470636382642
+rejection_pair=3 extrema=1 elapsed_ms=1.76446 checked_rows=80000 checked_proposals=164593 checked_digest=13122342470636382642
+rejection_pair=4 extrema=1 elapsed_ms=1.72995 checked_rows=80000 checked_proposals=164593 checked_digest=13122342470636382642
+rejection_pair=4 extrema=0 elapsed_ms=2.74602 checked_rows=80000 checked_proposals=164593 checked_digest=13122342470636382642
+rejection_pair=5 extrema=0 elapsed_ms=2.71905 checked_rows=80000 checked_proposals=164593 checked_digest=13122342470636382642
+rejection_pair=5 extrema=1 elapsed_ms=1.73594 checked_rows=80000 checked_proposals=164593 checked_digest=13122342470636382642
+seats=72000 proposals=164593 assigned=72000 unmatched=8000 displaced=55831 first_choice=35061 digest=13122342470636382642
+compared_choices=320000 compared_offers=164593 final_rows=80000 differences=0
+process peak_rss_kib=16540
+result=PASS
+test=./build/meridian_competition attempts=1 result=PASS
+local_lifetime=8 rows=1000 places=1 lanes=1 restore_lanes=4 flags=37 grain=8 temporal=2176 width=256
+local_boundary=48000 sent=638 arrived=619 active=19 hops=1831 changes=0 receipt=15601870689110865667 history=18387330378165793133
+lifetime_ticks=48000 batches=189 reloads=1 compared_steps=64 admissions=99 arrivals=19 digest=18387330378165793133 tail_delivered=640 tail_digest=12816767854384938494 wall_ms=5.085876 cpu_ms=5.107998 differences=0 result=PASS
+test=./build/meridian_temporal_lifetime attempts=1 result=PASS
+ss_replay version=1 seed=464384013 rows=600000 cities=4 days=1 until=1310 reference_lanes=4 lanes=4 camera=3 grain=8 flags=37 town_lanes=2 exhaustive=0 input=bridge_cycle_v1
+temporal_mask=515815 max_width=256
+checkpoint=0 crc=2370554819 byte_equal=54499227
+checkpoint=100 crc=1263079256 byte_equal=65454443
+resume=100 byte_equal=65454443
+checkpoint=101 crc=2562168234 byte_equal=65512963
+checkpoint=110 crc=2650234064 byte_equal=66074611
+boundary=1000 city=15023855437234865862 freight=1021823551377378758 workshops=14875113686388341178 regions=17283763233076618511 villages=5478455122536899293
+background_equal=66074611 tick=110
+checkpoint=1300 crc=4266670360 byte_equal=54542851
+checkpoint=1301 crc=539733070 byte_equal=54543767
+checkpoint=1310 crc=2216649464 byte_equal=54551143
+compared_event_steps=1310 observations=62 fast_ranges=45 fast_ticks=1293 grouped_town_calls=45
+city_streams=62 skipped_city_ticks=2319 consumed_arrivals=159972
+runtime_steps=1310 runtime_boundary=1310 archive_schema=3844 reattached=1 primary=2 independent=2 joins=62 fallback_steps=0 system_10=1310 system_20=62 system_30=1310 system_40=1310 system_50=62
+process peak_rss_kib=1033020
+steps=1310 batches=61 pauses=15 publications=19 snapshots=8 compared_bytes=481253616 reads=1 departures=183234 admissions=10698180 arrivals=182015 settlements=487788 moves=83200 completions=63284 differences=0 result=PASS
+test=./build/meridian_replay attempts=1 result=PASS
+sanitizer=address,undefined result=PASS

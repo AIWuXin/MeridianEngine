@@ -1,0 +1,708 @@
+proof=@proof
+Linux 6.18.58.1-microsoft-standard-WSL2 x86_64
+cmake version 3.22.1
+
+CMake suite maintained and supported by Kitware (kitware.com/cmake).
+g++ (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0
+Copyright (C) 2021 Free Software Foundation, Inc.
+This is free software; see the source for copying conditions.  There is NO
+warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+
+Internal ctest changing into directory: @proof/gcc/build
+Test project @proof/gcc/build
+        Start   1: Core.event_order
+        Start   2: Core.sorting
+        Start   3: Core.foundation
+  1/128 Test   #1: Core.event_order .................   Passed    0.00 sec
+        Start   4: Core.runtime
+  2/128 Test   #4: Core.runtime .....................   Passed    0.01 sec
+        Start   5: Core.periodic_stream
+  3/128 Test   #5: Core.periodic_stream .............   Passed    0.00 sec
+        Start   6: Core.windows
+  4/128 Test   #3: Core.foundation ..................   Passed    0.27 sec
+        Start   7: Core.renewal_windows
+  5/128 Test   #7: Core.renewal_windows .............   Passed    0.05 sec
+        Start   8: Core.entities
+  6/128 Test   #8: Core.entities ....................   Passed    0.03 sec
+        Start   9: Core.road_network
+  7/128 Test   #9: Core.road_network ................   Passed    0.01 sec
+        Start  10: Core.calendar
+  8/128 Test   #6: Core.windows .....................   Passed    0.35 sec
+        Start  11: Core.regions
+  9/128 Test  #10: Core.calendar ....................   Passed    0.03 sec
+        Start  12: Core.paged_array
+ 10/128 Test  #12: Core.paged_array .................   Passed    0.01 sec
+        Start  13: Core.block_store
+ 11/128 Test  #13: Core.block_store .................   Passed    0.01 sec
+        Start  14: Core.meters
+ 12/128 Test  #14: Core.meters ......................   Passed    0.04 sec
+        Start  15: Core.matching
+ 13/128 Test  #15: Core.matching ....................   Passed    0.03 sec
+        Start  16: Core.apportion
+ 14/128 Test  #16: Core.apportion ...................   Passed    0.01 sec
+        Start  17: Core.scheduled
+ 15/128 Test  #17: Core.scheduled ...................   Passed    0.01 sec
+        Start  18: Core.site_grid
+ 16/128 Test  #11: Core.regions .....................   Passed    0.13 sec
+        Start  19: Core.site_plan
+ 17/128 Test  #19: Core.site_plan ...................   Passed    0.01 sec
+        Start  20: Core.site_view
+ 18/128 Test  #18: Core.site_grid ...................   Passed    0.03 sec
+        Start  21: Core.routes
+ 19/128 Test  #21: Core.routes ......................   Passed    0.07 sec
+        Start  22: Core.region_routes
+ 20/128 Test  #20: Core.site_view ...................   Passed    0.09 sec
+        Start  23: Core.route_chains
+ 21/128 Test  #23: Core.route_chains ................   Passed    0.01 sec
+        Start  24: Core.hubs
+ 22/128 Test  #22: Core.region_routes ...............   Passed    0.05 sec
+        Start  25: Core.directions
+ 23/128 Test  #24: Core.hubs ........................   Passed    0.06 sec
+        Start  26: Core.hub_scan
+ 24/128 Test  #26: Core.hub_scan ....................   Passed    0.02 sec
+        Start  27: Core.transit
+ 25/128 Test  #25: Core.directions ..................   Passed    0.07 sec
+        Start  28: Core.range_transit
+ 26/128 Test   #2: Core.sorting .....................   Passed    0.71 sec
+        Start  29: Core.transit_partitions
+ 27/128 Test  #29: Core.transit_partitions ..........   Passed    0.04 sec
+        Start  30: Core.local_transit
+ 28/128 Test  #27: Core.transit .....................   Passed    0.07 sec
+        Start  31: Core.sleeping
+ 29/128 Test  #31: Core.sleeping ....................   Passed    0.01 sec
+        Start  32: Core.flow_reference
+ 30/128 Test  #32: Core.flow_reference ..............   Passed    0.04 sec
+        Start  33: Core.services
+ 31/128 Test  #33: Core.services ....................   Passed    0.01 sec
+        Start  34: Core.exchange
+ 32/128 Test  #34: Core.exchange ....................   Passed    0.03 sec
+        Start  35: Core.ledger
+ 33/128 Test  #35: Core.ledger ......................   Passed    0.02 sec
+        Start  36: Core.archive
+ 34/128 Test  #36: Core.archive .....................   Passed    0.01 sec
+        Start  37: Core.packing
+ 35/128 Test  #30: Core.local_transit ...............   Passed    0.12 sec
+        Start  38: Core.history
+ 36/128 Test  #37: Core.packing .....................   Passed    0.04 sec
+        Start  39: Core.journal
+ 37/128 Test  #39: Core.journal .....................   Passed    0.00 sec
+        Start  40: Core.command_log
+ 38/128 Test  #38: Core.history .....................   Passed    0.36 sec
+        Start  41: Core.loading
+ 39/128 Test  #41: Core.loading .....................   Passed    0.05 sec
+        Start  42: Core.retirement
+ 40/128 Test  #42: Core.retirement ..................   Passed    0.01 sec
+        Start  43: Core.paged
+ 41/128 Test  #43: Core.paged .......................   Passed    0.01 sec
+        Start  44: Core.cow_block
+ 42/128 Test  #40: Core.command_log .................   Passed    0.48 sec
+        Start  45: Core.publication
+ 43/128 Test  #45: Core.publication .................   Passed    0.01 sec
+        Start  46: Planet.planet
+ 44/128 Test  #46: Planet.planet ....................   Passed    0.06 sec
+        Start  47: Planet.grid_projection
+ 45/128 Test  #47: Planet.grid_projection ...........   Passed    0.04 sec
+        Start  48: Planet.flood
+ 46/128 Test  #48: Planet.flood .....................   Passed    0.01 sec
+        Start  49: Planet.access
+ 47/128 Test  #49: Planet.access ....................   Passed    0.02 sec
+        Start  50: Planet.access_flow
+ 48/128 Test  #44: Core.cow_block ...................   Passed    0.32 sec
+        Start  51: Planet.access_codec
+ 49/128 Test  #51: Planet.access_codec ..............   Passed    0.01 sec
+        Start  52: Planet.corridor_graph
+ 50/128 Test  #52: Planet.corridor_graph ............   Passed    0.00 sec
+        Start  53: Planet.surface
+ 51/128 Test  #53: Planet.surface ...................   Passed    0.07 sec
+        Start  54: Planet.spatial_queries
+ 52/128 Test  #54: Planet.spatial_queries ...........   Passed    0.04 sec
+        Start  55: Planet.surface_totals
+ 53/128 Test  #55: Planet.surface_totals ............   Passed    0.03 sec
+        Start  56: Planet.surface_layer
+ 54/128 Test  #50: Planet.access_flow ...............   Passed    0.28 sec
+        Start  57: Planet.tiles
+ 55/128 Test  #56: Planet.surface_layer .............   Passed    0.05 sec
+        Start  58: Planet.stream
+ 56/128 Test  #58: Planet.stream ....................   Passed    0.02 sec
+        Start  59: Pixels.pixels
+ 57/128 Test  #59: Pixels.pixels ....................   Passed    0.02 sec
+        Start  60: Pixels.mip_atlas
+ 58/128 Test  #60: Pixels.mip_atlas .................   Passed    0.00 sec
+        Start  61: Pixels.clusters
+ 59/128 Test  #61: Pixels.clusters ..................   Passed    0.14 sec
+        Start  62: Labs.live
+ 60/128 Test  #57: Planet.tiles .....................   Passed    0.45 sec
+        Start  63: Labs.workshops
+ 61/128 Test  #28: Core.range_transit ...............   Passed    1.58 sec
+        Start  64: Labs.settlements
+ 62/128 Test  #64: Labs.settlements .................   Passed    1.24 sec
+        Start  65: Labs.long_run
+ 63/128 Test  #62: Labs.live ........................   Passed    1.66 sec
+        Start  66: Labs.phase
+ 64/128 Test  #63: Labs.workshops ...................   Passed    4.17 sec
+        Start  67: Labs.allocation_audit
+ 65/128 Test  #67: Labs.allocation_audit ............   Passed    0.01 sec
+        Start  68: Labs.visit_trial
+ 66/128 Test  #68: Labs.visit_trial .................   Passed    0.00 sec
+        Start  69: Labs.marks
+ 67/128 Test  #69: Labs.marks .......................   Passed    0.01 sec
+        Start  70: Labs.city_sites
+ 68/128 Test  #70: Labs.city_sites ..................   Passed    0.04 sec
+        Start  71: Labs.streets
+ 69/128 Test  #71: Labs.streets .....................   Passed    0.22 sec
+        Start  72: Labs.street_session
+ 70/128 Test  #66: Labs.phase .......................   Passed    3.18 sec
+        Start  73: Labs.decisions_corrupt
+ 71/128 Test  #73: Labs.decisions_corrupt ...........   Passed    0.00 sec
+        Start  74: Labs.competition_local
+ 72/128 Test  #74: Labs.competition_local ...........   Passed    0.00 sec
+        Start  75: Labs.competition_scattered
+ 73/128 Test  #75: Labs.competition_scattered .......   Passed    0.13 sec
+        Start  76: Labs.competition_blocks
+ 74/128 Test  #76: Labs.competition_blocks ..........   Passed    0.01 sec
+        Start  77: Labs.competition_simd
+ 75/128 Test  #77: Labs.competition_simd ............   Passed    0.01 sec
+        Start  78: Labs.competition_wide
+ 76/128 Test  #78: Labs.competition_wide ............   Passed    0.01 sec
+        Start  79: Labs.competition_packed
+ 77/128 Test  #79: Labs.competition_packed ..........   Passed    0.01 sec
+        Start  80: Labs.competition_separate
+ 78/128 Test  #80: Labs.competition_separate ........   Passed    0.01 sec
+        Start  81: Labs.decisions_31
+ 79/128 Test  #81: Labs.decisions_31 ................   Passed    0.03 sec
+        Start  82: Labs.decisions_32
+ 80/128 Test  #82: Labs.decisions_32 ................   Passed    0.03 sec
+        Start  83: Labs.decisions_33
+ 81/128 Test  #83: Labs.decisions_33 ................   Passed    0.02 sec
+        Start  84: Labs.decisions_64
+ 82/128 Test  #84: Labs.decisions_64 ................   Passed    0.02 sec
+        Start  85: Labs.decisions_131072
+ 83/128 Test  #85: Labs.decisions_131072 ............   Passed    0.03 sec
+        Start  86: Labs.decisions_local
+ 84/128 Test  #86: Labs.decisions_local .............   Passed    0.01 sec
+        Start  87: Labs.decisions_leaf_1
+ 85/128 Test  #87: Labs.decisions_leaf_1 ............   Passed    0.03 sec
+        Start  88: Labs.decisions_leaf_31
+ 86/128 Test  #88: Labs.decisions_leaf_31 ...........   Passed    0.03 sec
+        Start  89: Labs.decisions_leaf_32
+ 87/128 Test  #89: Labs.decisions_leaf_32 ...........   Passed    0.03 sec
+        Start  90: Labs.decisions_leaf_33
+ 88/128 Test  #90: Labs.decisions_leaf_33 ...........   Passed    0.03 sec
+        Start  91: Labs.decisions_leaf_77
+ 89/128 Test  #91: Labs.decisions_leaf_77 ...........   Passed    0.03 sec
+        Start  92: Labs.decisions_leaf_127
+ 90/128 Test  #92: Labs.decisions_leaf_127 ..........   Passed    0.03 sec
+        Start  93: Labs.decisions_scattered_7
+ 91/128 Test  #93: Labs.decisions_scattered_7 .......   Passed    0.05 sec
+        Start  94: Labs.decisions_local_7
+ 92/128 Test  #94: Labs.decisions_local_7 ...........   Passed    0.01 sec
+        Start  95: Labs.decisions_reset_7
+ 93/128 Test  #95: Labs.decisions_reset_7 ...........   Passed    0.04 sec
+        Start  96: Labs.decisions_scattered_8
+ 94/128 Test  #96: Labs.decisions_scattered_8 .......   Passed    0.05 sec
+        Start  97: Labs.decisions_local_8
+ 95/128 Test  #97: Labs.decisions_local_8 ...........   Passed    0.01 sec
+        Start  98: Labs.decisions_reset_8
+ 96/128 Test  #98: Labs.decisions_reset_8 ...........   Passed    0.04 sec
+        Start  99: Labs.competition_detached
+ 97/128 Test  #99: Labs.competition_detached ........   Passed    0.04 sec
+        Start 100: Labs.competition_recycle
+ 98/128 Test #100: Labs.competition_recycle .........   Passed    0.02 sec
+        Start 101: Labs.competition_recycle_local
+ 99/128 Test #101: Labs.competition_recycle_local ...   Passed    0.01 sec
+        Start 102: Labs.recording
+100/128 Test  #65: Labs.long_run ....................   Passed    4.11 sec
+        Start 103: Labs.ranges
+101/128 Test #103: Labs.ranges ......................   Passed    0.01 sec
+        Start 104: Labs.range_split
+102/128 Test #104: Labs.range_split .................   Passed    0.03 sec
+        Start 105: Labs.range_proof
+103/128 Test #105: Labs.range_proof .................   Passed    0.03 sec
+        Start 106: Labs.meters
+104/128 Test #106: Labs.meters ......................   Passed    0.00 sec
+        Start 107: Labs.forecast
+105/128 Test #102: Labs.recording ...................   Passed    0.12 sec
+        Start 108: Labs.layers
+106/128 Test #108: Labs.layers ......................   Passed    0.01 sec
+        Start 109: Labs.blocks
+107/128 Test  #72: Labs.street_session ..............   Passed    1.03 sec
+        Start 110: Labs.street_audit
+108/128 Test #109: Labs.blocks ......................   Passed    0.02 sec
+        Start 111: Labs.visits
+109/128 Test #111: Labs.visits ......................   Passed    0.00 sec
+        Start 112: Labs.visit_prep
+110/128 Test #112: Labs.visit_prep ..................   Passed    0.00 sec
+        Start 113: Labs.work_orders
+111/128 Test #107: Labs.forecast ....................   Passed    0.13 sec
+        Start 114: Labs.choices
+112/128 Test #110: Labs.street_audit ................   Passed    0.15 sec
+        Start 115: Labs.ferry
+113/128 Test #114: Labs.choices .....................   Passed    0.85 sec
+        Start 116: Labs.reasons
+114/128 Test #113: Labs.work_orders .................   Passed    0.93 sec
+        Start 117: Labs.capital
+115/128 Test #116: Labs.reasons .....................   Passed    0.32 sec
+        Start 118: Labs.replay
+116/128 Test #115: Labs.ferry .......................   Passed    1.86 sec
+        Start 119: Labs.replay_restart
+117/128 Test #118: Labs.replay ......................   Passed    3.09 sec
+        Start 120: Labs.runtime_restart
+118/128 Test #119: Labs.replay_restart ..............   Passed    4.79 sec
+        Start 121: Labs.runtime_replay
+119/128 Test #120: Labs.runtime_restart .............   Passed    4.35 sec
+        Start 122: Labs.temporal_endpoints
+120/128 Test #121: Labs.runtime_replay ..............   Passed    2.98 sec
+        Start 123: Labs.temporal_lifetime
+121/128 Test #123: Labs.temporal_lifetime ...........   Passed    0.02 sec
+        Start 124: Labs.temporal_negative
+122/128 Test #124: Labs.temporal_negative ...........   Passed    0.72 sec
+        Start 125: Labs.temporal_restart
+123/128 Test #117: Labs.capital .....................   Passed   10.76 sec
+        Start 126: Labs.revisit
+124/128 Test #126: Labs.revisit .....................   Passed    2.64 sec
+        Start 127: Labs.networks
+125/128 Test #125: Labs.temporal_restart ............   Passed    4.22 sec
+        Start 128: Labs.linked
+126/128 Test #127: Labs.networks ....................   Passed    0.87 sec
+127/128 Test #128: Labs.linked ......................   Passed    0.67 sec
+128/128 Test #122: Labs.temporal_endpoints ..........   Passed   23.66 sec
+
+100% tests passed, 0 tests failed out of 128
+
+Label Time Summary:
+integration    =  62.82 sec*proc (16 tests)
+
+Total Test time (real) =  40.12 sec
+Internal ctest changing into directory: @proof/gcc/small-build
+Test project @proof/gcc/small-build
+      Start  1: Installed.example
+      Start  2: Installed.flyover
+ 1/18 Test  #1: Installed.example ................   Passed    0.00 sec
+      Start  3: Installed.boulevard
+ 2/18 Test  #3: Installed.boulevard ..............   Passed    0.00 sec
+      Start  4: Installed.changes
+ 3/18 Test  #2: Installed.flyover ................   Passed    0.00 sec
+      Start  5: Installed.shifts
+ 4/18 Test  #4: Installed.changes ................   Passed    0.00 sec
+      Start  6: Installed.timetable
+ 5/18 Test  #5: Installed.shifts .................   Passed    0.00 sec
+      Start  7: Installed.sleeping
+ 6/18 Test  #6: Installed.timetable ..............   Passed    0.00 sec
+      Start  8: Installed.epochs
+ 7/18 Test  #7: Installed.sleeping ...............   Passed    0.00 sec
+      Start  9: Installed.transfer
+ 8/18 Test  #8: Installed.epochs .................   Passed    0.00 sec
+      Start 10: Installed.passengers
+ 9/18 Test  #9: Installed.transfer ...............   Passed    0.00 sec
+      Start 11: Installed.crossings
+10/18 Test #10: Installed.passengers .............   Passed    0.00 sec
+      Start 12: Installed.directions
+11/18 Test #11: Installed.crossings ..............   Passed    0.00 sec
+      Start 13: Installed.meters
+12/18 Test #12: Installed.directions .............   Passed    0.00 sec
+      Start 14: Installed.history
+13/18 Test #13: Installed.meters .................   Passed    0.00 sec
+      Start 15: Installed.visits
+14/18 Test #14: Installed.history ................   Passed    0.00 sec
+      Start 16: Installed.recording
+15/18 Test #15: Installed.visits .................   Passed    0.00 sec
+      Start 17: Installed.shares
+16/18 Test #16: Installed.recording ..............   Passed    0.00 sec
+      Start 18: Installed.surface_layer
+17/18 Test #17: Installed.shares .................   Passed    0.00 sec
+18/18 Test #18: Installed.surface_layer ..........   Passed    0.00 sec
+
+100% tests passed, 0 tests failed out of 18
+
+Total Test time (real) =   0.01 sec
+Internal ctest changing into directory: @proof/gcc/rivergate-build
+Test project @proof/gcc/rivergate-build
+    Start 1: SDK.registration
+    Start 2: SDK.world
+1/3 Test #1: SDK.registration .................   Passed    0.00 sec
+    Start 3: SDK.restart
+2/3 Test #2: SDK.world ........................   Passed    0.04 sec
+3/3 Test #3: SDK.restart ......................   Passed    0.07 sec
+
+100% tests passed, 0 tests failed out of 3
+
+Total Test time (real) =   0.07 sec
+Internal ctest changing into directory: @proof/gcc/windows-build
+Test project @proof/gcc/windows-build
+    Start 1: External.windows
+    Start 2: External.streams
+1/3 Test #1: External.windows .................   Passed    0.00 sec
+    Start 3: External.host
+2/3 Test #2: External.streams .................   Passed    0.00 sec
+3/3 Test #3: External.host ....................   Passed    0.00 sec
+
+100% tests passed, 0 tests failed out of 3
+
+Total Test time (real) =   0.00 sec
+{"equal":true,"from":0,"records":118}
+{"equal":true,"from":0,"records":131}
+{"v":"0.5.0","scene":"rivergate","seed":464384013,"unit":"tick","step":60,"boundary":60,"at":60,"module":"state","object":5,"reason":"query","present":true,"kind":5,"group":1,"slot":4,"generation":1,"stage":"complete","west_grain":58,"east_grain":0,"bread":6,"wood":58,"sold":0,"working_for":0,"progress":0,"waiting":0,"shipments":0,"work_ticks":4,"bridge":true,"road_version":2,"actor_version":20,"surface_version":60}
+{"equal":true,"from":8,"records":103}
+cross_target=gcc saves=4 streams=2 resumed=1 differences=0
+8eca0938c5bac9f7a5c78644a99114a34ccc207cdbe41a31208e5023f640b223  @proof/gcc/rivergate-build/evidence/S0.bin
+05a961d749049087a759645c5a936eabe66c87458b5053d6312fccc05b1dba8e  @proof/gcc/rivergate-build/evidence/S1.bin
+877035537857fd9cdb443be000ace87425f675ad2fb0d5fcfd4895cb8858bdb8  @proof/gcc/rivergate-build/evidence/A.bin
+1588c92471dc727352e57977c302caa1513c96f4b0d1770a447bc7c748cddd98  @proof/gcc/rivergate-build/evidence/B.bin
+checkpoint=260 crc=4006340384 byte_equal=10328107
+runtime_steps=260 runtime_boundary=260 archive_schema=259 reattached=1 primary=4 independent=0 joins=0 fallback_steps=0 system_10=260 system_20=260 system_30=260 system_40=260 system_50=260
+process peak_rss_kib=69152
+steps=260 batches=13 pauses=3 publications=131 snapshots=6 compared_bytes=57835350 reads=1 departures=40000 admissions=2041910 arrivals=23668 settlements=103668 moves=0 completions=658 differences=0 result=PASS
+64ae28923cb49f39b9329f4db2054d0d9291e4cdfdf28e5e0111a1f2743bba08  @proof/gcc/link.bin
+cross_target=gcc linked=100000 tick=260 differences=0
+compiler=gcc avx2=ON isolation=PASS result=PASS
+Ubuntu clang version 14.0.0-1ubuntu1.1
+Target: x86_64-pc-linux-gnu
+Thread model: posix
+InstalledDir: /usr/bin
+Internal ctest changing into directory: @proof/clang/build
+Test project @proof/clang/build
+        Start   1: Core.event_order
+        Start   2: Core.sorting
+        Start   3: Core.foundation
+  1/128 Test   #1: Core.event_order .................   Passed    0.00 sec
+        Start   4: Core.runtime
+  2/128 Test   #4: Core.runtime .....................   Passed    0.01 sec
+        Start   5: Core.periodic_stream
+  3/128 Test   #5: Core.periodic_stream .............   Passed    0.00 sec
+        Start   6: Core.windows
+  4/128 Test   #3: Core.foundation ..................   Passed    0.26 sec
+        Start   7: Core.renewal_windows
+  5/128 Test   #7: Core.renewal_windows .............   Passed    0.05 sec
+        Start   8: Core.entities
+  6/128 Test   #8: Core.entities ....................   Passed    0.03 sec
+        Start   9: Core.road_network
+  7/128 Test   #9: Core.road_network ................   Passed    0.01 sec
+        Start  10: Core.calendar
+  8/128 Test   #6: Core.windows .....................   Passed    0.36 sec
+        Start  11: Core.regions
+  9/128 Test  #10: Core.calendar ....................   Passed    0.03 sec
+        Start  12: Core.paged_array
+ 10/128 Test  #12: Core.paged_array .................   Passed    0.01 sec
+        Start  13: Core.block_store
+ 11/128 Test  #13: Core.block_store .................   Passed    0.00 sec
+        Start  14: Core.meters
+ 12/128 Test  #14: Core.meters ......................   Passed    0.04 sec
+        Start  15: Core.matching
+ 13/128 Test  #15: Core.matching ....................   Passed    0.03 sec
+        Start  16: Core.apportion
+ 14/128 Test  #16: Core.apportion ...................   Passed    0.00 sec
+        Start  17: Core.scheduled
+ 15/128 Test  #17: Core.scheduled ...................   Passed    0.01 sec
+        Start  18: Core.site_grid
+ 16/128 Test  #11: Core.regions .....................   Passed    0.13 sec
+        Start  19: Core.site_plan
+ 17/128 Test  #19: Core.site_plan ...................   Passed    0.01 sec
+        Start  20: Core.site_view
+ 18/128 Test  #18: Core.site_grid ...................   Passed    0.03 sec
+        Start  21: Core.routes
+ 19/128 Test  #21: Core.routes ......................   Passed    0.07 sec
+        Start  22: Core.region_routes
+ 20/128 Test  #20: Core.site_view ...................   Passed    0.10 sec
+        Start  23: Core.route_chains
+ 21/128 Test  #23: Core.route_chains ................   Passed    0.01 sec
+        Start  24: Core.hubs
+ 22/128 Test  #22: Core.region_routes ...............   Passed    0.06 sec
+        Start  25: Core.directions
+ 23/128 Test  #24: Core.hubs ........................   Passed    0.06 sec
+        Start  26: Core.hub_scan
+ 24/128 Test  #26: Core.hub_scan ....................   Passed    0.01 sec
+        Start  27: Core.transit
+ 25/128 Test  #25: Core.directions ..................   Passed    0.07 sec
+        Start  28: Core.range_transit
+ 26/128 Test   #2: Core.sorting .....................   Passed    0.76 sec
+        Start  29: Core.transit_partitions
+ 27/128 Test  #27: Core.transit .....................   Passed    0.08 sec
+        Start  30: Core.local_transit
+ 28/128 Test  #29: Core.transit_partitions ..........   Passed    0.04 sec
+        Start  31: Core.sleeping
+ 29/128 Test  #31: Core.sleeping ....................   Passed    0.01 sec
+        Start  32: Core.flow_reference
+ 30/128 Test  #32: Core.flow_reference ..............   Passed    0.04 sec
+        Start  33: Core.services
+ 31/128 Test  #33: Core.services ....................   Passed    0.01 sec
+        Start  34: Core.exchange
+ 32/128 Test  #34: Core.exchange ....................   Passed    0.03 sec
+        Start  35: Core.ledger
+ 33/128 Test  #30: Core.local_transit ...............   Passed    0.13 sec
+        Start  36: Core.archive
+ 34/128 Test  #36: Core.archive .....................   Passed    0.01 sec
+        Start  37: Core.packing
+ 35/128 Test  #35: Core.ledger ......................   Passed    0.02 sec
+        Start  38: Core.history
+ 36/128 Test  #37: Core.packing .....................   Passed    0.03 sec
+        Start  39: Core.journal
+ 37/128 Test  #39: Core.journal .....................   Passed    0.00 sec
+        Start  40: Core.command_log
+ 38/128 Test  #38: Core.history .....................   Passed    0.34 sec
+        Start  41: Core.loading
+ 39/128 Test  #41: Core.loading .....................   Passed    0.02 sec
+        Start  42: Core.retirement
+ 40/128 Test  #42: Core.retirement ..................   Passed    0.01 sec
+        Start  43: Core.paged
+ 41/128 Test  #43: Core.paged .......................   Passed    0.01 sec
+        Start  44: Core.cow_block
+ 42/128 Test  #40: Core.command_log .................   Passed    0.38 sec
+        Start  45: Core.publication
+ 43/128 Test  #45: Core.publication .................   Passed    0.01 sec
+        Start  46: Planet.planet
+ 44/128 Test  #46: Planet.planet ....................   Passed    0.03 sec
+        Start  47: Planet.grid_projection
+ 45/128 Test  #47: Planet.grid_projection ...........   Passed    0.03 sec
+        Start  48: Planet.flood
+ 46/128 Test  #48: Planet.flood .....................   Passed    0.01 sec
+        Start  49: Planet.access
+ 47/128 Test  #49: Planet.access ....................   Passed    0.01 sec
+        Start  50: Planet.access_flow
+ 48/128 Test  #44: Core.cow_block ...................   Passed    0.27 sec
+        Start  51: Planet.access_codec
+ 49/128 Test  #51: Planet.access_codec ..............   Passed    0.01 sec
+        Start  52: Planet.corridor_graph
+ 50/128 Test  #52: Planet.corridor_graph ............   Passed    0.00 sec
+        Start  53: Planet.surface
+ 51/128 Test  #53: Planet.surface ...................   Passed    0.04 sec
+        Start  54: Planet.spatial_queries
+ 52/128 Test  #54: Planet.spatial_queries ...........   Passed    0.03 sec
+        Start  55: Planet.surface_totals
+ 53/128 Test  #55: Planet.surface_totals ............   Passed    0.02 sec
+        Start  56: Planet.surface_layer
+ 54/128 Test  #50: Planet.access_flow ...............   Passed    0.26 sec
+        Start  57: Planet.tiles
+ 55/128 Test  #56: Planet.surface_layer .............   Passed    0.05 sec
+        Start  58: Planet.stream
+ 56/128 Test  #58: Planet.stream ....................   Passed    0.02 sec
+        Start  59: Pixels.pixels
+ 57/128 Test  #59: Pixels.pixels ....................   Passed    0.01 sec
+        Start  60: Pixels.mip_atlas
+ 58/128 Test  #60: Pixels.mip_atlas .................   Passed    0.00 sec
+        Start  61: Pixels.clusters
+ 59/128 Test  #61: Pixels.clusters ..................   Passed    0.11 sec
+        Start  62: Labs.live
+ 60/128 Test  #57: Planet.tiles .....................   Passed    0.28 sec
+        Start  63: Labs.workshops
+ 61/128 Test  #28: Core.range_transit ...............   Passed    1.53 sec
+        Start  64: Labs.settlements
+ 62/128 Test  #64: Labs.settlements .................   Passed    1.06 sec
+        Start  65: Labs.long_run
+ 63/128 Test  #62: Labs.live ........................   Passed    1.63 sec
+        Start  66: Labs.phase
+ 64/128 Test  #63: Labs.workshops ...................   Passed    3.52 sec
+        Start  67: Labs.allocation_audit
+ 65/128 Test  #67: Labs.allocation_audit ............   Passed    0.01 sec
+        Start  68: Labs.visit_trial
+ 66/128 Test  #68: Labs.visit_trial .................   Passed    0.00 sec
+        Start  69: Labs.marks
+ 67/128 Test  #69: Labs.marks .......................   Passed    0.01 sec
+        Start  70: Labs.city_sites
+ 68/128 Test  #70: Labs.city_sites ..................   Passed    0.04 sec
+        Start  71: Labs.streets
+ 69/128 Test  #71: Labs.streets .....................   Passed    0.23 sec
+        Start  72: Labs.street_session
+ 70/128 Test  #66: Labs.phase .......................   Passed    2.99 sec
+        Start  73: Labs.decisions_corrupt
+ 71/128 Test  #73: Labs.decisions_corrupt ...........   Passed    0.00 sec
+        Start  74: Labs.competition_local
+ 72/128 Test  #74: Labs.competition_local ...........   Passed    0.00 sec
+        Start  75: Labs.competition_scattered
+ 73/128 Test  #75: Labs.competition_scattered .......   Passed    0.11 sec
+        Start  76: Labs.competition_blocks
+ 74/128 Test  #76: Labs.competition_blocks ..........   Passed    0.01 sec
+        Start  77: Labs.competition_simd
+ 75/128 Test  #77: Labs.competition_simd ............   Passed    0.01 sec
+        Start  78: Labs.competition_wide
+ 76/128 Test  #78: Labs.competition_wide ............   Passed    0.01 sec
+        Start  79: Labs.competition_packed
+ 77/128 Test  #79: Labs.competition_packed ..........   Passed    0.01 sec
+        Start  80: Labs.competition_separate
+ 78/128 Test  #80: Labs.competition_separate ........   Passed    0.01 sec
+        Start  81: Labs.decisions_31
+ 79/128 Test  #81: Labs.decisions_31 ................   Passed    0.02 sec
+        Start  82: Labs.decisions_32
+ 80/128 Test  #82: Labs.decisions_32 ................   Passed    0.02 sec
+        Start  83: Labs.decisions_33
+ 81/128 Test  #83: Labs.decisions_33 ................   Passed    0.02 sec
+        Start  84: Labs.decisions_64
+ 82/128 Test  #84: Labs.decisions_64 ................   Passed    0.02 sec
+        Start  85: Labs.decisions_131072
+ 83/128 Test  #85: Labs.decisions_131072 ............   Passed    0.02 sec
+        Start  86: Labs.decisions_local
+ 84/128 Test  #86: Labs.decisions_local .............   Passed    0.01 sec
+        Start  87: Labs.decisions_leaf_1
+ 85/128 Test  #87: Labs.decisions_leaf_1 ............   Passed    0.02 sec
+        Start  88: Labs.decisions_leaf_31
+ 86/128 Test  #88: Labs.decisions_leaf_31 ...........   Passed    0.02 sec
+        Start  89: Labs.decisions_leaf_32
+ 87/128 Test  #72: Labs.street_session ..............   Passed    1.07 sec
+        Start  90: Labs.decisions_leaf_33
+ 88/128 Test  #89: Labs.decisions_leaf_32 ...........   Passed    0.02 sec
+        Start  91: Labs.decisions_leaf_77
+ 89/128 Test  #90: Labs.decisions_leaf_33 ...........   Passed    0.02 sec
+        Start  92: Labs.decisions_leaf_127
+ 90/128 Test  #91: Labs.decisions_leaf_77 ...........   Passed    0.02 sec
+        Start  93: Labs.decisions_scattered_7
+ 91/128 Test  #92: Labs.decisions_leaf_127 ..........   Passed    0.02 sec
+        Start  94: Labs.decisions_local_7
+ 92/128 Test  #94: Labs.decisions_local_7 ...........   Passed    0.01 sec
+        Start  95: Labs.decisions_reset_7
+ 93/128 Test  #93: Labs.decisions_scattered_7 .......   Passed    0.05 sec
+        Start  96: Labs.decisions_scattered_8
+ 94/128 Test  #95: Labs.decisions_reset_7 ...........   Passed    0.04 sec
+        Start  97: Labs.decisions_local_8
+ 95/128 Test  #97: Labs.decisions_local_8 ...........   Passed    0.01 sec
+        Start  98: Labs.decisions_reset_8
+ 96/128 Test  #96: Labs.decisions_scattered_8 .......   Passed    0.05 sec
+        Start  99: Labs.competition_detached
+ 97/128 Test  #98: Labs.decisions_reset_8 ...........   Passed    0.04 sec
+        Start 100: Labs.competition_recycle
+ 98/128 Test  #99: Labs.competition_detached ........   Passed    0.04 sec
+        Start 101: Labs.competition_recycle_local
+ 99/128 Test #101: Labs.competition_recycle_local ...   Passed    0.01 sec
+        Start 102: Labs.recording
+100/128 Test #100: Labs.competition_recycle .........   Passed    0.02 sec
+        Start 103: Labs.ranges
+101/128 Test #103: Labs.ranges ......................   Passed    0.01 sec
+        Start 104: Labs.range_split
+102/128 Test #104: Labs.range_split .................   Passed    0.03 sec
+        Start 105: Labs.range_proof
+103/128 Test #105: Labs.range_proof .................   Passed    0.02 sec
+        Start 106: Labs.meters
+104/128 Test #106: Labs.meters ......................   Passed    0.00 sec
+        Start 107: Labs.forecast
+105/128 Test  #65: Labs.long_run ....................   Passed    3.80 sec
+        Start 108: Labs.layers
+106/128 Test #108: Labs.layers ......................   Passed    0.01 sec
+        Start 109: Labs.blocks
+107/128 Test #102: Labs.recording ...................   Passed    0.11 sec
+        Start 110: Labs.street_audit
+108/128 Test #109: Labs.blocks ......................   Passed    0.02 sec
+        Start 111: Labs.visits
+109/128 Test #111: Labs.visits ......................   Passed    0.00 sec
+        Start 112: Labs.visit_prep
+110/128 Test #112: Labs.visit_prep ..................   Passed    0.00 sec
+        Start 113: Labs.work_orders
+111/128 Test #107: Labs.forecast ....................   Passed    0.13 sec
+        Start 114: Labs.choices
+112/128 Test #110: Labs.street_audit ................   Passed    0.14 sec
+        Start 115: Labs.ferry
+113/128 Test #113: Labs.work_orders .................   Passed    0.97 sec
+        Start 116: Labs.reasons
+114/128 Test #114: Labs.choices .....................   Passed    0.91 sec
+        Start 117: Labs.capital
+115/128 Test #116: Labs.reasons .....................   Passed    0.32 sec
+        Start 118: Labs.replay
+116/128 Test #115: Labs.ferry .......................   Passed    2.00 sec
+        Start 119: Labs.replay_restart
+117/128 Test #118: Labs.replay ......................   Passed    3.03 sec
+        Start 120: Labs.runtime_restart
+118/128 Test #119: Labs.replay_restart ..............   Passed    4.94 sec
+        Start 121: Labs.runtime_replay
+119/128 Test #120: Labs.runtime_restart .............   Passed    4.78 sec
+        Start 122: Labs.temporal_endpoints
+120/128 Test #121: Labs.runtime_replay ..............   Passed    3.23 sec
+        Start 123: Labs.temporal_lifetime
+121/128 Test #123: Labs.temporal_lifetime ...........   Passed    0.02 sec
+        Start 124: Labs.temporal_negative
+122/128 Test #124: Labs.temporal_negative ...........   Passed    0.86 sec
+        Start 125: Labs.temporal_restart
+123/128 Test #117: Labs.capital .....................   Passed   12.19 sec
+        Start 126: Labs.revisit
+124/128 Test #125: Labs.temporal_restart ............   Passed    4.28 sec
+        Start 127: Labs.networks
+125/128 Test #126: Labs.revisit .....................   Passed    2.78 sec
+        Start 128: Labs.linked
+126/128 Test #127: Labs.networks ....................   Passed    0.83 sec
+127/128 Test #128: Labs.linked ......................   Passed    0.60 sec
+128/128 Test #122: Labs.temporal_endpoints ..........   Passed   24.40 sec
+
+100% tests passed, 0 tests failed out of 128
+
+Label Time Summary:
+integration    =  66.21 sec*proc (16 tests)
+
+Total Test time (real) =  40.62 sec
+Internal ctest changing into directory: @proof/clang/small-build
+Test project @proof/clang/small-build
+      Start  1: Installed.example
+      Start  2: Installed.flyover
+ 1/18 Test  #1: Installed.example ................   Passed    0.00 sec
+      Start  3: Installed.boulevard
+ 2/18 Test  #3: Installed.boulevard ..............   Passed    0.00 sec
+      Start  4: Installed.changes
+ 3/18 Test  #2: Installed.flyover ................   Passed    0.00 sec
+      Start  5: Installed.shifts
+ 4/18 Test  #4: Installed.changes ................   Passed    0.00 sec
+      Start  6: Installed.timetable
+ 5/18 Test  #5: Installed.shifts .................   Passed    0.00 sec
+      Start  7: Installed.sleeping
+ 6/18 Test  #6: Installed.timetable ..............   Passed    0.00 sec
+      Start  8: Installed.epochs
+ 7/18 Test  #7: Installed.sleeping ...............   Passed    0.00 sec
+      Start  9: Installed.transfer
+ 8/18 Test  #8: Installed.epochs .................   Passed    0.00 sec
+      Start 10: Installed.passengers
+ 9/18 Test  #9: Installed.transfer ...............   Passed    0.00 sec
+      Start 11: Installed.crossings
+10/18 Test #10: Installed.passengers .............   Passed    0.00 sec
+      Start 12: Installed.directions
+11/18 Test #11: Installed.crossings ..............   Passed    0.00 sec
+      Start 13: Installed.meters
+12/18 Test #12: Installed.directions .............   Passed    0.00 sec
+      Start 14: Installed.history
+13/18 Test #13: Installed.meters .................   Passed    0.00 sec
+      Start 15: Installed.visits
+14/18 Test #14: Installed.history ................   Passed    0.00 sec
+      Start 16: Installed.recording
+15/18 Test #15: Installed.visits .................   Passed    0.00 sec
+      Start 17: Installed.shares
+16/18 Test #16: Installed.recording ..............   Passed    0.00 sec
+      Start 18: Installed.surface_layer
+17/18 Test #17: Installed.shares .................   Passed    0.00 sec
+18/18 Test #18: Installed.surface_layer ..........   Passed    0.00 sec
+
+100% tests passed, 0 tests failed out of 18
+
+Total Test time (real) =   0.01 sec
+Internal ctest changing into directory: @proof/clang/rivergate-build
+Test project @proof/clang/rivergate-build
+    Start 1: SDK.registration
+    Start 2: SDK.world
+1/3 Test #1: SDK.registration .................   Passed    0.00 sec
+    Start 3: SDK.restart
+2/3 Test #2: SDK.world ........................   Passed    0.02 sec
+3/3 Test #3: SDK.restart ......................   Passed    0.04 sec
+
+100% tests passed, 0 tests failed out of 3
+
+Total Test time (real) =   0.04 sec
+Internal ctest changing into directory: @proof/clang/windows-build
+Test project @proof/clang/windows-build
+    Start 1: External.windows
+    Start 2: External.streams
+1/3 Test #1: External.windows .................   Passed    0.00 sec
+    Start 3: External.host
+2/3 Test #2: External.streams .................   Passed    0.00 sec
+3/3 Test #3: External.host ....................   Passed    0.00 sec
+
+100% tests passed, 0 tests failed out of 3
+
+Total Test time (real) =   0.00 sec
+{"equal":true,"from":0,"records":118}
+{"equal":true,"from":0,"records":131}
+{"v":"0.5.0","scene":"rivergate","seed":464384013,"unit":"tick","step":60,"boundary":60,"at":60,"module":"state","object":5,"reason":"query","present":true,"kind":5,"group":1,"slot":4,"generation":1,"stage":"complete","west_grain":58,"east_grain":0,"bread":6,"wood":58,"sold":0,"working_for":0,"progress":0,"waiting":0,"shipments":0,"work_ticks":4,"bridge":true,"road_version":2,"actor_version":20,"surface_version":60}
+{"equal":true,"from":8,"records":103}
+cross_target=clang saves=4 streams=2 resumed=1 differences=0
+8eca0938c5bac9f7a5c78644a99114a34ccc207cdbe41a31208e5023f640b223  @proof/clang/rivergate-build/evidence/S0.bin
+05a961d749049087a759645c5a936eabe66c87458b5053d6312fccc05b1dba8e  @proof/clang/rivergate-build/evidence/S1.bin
+877035537857fd9cdb443be000ace87425f675ad2fb0d5fcfd4895cb8858bdb8  @proof/clang/rivergate-build/evidence/A.bin
+1588c92471dc727352e57977c302caa1513c96f4b0d1770a447bc7c748cddd98  @proof/clang/rivergate-build/evidence/B.bin
+checkpoint=260 crc=4006340384 byte_equal=10328107
+runtime_steps=260 runtime_boundary=260 archive_schema=259 reattached=1 primary=4 independent=0 joins=0 fallback_steps=0 system_10=260 system_20=260 system_30=260 system_40=260 system_50=260
+process peak_rss_kib=69204
+steps=260 batches=13 pauses=3 publications=131 snapshots=6 compared_bytes=57835350 reads=1 departures=40000 admissions=2041910 arrivals=23668 settlements=103668 moves=0 completions=658 differences=0 result=PASS
+64ae28923cb49f39b9329f4db2054d0d9291e4cdfdf28e5e0111a1f2743bba08  @proof/clang/link.bin
+cross_target=clang linked=100000 tick=260 differences=0
+compiler=clang avx2=OFF isolation=PASS result=PASS

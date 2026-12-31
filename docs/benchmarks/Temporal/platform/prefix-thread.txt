@@ -1,0 +1,29 @@
+proof=@proof sanitizer=thread
+FATAL: ThreadSanitizer: unexpected memory mapping 0x73d6fe2ae000-0x73d6fe700000
+FATAL: ThreadSanitizer: unexpected memory mapping 0x7741be2ae000-0x7741be700000
+FATAL: ThreadSanitizer: unexpected memory mapping 0x79e987aae000-0x79e987f00000
+FATAL: ThreadSanitizer: unexpected memory mapping 0x70ae79eae000-0x70ae7a300000
+FATAL: ThreadSanitizer: unexpected memory mapping 0x74c97d6ae000-0x74c97db00000
+FATAL: ThreadSanitizer: unexpected memory mapping 0x7539f48ae000-0x7539f4d00000
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/lib/x86_64-linux-gnu/libthread_db.so.1".
+competition rows=800000 input_lanes=4 method=6 scattered=1 budget=3333 order=8 avx2=1 sse2=0 audit_pairs=0 seed=4242
+verified_slices=494 verified_evictions=556106 verified_decisions=1645251
+audit_lanes=4 worker_audit_ms=226.298 audit_equal=1
+rejection_pair=1 extrema=0 elapsed_ms=234.669 checked_rows=800000 checked_proposals=1645251 checked_digest=4845870197442482068
+rejection_pair=1 extrema=1 elapsed_ms=172.59 checked_rows=800000 checked_proposals=1645251 checked_digest=4845870197442482068
+rejection_pair=2 extrema=1 elapsed_ms=164.314 checked_rows=800000 checked_proposals=1645251 checked_digest=4845870197442482068
+rejection_pair=2 extrema=0 elapsed_ms=235.649 checked_rows=800000 checked_proposals=1645251 checked_digest=4845870197442482068
+rejection_pair=3 extrema=0 elapsed_ms=235.842 checked_rows=800000 checked_proposals=1645251 checked_digest=4845870197442482068
+rejection_pair=3 extrema=1 elapsed_ms=171.457 checked_rows=800000 checked_proposals=1645251 checked_digest=4845870197442482068
+rejection_pair=4 extrema=1 elapsed_ms=159.883 checked_rows=800000 checked_proposals=1645251 checked_digest=4845870197442482068
+rejection_pair=4 extrema=0 elapsed_ms=237.335 checked_rows=800000 checked_proposals=1645251 checked_digest=4845870197442482068
+rejection_pair=5 extrema=0 elapsed_ms=249.356 checked_rows=800000 checked_proposals=1645251 checked_digest=4845870197442482068
+rejection_pair=5 extrema=1 elapsed_ms=162.759 checked_rows=800000 checked_proposals=1645251 checked_digest=4845870197442482068
+seats=720000 proposals=1645251 assigned=720000 unmatched=80000 displaced=556106 first_choice=350116 digest=4845870197442482068
+compared_choices=3200000 compared_offers=1645251 final_rows=800000 differences=0
+process peak_rss_kib=301864
+result=PASS
+[Inferior 1 (process 11437) exited normally]
+test=./build/meridian_competition attempts=7 result=PASS
+prefix_sanitizer=thread result=PASS

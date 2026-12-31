@@ -1,0 +1,20 @@
+proof=@proof sanitizer=address,undefined
+competition rows=800000 input_lanes=4 method=6 scattered=1 budget=3333 order=8 avx2=1 sse2=0 audit_pairs=0 seed=4242
+verified_slices=494 verified_evictions=556106 verified_decisions=1645251
+audit_lanes=4 worker_audit_ms=29.2125 audit_equal=1
+rejection_pair=1 extrema=0 elapsed_ms=32.9769 checked_rows=800000 checked_proposals=1645251 checked_digest=4845870197442482068
+rejection_pair=1 extrema=1 elapsed_ms=27.0112 checked_rows=800000 checked_proposals=1645251 checked_digest=4845870197442482068
+rejection_pair=2 extrema=1 elapsed_ms=20.9706 checked_rows=800000 checked_proposals=1645251 checked_digest=4845870197442482068
+rejection_pair=2 extrema=0 elapsed_ms=34.6689 checked_rows=800000 checked_proposals=1645251 checked_digest=4845870197442482068
+rejection_pair=3 extrema=0 elapsed_ms=41.2639 checked_rows=800000 checked_proposals=1645251 checked_digest=4845870197442482068
+rejection_pair=3 extrema=1 elapsed_ms=22.1794 checked_rows=800000 checked_proposals=1645251 checked_digest=4845870197442482068
+rejection_pair=4 extrema=1 elapsed_ms=24.1161 checked_rows=800000 checked_proposals=1645251 checked_digest=4845870197442482068
+rejection_pair=4 extrema=0 elapsed_ms=34.8011 checked_rows=800000 checked_proposals=1645251 checked_digest=4845870197442482068
+rejection_pair=5 extrema=0 elapsed_ms=40.5497 checked_rows=800000 checked_proposals=1645251 checked_digest=4845870197442482068
+rejection_pair=5 extrema=1 elapsed_ms=24.8484 checked_rows=800000 checked_proposals=1645251 checked_digest=4845870197442482068
+seats=720000 proposals=1645251 assigned=720000 unmatched=80000 displaced=556106 first_choice=350116 digest=4845870197442482068
+compared_choices=3200000 compared_offers=1645251 final_rows=800000 differences=0
+process peak_rss_kib=73796
+result=PASS
+test=./build/meridian_competition attempts=1 result=PASS
+prefix_sanitizer=address,undefined result=PASS

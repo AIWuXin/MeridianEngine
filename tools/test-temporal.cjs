@@ -465,4 +465,58 @@ for(const [index,pattern,value] of [
   [7,/^final_allocation_audit_ms=.*\n/m,''],
   [9,/digest=6004355870408743395/g,'digest=6004355870408743396']])
   brokenTrial(trials.testGraphics,integratedTrials,index,pattern,value);
+const platform=require('./check-temporal-platform.cjs');
+const platformLog=file=>fs.readFileSync(path.resolve(dir,'../platform',file),'utf8').replace(/\r/g,'').trimEnd();
+const defective=(name,pattern,replacement,check)=>{
+  const original=platformLog(name),changed=original.replace(pattern,replacement);
+  assert.notEqual(original,changed,'bad platform fixture '+name);
+  expectFailure(()=>check(changed));
+};
+const receipt=platform.verify(path.resolve(dir,'..'));
+assert.deepEqual([receipt.windows.release,receipt.asanUbsan.tests,receipt.tsan.tests,receipt.viewer.cases],[133,22,22,6]);
+for (const [file,pattern,replacement] of [
+  ['release-ffd3723.txt',/^.*Core\.windows .*\n/m,''],
+  ['debug-274cafa.txt',/100% tests passed/,'95% tests passed'],
+  ['windows-696ff5f.txt',/headers=55/,'headers=54'],
+  ['windows-696ff5f.txt',/# skipped 0/,'# skipped 1'],
+  ['installed-windows.txt',/configuration=Debug/,'configuration=Release'],
+  ['installed-windows.txt',/paused_debt=40/,'paused_debt=0'],
+  ['placement-ffd3723.txt',/crc=2370554819/,'crc=2370554820']])
+  defective(file,pattern,replacement,value=>platform.windows(name=>file===name?value:platformLog(name)));
+if (receipt.tsan.preMain) defective('linux-thread.txt',/^#0 .+\n/m,'',log=>platform.sanitizer(log,'thread'));
+defective('linux-thread.txt',/^test=\.\/windows-build\/exact_host .*\n/m,'',log=>platform.sanitizer(log,'thread'));
+defective('linux-thread.txt',/^sanitizer=thread result=PASS$/m,'WARNING: ThreadSanitizer: data race\nsanitizer=thread result=PASS',
+          log=>platform.sanitizer(log,'thread'));
+defective('linux-address.txt',/attempts=1/,'attempts=2',log=>platform.sanitizer(log,'address,undefined'));
+defective('linux-address.txt',/^sanitizer=address,undefined result=PASS$/m,'runtime error: overflow\nsanitizer=address,undefined result=PASS',
+          log=>platform.sanitizer(log,'address,undefined'));
+for (const [pattern,replacement] of [
+    [/verified_slices=4988/,'verified_slices=4987'],
+    [/compared_choices=320000/,'compared_choices=319999'],
+    [/audit_methods=3 rejected=18/,'audit_methods=3 rejected=16'],
+    [/^checkpoint=1300 .*\n/m,''],
+    [/^resume=100 .*\n/m,''],
+    [/compared_event_steps=1310/,'compared_event_steps=1290'],
+    [/lifetime_ticks=48000/,'lifetime_ticks=47999'],
+    [/tail_delivered=640/,'tail_delivered=639']])
+  defective('linux-address.txt',pattern,replacement,log=>platform.sanitizer(log,'address,undefined'));
+defective('viewer.txt',/exit=0/,'exit=1',platform.viewer);
+const expected=Object.fromEntries(platformLog('windows-hashes.txt').split('\n').map(line=>line.split(' ')));
+defective('linux-release.txt',/cross_target=clang saves=4/,'cross_target=clang saves=3',log=>platform.posix(log,expected));
+expectFailure(()=>platform.posix(platformLog('linux-release.txt'),{...expected,'S1.bin':'0'.repeat(64)}));
+const traces={A:platformLog('../trace-A.txt'),B:platformLog('../trace-B.txt')};
+assert.equal(receipt.runtimeImages.restarts,22);
+for (const [pattern,value] of [
+    [/^from=0\.4\.0 .* at=10 .*\n/m,''],
+    [/from=0\.5\.0 to=0\.4\.0/,'from=0.4.0 to=0.5.0'],
+    [/events=117 /,'events=116 '],
+    [/cut_equal=1 final_equal=1/,'cut_equal=1 final_equal=0'],
+    [/cpp_changed=0/,'cpp_changed=1'],
+    [/version_only=1/,'version_only=0']])
+  defective('upgrade.txt',pattern,value,log=>platform.upgrade(log,expected,traces));
+assert.equal(receipt.prefix.asanUbsan.tests,1);
+assert.equal(receipt.prefix.tsan.tests,1);
+defective('prefix-thread.txt',/budget=3333/,'budget=3332',value=>platform.prefixSanitizer(value,'thread'));
+defective('prefix-address.txt',/verified_slices=494/,'verified_slices=493',value=>platform.prefixSanitizer(value,'address,undefined'));
+defective('prefix-thread.txt',/differences=0/,'differences=1',value=>platform.prefixSanitizer(value,'thread'));
 console.log('invalid_measurements_rejected='+bad);

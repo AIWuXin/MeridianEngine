@@ -619,5 +619,5 @@ function main(args) {
   else for (const row of verify(entries)) console.log(JSON.stringify(row));
   console.log('validated='+entries.length);
 }
-module.exports={check,checkRecord,verify,verifyLaneMasks,writePack,describe,validatePairs,history,townBoundaries,rejectionPairs};
+module.exports={check,checkRecord,verify,verifyLaneMasks,writePack,describe,validatePairs,history,townBoundaries,rejectionPairs,replayRun,lifetime};
 if (require.main===module) main(process.argv.slice(2));

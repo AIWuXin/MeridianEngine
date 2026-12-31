@@ -1,6 +1,14 @@
 #!/usr/bin/env bash
 # Targeted portable instrumentation. Never retry a race or an engine error.
 set -euo pipefail
+# Optional second argument is an isolated checkout with prefix.patch applied.
+# Resolve relative paths before switching to the project root.
+trial=
+if (( $# > 2 )); then echo "usage: $0 [thread|address] [prefix-trial-dir]" >&2; exit 2; fi
+if (( $# == 2 )); then
+  trial=$(cd "$2" && pwd -P)
+  grep -Fq 'class Feed {' "$trial/labs/compact_allocation.hpp" || { echo "prefix.patch required" >&2; exit 2; }
+fi
 cd "$(dirname "$0")/.."
 case "${1:-thread}" in
   thread) san=thread; export TSAN_OPTIONS=halt_on_error=1 ;;
@@ -13,23 +21,31 @@ args=(-G Ninja -DCMAKE_CXX_COMPILER=g++ -DCMAKE_BUILD_TYPE=Debug
   "-DCMAKE_CXX_FLAGS_DEBUG=-g1 -O1 -fno-omit-frame-pointer -fno-pie -fsanitize=$san"
   "-DCMAKE_EXE_LINKER_FLAGS=-no-pie -fsanitize=$san")
 jobs=${JOBS:-4}
-cmake -S . -B "$dest/build" "${args[@]}" -DBUILD_TESTING=ON -DMERIDIAN_BUILD_LABS=OFF -DMERIDIAN_STRICT=ON >"$dest/config.txt"
-cmake --build "$dest/build" --parallel "$jobs" --target meridian_core meridian_planet meridian_pixels \
-  meridian_runtime_test meridian_entities_test meridian_road_network_test meridian_spatial_queries_test \
-  meridian_windows_test meridian_renewal_windows_test meridian_periodic_stream_test meridian_regions_test \
-  meridian_flow_reference_test meridian_local_transit_test meridian_matching_test \
-  meridian_scheduled_test meridian_paged_test >"$dest/build.txt" 2>&1 || { tail -n 48 "$dest/build.txt"; exit 1; }
-cmake --install "$dest/build" --prefix "$dest/sdk" > "$dest/install.txt"
-cp -R examples/exact_windows "$dest/windows"
-cmake -S "$dest/windows" -B "$dest/windows-build" "${args[@]}" \
-  "-DMeridianEngine_DIR:PATH=$dest/sdk/lib/cmake/MeridianEngine" -DCMAKE_FIND_USE_PACKAGE_REGISTRY=OFF \
-  -DCMAKE_FIND_USE_SYSTEM_PACKAGE_REGISTRY=OFF >"$dest/windows-config.txt"
-cmake --build "$dest/windows-build" --parallel "$jobs" >"$dest/windows-build.txt" 2>&1 || { tail -n 48 "$dest/windows-build.txt"; exit 1; }
-cp -R examples/runtime_sandbox "$dest/app"
-cmake -S "$dest/app" -B "$dest/app-build" "${args[@]}" -DBUILD_TESTING=ON -DRIVERGATE_STRICT=ON -DRIVERGATE_WINDOW=OFF \
-  "-DMeridianEngine_DIR:PATH=$dest/sdk/lib/cmake/MeridianEngine" -DCMAKE_FIND_USE_PACKAGE_REGISTRY=OFF \
-  -DCMAKE_FIND_USE_SYSTEM_PACKAGE_REGISTRY=OFF >"$dest/app-config.txt"
-cmake --build "$dest/app-build" --parallel "$jobs" >"$dest/app-build.txt" 2>&1 || { tail -n 48 "$dest/app-build.txt"; exit 1; }
+if [[ -n "$trial" ]]; then
+  cmake -S "$trial" -B "$dest/build" "${args[@]}" -DBUILD_TESTING=ON -DMERIDIAN_BUILD_LABS=ON -DMERIDIAN_STRICT=ON >"$dest/config.txt"
+  cmake --build "$dest/build" --parallel "$jobs" --target meridian_competition >"$dest/build.txt" 2>&1 || {
+    tail -n 48 "$dest/build.txt"; exit 1;
+  }
+else
+  cmake -S . -B "$dest/build" "${args[@]}" -DBUILD_TESTING=ON -DMERIDIAN_BUILD_LABS=ON -DMERIDIAN_STRICT=ON >"$dest/config.txt"
+  cmake --build "$dest/build" --parallel "$jobs" --target meridian_core meridian_planet meridian_pixels \
+    meridian_runtime_test meridian_entities_test meridian_road_network_test meridian_spatial_queries_test \
+    meridian_windows_test meridian_renewal_windows_test meridian_periodic_stream_test meridian_regions_test \
+    meridian_flow_reference_test meridian_local_transit_test meridian_matching_test \
+    meridian_scheduled_test meridian_paged_test meridian_decision_checks meridian_competition \
+    meridian_temporal_lifetime meridian_replay >"$dest/build.txt" 2>&1 || { tail -n 48 "$dest/build.txt"; exit 1; }
+  cmake --install "$dest/build" --prefix "$dest/sdk" > "$dest/install.txt"
+  cp -R examples/exact_windows "$dest/windows"
+  cmake -S "$dest/windows" -B "$dest/windows-build" "${args[@]}" \
+    "-DMeridianEngine_DIR:PATH=$dest/sdk/lib/cmake/MeridianEngine" -DCMAKE_FIND_USE_PACKAGE_REGISTRY=OFF \
+    -DCMAKE_FIND_USE_SYSTEM_PACKAGE_REGISTRY=OFF >"$dest/windows-config.txt"
+  cmake --build "$dest/windows-build" --parallel "$jobs" >"$dest/windows-build.txt" 2>&1 || { tail -n 48 "$dest/windows-build.txt"; exit 1; }
+  cp -R examples/runtime_sandbox "$dest/app"
+  cmake -S "$dest/app" -B "$dest/app-build" "${args[@]}" -DBUILD_TESTING=ON -DRIVERGATE_STRICT=ON -DRIVERGATE_WINDOW=OFF \
+    "-DMeridianEngine_DIR:PATH=$dest/sdk/lib/cmake/MeridianEngine" -DCMAKE_FIND_USE_PACKAGE_REGISTRY=OFF \
+    -DCMAKE_FIND_USE_SYSTEM_PACKAGE_REGISTRY=OFF >"$dest/app-config.txt"
+  cmake --build "$dest/app-build" --parallel "$jobs" >"$dest/app-build.txt" 2>&1 || { tail -n 48 "$dest/app-build.txt"; exit 1; }
+fi
 cd "$dest"
 runner=()
 limit=20
@@ -79,6 +95,12 @@ run() {
   echo "test=$1 result=UNAVAILABLE"
   return 77
 }
+if [[ -n "$trial" ]]; then
+  # Four production blocks, partial batches and the independent heap.
+  run ./build/meridian_competition 800000 4 6 1 3333 8
+  echo "prefix_sanitizer=$san result=PASS"
+  exit 0
+fi
 for target in runtime windows renewal_windows periodic_stream regions flow_reference local_transit matching \
     entities road_network spatial_queries scheduled paged; do
   run "./build/meridian_${target}_test"
@@ -88,4 +110,10 @@ run ./windows-build/exact_streams
 run ./windows-build/exact_host
 run ./app-build/registration
 run ./app-build/river_checks ./app/inputs
+# Cover the actual lab adapters as well as the independent SDK programs.
+# Cross the gather boundary and a live replay with readback and dual lanes.
+run ./build/meridian_decision_checks
+run ./build/meridian_competition 80000 4 4 1 33 8
+run ./build/meridian_temporal_lifetime 8
+run ./build/meridian_replay 600000 4 1 3 1310 8 37 2 --temporal 515815 256 --runtime-ss
 echo "sanitizer=$san result=PASS"

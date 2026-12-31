@@ -13,6 +13,10 @@ node tools/temporal-charts.cjs --check docs/benchmarks/Temporal
 if ($LASTEXITCODE) { throw "summary, chart or table differs" }
 node tools/check-temporal-legacy.cjs
 if ($LASTEXITCODE) { throw 'historical regressions' }
+node tools/check-temporal-platform.cjs
+if ($LASTEXITCODE) { throw 'platform validation' }
+node tools/temporal-allocation-trials.cjs
+if ($LASTEXITCODE) { throw 'experimental allocation results' }
 node tools/temporal-tail.cjs
 if ($LASTEXITCODE) { throw "instrumented diagnostic logs" }
 node tools/test-temporal.cjs
@@ -47,7 +51,7 @@ if (!$? -or $LASTEXITCODE) { throw "SDK" }
 
 ## 一次运行完整矩阵
 
-建议使用独立的干净检出和足够的磁盘空间。旧档对照使用本地标签 `v0.3.0`、`v0.4.0` 和审查提交 `1e535d5`，需完整历史。原始日志、存档、工作树和构建文件均留在本机。程序串行运行重负载，需能打开真实窗口的 Windows 桌面、D3D11 和充足的可用内存。不要在同时进行的其他性能试验中使用结果。
+建议使用独立的干净检出和足够的磁盘空间。旧档对照使用本地标签 `v0.3.0`、`v0.4.0` 和审查提交 `1e535d5`，需完整历史。原始日志、存档、工作树和构建文件均留在本机。脚本会用独立安装的 0.4.0 和 0.5.0 SDK 各编译自带的双岸客户端，在 11 个边界核对双向恢复。另用新 SDK 重编旧客户端，只有副本中的 CMake 版本约束改变。程序串行运行重负载，需能打开真实窗口的 Windows 桌面、D3D11 和充足的可用内存。不要在同时进行的其他性能试验中使用结果。
 
 ```powershell
 $run = Join-Path $env:TEMP ("meridian-full-" + [guid]::NewGuid())
@@ -168,4 +172,13 @@ JOBS=8 bash tools/runtime-sanitizers.sh address
 JOBS=8 bash tools/runtime-sanitizers.sh thread
 ```
 
+两种检测器构建除了 13 个核心测试和 5 个外部应用，还运行 4 个实验用例。分别检查故意损坏的名额记录、每批 33 次申请时的竞争次序、千人单镇 8 日恢复和 60 万人四城的双组回放。回放使用与主测相同的功能位和最大区间，含存档、读回、快进、相机操作与逐事件核对。检测器不运行三千万人的性能场景。
+
 WSL2 中若 ThreadSanitizer 在程序进入主函数之前因保留地址冲突无法启动，可安装 GDB 并设 `MERIDIAN_TSAN_GDB=1`。脚本仅对明确的运行库映射冲突或经启动栈确认的同类故障重试。后者会在日志中列出出错的内存映射、检测器分配器初始化和动态加载器初始化三个栈帧。竞态报告、一般信号或断言失败会直接终止。检测器数据不计入性能。
+
+下列两条命令只用于[独立的分段生成补丁](EXPERIMENTS.md)。按复原步骤将 `prefix.patch` 应用在另一个 `ffd3723` 工作树，第二个参数指向该工作树。从 0.5.0 的源码根目录运行。传了该参数时单独编译分配实验并对照独立参考，不会运行上面的 22 项测试。
+
+```sh
+JOBS=4 bash tools/runtime-sanitizers.sh address /path/to/patched-tree
+JOBS=4 MERIDIAN_TSAN_GDB=1 bash tools/runtime-sanitizers.sh thread /path/to/patched-tree
+```
