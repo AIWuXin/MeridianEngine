@@ -115,6 +115,17 @@ try {
     if (!$? -or $LASTEXITCODE) {throw 'Old SDK 0.4.0'}
     & "$PSScriptRoot/ss.ps1" -Suite Legacy -Original "$Baseline/build-v040" -Build $Build -Results "$report/legacy040" *> "$report/legacy040.log"
     if (!$? -or $LASTEXITCODE) {throw '0.4.0 interchange'}
+    # Build the old client from its own unmodified sources and compare saves
+    # with the externally installed candidate. Use only the installed library of each version.
+    $prior=(New-Item -Type Directory -Path "$external/kit-040").FullName
+    $next=(New-Item -Type Directory -Path "$external/kit-050").FullName
+    cmake --install "$Baseline/build-v040" --config Release --prefix "$prior/sdk" > "$external/kit-040-install.txt"
+    if ($LASTEXITCODE) {throw 'Old SDK installation failed'}
+    Copy-Item -LiteralPath "$Baseline/v040/examples/runtime_sandbox" -Destination "$prior/Rivergate" -Recurse
+    Copy-Item -LiteralPath "$external/runtime/acceptance/relocated sdk" -Destination "$next/sdk" -Recurse
+    Copy-Item -LiteralPath "$external/runtime/acceptance/Rivergate" -Destination "$next/Rivergate" -Recurse
+    & "$PSScriptRoot/verify-upgrade.ps1" -PreviousKit $prior -Kit $next -OutputDir "$external/upgrade" *> "$report/upgrade.log"
+    if (!$? -or $LASTEXITCODE) {throw 'Runtime archive interchange'}
     $groups=[ordered]@{
         original='Baseline';originalFlight='ReferenceFlight';originalOwners='ReferenceOwners'
         pairs='Pairs';fixed='YearFixed';years='Year';proof='Proof';endpoints='Endpoints'

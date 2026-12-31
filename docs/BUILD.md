@@ -77,6 +77,8 @@ int main() {
 
 已下载 Windows SDK 包的用户可在解压目录中运行 `./verify-windows.ps1`。脚本将 SDK 和示例复制到新的临时目录，再核对 Release 和 Debug 的命令边界、回调数、全部事件和存档。还可用 `./verify-rule.ps1` 在副本中把双岸示例的工时从 4 步改成 6 步，检验两条路线、旧配方拒绝和跨路数复跑。包内 `README.md` 提供入口，`api` 目录可离线查阅接口说明。
 
+若同时保留了可信的 0.4.0 和 0.5.0 SDK 发布包，在 0.5.0 解压目录执行 `./verify-upgrade.ps1 -PreviousKit ../kit-040`。脚本用两个包自带的 `Rivergate` 工程分别编译，再保持旧版 C++ 源码不变，只更新副本中的 CMake 版本要求，用新 SDK 重编。测试比较四份存档、两条完整轨迹、11 个边界的双向读回、同边界重存和跨路数续跑。在下载包以外指定全新输出目录时可加 `-OutputDir`。仅需验证当前版时可以省略此项。
+
 需要验证时间推进时，先用 [exact_windows](../examples/exact_windows/README.md) 检查外部命令和按步事件，再接入自己的系统。示例包含独立的逐步对照。完整验证和长跑命令见[复现实验](benchmarks/Temporal/README.md)。
 
 以下从引擎源码根目录编译 [独立示例](../examples/consumer)。也可将该示例复制到其他目录，或直接用上面的两个文件替换示例工程。`MeridianEngine_DIR` 指向包含 `MeridianEngineConfig.cmake` 的目录。

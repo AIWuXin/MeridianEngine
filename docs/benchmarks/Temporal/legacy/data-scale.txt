@@ -1,0 +1,10 @@
+phase=initial edits=100000 live=100000 extent=100000 pages=49 serial_pages=49 reused=0 ms=3.0813 per_s=32453834.4205
+process working_set_bytes=13537280 peak_working_set_bytes=16625664 private_bytes=6369280
+phase=expand edits=29900000 live=30000000 extent=30000000 pages=14649 serial_pages=14649 reused=0 ms=1482.5119 per_s=20168472.1721
+process working_set_bytes=1103478784 peak_working_set_bytes=2061484032 private_bytes=1100836864
+phase=retire edits=10000000 live=20000000 extent=30000000 pages=14649 serial_pages=9766 reused=0 ms=766.0703 per_s=13053632.2841
+process working_set_bytes=1066553344 peak_working_set_bytes=2264375296 private_bytes=1065381888
+phase=refill edits=10000000 live=30000000 extent=30000000 pages=14649 serial_pages=14650 reused=10000000 ms=911.7711 per_s=10967665.0203
+process working_set_bytes=1106505728 peak_working_set_bytes=2304716800 private_bytes=1104732160
+stale_hits=0 checked=10000000 pages_reused=4884
+scenario=scale elapsed_ms=4115.4593 result=PASS

@@ -20,7 +20,18 @@
 | 驱动变速主循环 | [帧预算与后台交付](exact_windows/host.cpp) | 暂停时保留 40 步积压，第 120 步才应用后台结果，停止时未消费的 1 步仍保留 |
 | 修改规则并检查旧档拒绝 | [双岸粮运](Rivergate/README.md) · [规则](Rivergate/rules.hpp) | 运行 `./verify-rule.ps1`，脚本只在副本中把配方由 4 步改成 6 步 |
 
-`verify-rule.ps1` 会在全新目录编译两次双岸示例，分别检查 A 和 B 分支的完工步，再用改过配方的程序尝试读旧档。末行之前应有 `changed=0 old_recipe_rejected=1 restart_equal=1 result=PASS`。输出目录中的 `cmake-source.txt`、`cmake-build.txt` 分别指向临时示例和构建目录。两条验证脚本都可以用 `-OutputDir` 指定包外的新目录。
+`verify-rule.ps1` 会在全新目录编译两次双岸示例，分别检查 A 和 B 分支的完工步，再用改过配方的程序尝试读旧档。末行之前应有 `changed=0 old_recipe_rejected=1 restart_equal=1 result=PASS`。输出目录中的 `cmake-source.txt`、`cmake-build.txt` 分别指向临时示例和构建目录。所有验证脚本都可以用 `-OutputDir` 指定包外的新目录。
+
+## 从 0.4.0 升级时验证存档
+
+如果保留了可信的 0.4.0 SDK 解压目录，可以用它和本包执行以下额外测试。两个目录都要有各自的 `sdk` 与 `Rivergate`。脚本会编译两边的示例，请只使用可信的本地开发包。
+
+```powershell
+./verify-upgrade.ps1 -PreviousKit ../kit-040
+if (!$? -or $LASTEXITCODE) { throw 'archive interchange' }
+```
+
+脚本另复制一份 0.4.0 双岸示例，只把它的 CMake 版本约束改到 0.5.0。旧 C++ 文件原样重编，四份规范档和两条轨迹要与原版逐字节相同。两份原生示例保持相同业务规则，A、B 两条完整轨迹只允许版本字段不同。在 11 个边界从两个方向分别读档、原步重存，再换路数续跑到 60，核对余下事件与完整存档字节。末行有 `restarts=22 sdk_changed=0 result=PASS`。本例只验证双岸原配方。自己的应用需要保留原始输入和版本判定，不能把规则变化当作同一份存档继续使用。
 
 ## 链接 Core
 
@@ -28,10 +39,14 @@
 
 ```cmake
 find_package(MeridianEngine 0.5.0 EXACT CONFIG REQUIRED COMPONENTS Core)
+get_target_property(runtime_api Meridian::Core MERIDIAN_RUNTIME_API)
+if(NOT runtime_api OR runtime_api LESS 2)
+    message(FATAL_ERROR "Exact windows require Core Runtime API 2")
+endif()
 target_compile_features(my_city PRIVATE cxx_std_20)
 target_link_libraries(my_city PRIVATE Meridian::Core)
 ```
 
-[运行时头文件](sdk/include/meridian/runtime.hpp) 对应 Runtime API 2。客户端应使用相同架构和动态 CRT，Release 用 `/MD`，Debug 用 `/MDd`。升级自 0.4 时请重编客户端，保留旧系统的逐步回调作为对照。启用窗口前先核对每个命令边界、输出事件和存档。只有当系统可以证明整个区间的任意前缀都安全时，才声明提前执行或休眠。
+`MERIDIAN_RUNTIME_API` 是 CMake 导入目标的属性。[运行时头文件](sdk/include/meridian/runtime.hpp) 对应 API 2。客户端应使用相同架构和动态 CRT，Release 用 `/MD`，Debug 用 `/MDd`。升级自 0.4 时请重编客户端，保留旧系统的逐步回调作为对照。启用窗口前先核对每个命令边界、输出事件和存档。只有当系统可以证明整个区间的任意前缀都安全时，才声明提前执行或休眠。
 
 本包不包含实验程序、引擎实现和性能数据。完整的实验记录和图形交互程序见同版本 Review 包。
