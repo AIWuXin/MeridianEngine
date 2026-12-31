@@ -144,6 +144,23 @@ for (const [test,value] of [[/finish_seen_ms=\S+/,'finish_seen_ms=999999'],[/cap
   expectFailure(()=>report.displays([corrupt(flights[0],test,value),flights[1]],false,515815));
 expectFailure(()=>report.interactive({flight:flights},'flight',flight,515815));
 expectFailure(()=>report.interactive({flight:flights,flightShort:flights},'flight',flight,515815));
+const quickFlight=measurements('candidate-flightShort');
+const inspectFlight=flightShort=>report.interactive({flight:flights,flightShort},'flight',flight,515815);
+const shortFlight=inspectFlight(quickFlight);
+for (const mode of ['limited','uncapped']) {
+  assert.equal(shortFlight[mode].width,8);
+  assert.equal(shortFlight[mode].commits,7580);
+  assert.equal(shortFlight[mode].frames,shortFlight[mode].refreshed+shortFlight[mode].reused);
+  assert.equal(shortFlight[mode].times.compared_boundaries,60000);
+}
+expectFailure(()=>inspectFlight([quickFlight[0],flights[1]]));
+expectFailure(()=>inspectFlight([quickFlight[1],quickFlight[1]]));
+for (const [test,value] of [[/repeat_frames=8 /,'repeat_frames=0 '],
+    [/fresh_frames=1492 /,'fresh_frames=1500 '],[/display_commits=7580 /,'display_commits=1350 '],
+    [/issued=229 /,'issued=228 '],[/batched_ticks=\d+/,'batched_ticks=60000'],
+    [/consumed_arrivals=1600000/,'consumed_arrivals=1599999'],
+    [/^recovery_ms=.*\n/m,''],[/^paced_day=8 .*\n/m,'']])
+  expectFailure(()=>inspectFlight([corrupt(quickFlight[0],test,value),quickFlight[1]]));
 const allocation=measurements('candidate-owners');
 const results=report.displays(allocation,true,515815);
 assert.equal(results.limited.stable2000,false);
