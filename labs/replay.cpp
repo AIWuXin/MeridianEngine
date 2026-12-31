@@ -45,7 +45,7 @@ struct Diagnostics {
     U32 interval{};
     Temporal temporal;
     bool drop_event=false;
-    bool pinned=false;
+    bool pinned=false,by_class=false;
 };
 
 struct Observer {
@@ -132,9 +132,9 @@ void run(U32 rows,U32 lanes,U32 days,U32 mode,Tick stop,Methods methods,U32 town
     Executor::WorkerSetup setup;
 #ifdef _WIN32
     std::optional<bench::OnCores> owner;
-    if (diagnostic.pinned) {
+    if (diagnostic.pinned || diagnostic.by_class) {
         require(windows && !small,"lane placement needs a split runtime window");
-        setup=bench::pin_lanes(lanes,town_lanes,owner);
+        setup=bench::place_lanes(lanes,town_lanes,owner,diagnostic.by_class);
     }
 #endif
     Execution dispatch(lanes,town_lanes,diagnostic.registered,temporal.enabled(Temporal::split),
@@ -333,6 +333,7 @@ void run(U32 rows,U32 lanes,U32 days,U32 mode,Tick stop,Methods methods,U32 town
         }
         if (diagnostic.drop_event) std::cerr<<" --drop-event";
         if (diagnostic.pinned) std::cerr<<" --pin-lanes";
+        if (diagnostic.by_class) std::cerr<<" --group-town-cores";
         if (temporal.flags) std::cerr<<" --temporal "<<temporal.flags<<' '<<temporal.width;
         if (diagnostic.registered) std::cerr<<(direct?" --runtime-ss":" --runtime");
         std::cerr<<'\n';
@@ -374,9 +375,11 @@ int main(int argc,char** argv) try {
     }
     diagnostic.temporal=Temporal::parse(argc,argv);
 #ifdef _WIN32
-    if (argc>9 && std::string_view(argv[argc-1])=="--pin-lanes") {
-        diagnostic.pinned=true;
-        --argc;
+    if (argc>9) {
+        const std::string_view option=argv[argc-1];
+        diagnostic.pinned=option=="--pin-lanes";
+        diagnostic.by_class=option=="--group-town-cores";
+        if (diagnostic.pinned || diagnostic.by_class) --argc;
     }
 #endif
     if (argc>9 && std::string_view(argv[argc-1])=="--drop-event") {

@@ -24,6 +24,7 @@ param(
     [switch]$ServeSelection,
     [switch]$PhysicalPrimary,
     [switch]$PinLanes,
+    [switch]$GroupTownCores,
     [string]$Label=''
 )
 Set-StrictMode -Version Latest
@@ -38,10 +39,11 @@ if (!$PSBoundParameters.ContainsKey('Masks')) {
 }
 if ($Suite -eq 'Proof' -and !$PSBoundParameters.ContainsKey('Widths')) {$Widths=@(1,$CandidateWidth)}
 if ($PhysicalPrimary -and $Suite -notin 'Year','Sweep','Tune','All') {throw 'This suite uses the original affinity'}
-if ($PinLanes -and ($Suite -notin 'Year','Proof','All' -or ($PhysicalPrimary -and $Suite -ne 'All'))) {
-    throw 'Use PinLanes on its own in Year or Proof, or with All for a separate year and proof'
+if (($PinLanes -or $GroupTownCores) -and $Suite -ne 'All' -and
+    ($Suite -notin 'Year','Proof' -or $PhysicalPrimary -or ($PinLanes -and $GroupTownCores))) {
+    throw 'Select one layout in Year or Proof. All measures the additional layouts separately.'
 }
-$pin=if ($PinLanes) {' --pin-lanes'} elseif ($PhysicalPrimary) {' --physical-primary'} else {''}
+$pin=if ($PinLanes) {' --pin-lanes'} elseif ($GroupTownCores) {' --group-town-cores'} elseif ($PhysicalPrimary) {' --physical-primary'} else {''}
 $tag='8a41607faf3e4f6b52174676350d702a7c0a3553'
 $head='1e535d5b949a6b84f6c53eb436f7830db181475f'
 $here=(git -C $source rev-parse HEAD)
@@ -287,6 +289,6 @@ if ($Suite -eq 'All') {
     & "$PSScriptRoot/temporal-all.ps1" -Build $Build -Results $dir -Baseline $Baseline -Placement $Placement `
         -CandidateMask $CandidateMask -CandidateWidth $CandidateWidth -GraphicMask $GraphicMask -GraphicWidth $GraphicWidth `
         -JobMode $JobMode -ServeSelection:$ServeSelection -Lanes $Lanes -TownLanes $TownLanes `
-        -YearRuns $YearRuns -Pairs $Pairs -PhysicalPrimary:$PhysicalPrimary -PinLanes:$PinLanes
+        -YearRuns $YearRuns -Pairs $Pairs -PhysicalPrimary:$PhysicalPrimary -PinLanes:$PinLanes -GroupTownCores:$GroupTownCores
     if (!$? -or $LASTEXITCODE) {throw 'Temporal acceptance failed'}
 } else {Invoke-Suite $Suite}

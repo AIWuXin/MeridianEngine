@@ -163,6 +163,13 @@ assert.equal(verifyLaneMasks(parse(layout),6,3).efficient_mask,'192');
 for (const [key,value] of [['primary_mask=21','primary_mask=20'],['town_mask=234','town_mask=235'],
     ['owner_mask=1','owner_mask=2'],['64,128,2','2,64,128'],['16,64','16,16'],['128,2','128']])
   expectFailure(()=>verifyLaneMasks(parse(layout.replace(key,value)),6,3));
+const grouped='layout=classes primary_mask=21 town_mask=234 efficient_mask=192 owner_mask=21 lane_masks=21,21,21,192,192,42';
+assert.equal(verifyLaneMasks(parse(grouped),6,3,true).owner_mask,'21');
+expectFailure(()=>verifyLaneMasks(parse(grouped),6,3));
+expectFailure(()=>verifyLaneMasks(parse(layout),6,3,true));
+for (const [key,value] of [['owner_mask=21','owner_mask=1'],['21,21,21','21,21,4'],
+    ['192,192,42','192,42,192'],['192,192,42','192,192,234'],['192,192,42','192,192']])
+  expectFailure(()=>verifyLaneMasks(parse(grouped.replace(key,value)),6,3,true));
 const boundYears=measurements('candidate-pinned');
 const bound=report.repeated(boundYears,base);
 assert.equal(bound.tiers[1].misses.length,13);

@@ -6,8 +6,8 @@
 // Windows experiment for hybrid processors. This is a host policy, not
 // part of the runtime plan, the archive or the logical input stream.
 namespace lab::bench {
-inline meridian::Executor::WorkerSetup pin_lanes(unsigned lanes,unsigned town_lanes,
-                                                 std::optional<OnCores>& owner) {
+inline meridian::Executor::WorkerSetup place_lanes(unsigned lanes,unsigned town_lanes,
+                                                   std::optional<OnCores>& owner,bool by_class) {
     const auto shape=Placement::choose(1);
     const auto primary=shape.physical;
     const auto town=shape.permitted&~primary;
@@ -31,8 +31,17 @@ inline meridian::Executor::WorkerSetup pin_lanes(unsigned lanes,unsigned town_la
     take(low_power);
     take(town&~low_power);
     require(masks.size()==lanes,"insufficient lane masks");
+    // Keep the same lane order and concurrency when assigning whole
+    // classes. Windows may move a worker between cores of the same class.
+    if (by_class) {
+        for (auto& target:masks) {
+            if (target&primary) target=primary;
+            else if (target&low_power) target=low_power;
+            else target=town&~low_power;
+        }
+    }
     owner.emplace(masks.front());
-    std::cout<<"layout=lanes primary_mask="<<primary<<" town_mask="<<town
+    std::cout<<"layout="<<(by_class?"classes":"lanes")<<" primary_mask="<<primary<<" town_mask="<<town
              <<" efficient_mask="<<low_power<<" owner_mask="<<masks.front()<<" lane_masks=";
     for (unsigned i=0;i<lanes;++i) std::cout<<(i?",":"")<<masks[i];
     std::cout<<std::endl;

@@ -8,7 +8,7 @@ param(
     [int]$Lanes=8,[int]$TownLanes=6,[int]$YearRuns=2,[int]$Pairs=5,
     [int]$CandidateMask=515815,[int]$CandidateWidth=256,
     [int]$GraphicMask=515815,[int]$GraphicWidth=48,[int]$JobMode=13,[int]$Placement=0,
-    [switch]$ServeSelection,[switch]$PhysicalPrimary,[switch]$PinLanes
+    [switch]$ServeSelection,[switch]$PhysicalPrimary,[switch]$PinLanes,[switch]$GroupTownCores
 )
 Set-StrictMode -Version Latest
 $ErrorActionPreference='Stop'
@@ -88,6 +88,11 @@ try {
         Invoke-TemporalGroup Year ($individual+@{YearRuns=$YearRuns})
         Invoke-TemporalGroup Proof $individual
     }
+    if ($GroupTownCores) {
+        $classes=$parallel+$variant+@{Label='Classes';GroupTownCores=$true}
+        Invoke-TemporalGroup Year ($classes+@{YearRuns=$YearRuns})
+        Invoke-TemporalGroup Proof $classes
+    }
     Invoke-TemporalGroup Long ($parallel+$variant)
     Invoke-TemporalGroup Flight $display
     if ($GraphicWidth -gt 8) {
@@ -119,6 +124,7 @@ try {
     }
     if ($hybrid) {$groups['reserve']='YearReserve';$groups['reserveProof']='ProofReserve'}
     if ($PinLanes) {$groups['pinned']='YearPinned';$groups['pinnedProof']='ProofPinned'}
+    if ($GroupTownCores) {$groups['classes']='YearClasses';$groups['classesProof']='ProofClasses'}
     if ($GraphicWidth -gt 8) {
         $groups['flightShort']='FlightInteractive'
         $groups['ownersShort']='OwnersInteractive'

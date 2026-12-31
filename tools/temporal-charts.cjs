@@ -10,11 +10,11 @@ const f=(n,d=2)=>{
   assert.ok(typeof n==='number' && Number.isFinite(n),'missing value for rendering');
   return n.toFixed(d);
 };
-const colors=['#546578','#cc562c','#007a71','#4a49af','#82530b','#913367','#0065a4','#60456a'];
+const colors=['#546578','#cc562c','#007a71','#4a49af','#82530b','#913367','#0065a4','#60456a','#09763f','#994417'];
 const label=(v,n=0)=>f(v,n).replace(/\B(?=(\d{3})+(?!\d))/g,',');
-const lanes=r=>r.lanes+'/'+r.side+(r.pinned?' 逐路':'');
+const lanes=r=>r.lanes+'/'+r.side+(r.pinned?' 逐路':r.classes?' 核类型':'');
 const yearly=r=>[['v0.4.0 · 8/6',r.original],['v0.5.0 · 8/6',r.fixed],
-  ...[r,r.reserve,r.pinned].filter(Boolean).flatMap(g=>g.years.map((v,i)=>['v0.5.0 · '+lanes(v)+' · 第 '+(i+1)+' 次',v]))];
+  ...[r,r.reserve,r.pinned,r.classes].filter(Boolean).flatMap(g=>g.years.map((v,i)=>['v0.5.0 · '+lanes(v)+' · 第 '+(i+1)+' 次',v]))];
 const daily=r=>[['v0.4.0 · 限速',r.tagOwners],
   ...[r.owners,r.ownersShort].filter(Boolean).flatMap(({limited,uncapped})=>[
     ['v0.5.0 · '+limited.width+' 步限速',limited],['v0.5.0 · '+uncapped.width+' 步不限速',uncapped]])];
@@ -85,7 +85,7 @@ const targets=(r)=>r.tiers.map(t=>[lanes(r.years[0]),t.target,t.average?'达到'
   t.sustained?'通过':'未通过',f(t.requiredSpeedup,3)+'×']);
 function measures(r) {
   const year=yearly(r),owners=daily(r),{pairs,controls}=r;
-  const configs=[r,r.reserve,r.pinned].filter(Boolean);
+  const configs=[r,r.reserve,r.pinned,r.classes].filter(Boolean);
   const omissions={0:'完整组合',1:'连续页',2:'周期交付',4:'枢纽索引',128:'活动边位集',512:'到达流',
     2048:'到达位集',4096:'有序前缀',32768:'提前借用',65536:'小组汇入',131072:'成员索引',
     262144:'方向表批量绑定',33792:'全部借用',34368:'主组并行与依赖项',344064:'合并行程与绑定'};
@@ -97,7 +97,9 @@ function measures(r) {
   const words=['# v0.5.0 逐窗、逐日和进程时间账',
     '[验收结论](../../TEMPORAL-REPORT.md) · [复现说明](README.md) · [完整数值](summary.json) · [原始记录清单](manifest.json)',
     '本表由 tools/temporal-charts.cjs 从原始日志重算。原始候选提交为 '+r.revision+'。'+
-    (r.pinned?'逐路绑定另用实验宿主提交 '+r.pinned.revision+'，同一引擎，两个版本独立判档。':'')+
+    (r.pinned?'逐路绑定采用宿主提交 '+r.pinned.revision+'。':'')+
+    (r.classes?'乡镇按核类型分组采用宿主提交 '+r.classes.revision+'。':'')+
+    '不同布局独立判档。'+
     '表内小数仅用于显示，判定采用未舍入值。路数均写成总路数/乡镇路数。',
     '## 同机交替短测',
     '每次 1 个模拟日，8/6，Grain 8，原有标志 37。奇数轮按表中顺序运行，偶数轮反向。吞吐单位为步/秒。',

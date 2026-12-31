@@ -22,7 +22,8 @@ int main(int argc, char** argv) try {
 #ifdef _WIN32
     const bool physical=argc>1 && std::string_view(argv[argc-1])=="--physical-primary";
     const bool pinned=argc>1 && std::string_view(argv[argc-1])=="--pin-lanes";
-    if (physical || pinned) --argc;
+    const bool by_class=argc>1 && std::string_view(argv[argc-1])=="--group-town-cores";
+    if (physical || pinned || by_class) --argc;
 #endif
     const bool check_history=argc>1 && std::string_view(argv[argc-1])=="--history";
     if (check_history) --argc;
@@ -80,9 +81,9 @@ int main(int argc, char** argv) try {
     // core for the primary pool. The other pool may use the rest of the
     // process mask, including siblings. No CPU or thread priority changes.
     std::optional<bench::OnCores> owner;
-    if (pinned) {
+    if (pinned || by_class) {
         require(registered && temporal.enabled(Temporal::windows),"lane placement needs a runtime window");
-        setup=bench::pin_lanes(lanes,town_lanes,owner);
+        setup=bench::place_lanes(lanes,town_lanes,owner,by_class);
     } else if (physical) {
         const auto shape=bench::Placement::choose(2);
         const auto first=lanes-town_lanes;

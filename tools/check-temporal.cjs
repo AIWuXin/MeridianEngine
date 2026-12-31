@@ -248,9 +248,9 @@ function part(data,info) {
   }
   return {label:info.name,isolated:true,kind,lanes,days,width,repeats,visits,releases,digest,values};
 }
-function verifyLaneMasks(data,lanes,side) {
+function verifyLaneMasks(data,lanes,side,classes=false) {
   const record=one(data,'layout=');
-  match(record,{layout:'lanes'});
+  match(record,{layout:classes?'classes':'lanes'});
   function cpuMask(value) {
     assert.match(value,/^[1-9]\d*$/);
     const bits=BigInt(value);
@@ -271,8 +271,11 @@ function verifyLaneMasks(data,lanes,side) {
     }
     return result;
   };
-  assert.deepEqual(masks.slice(0,lanes-side),split(primary),'one primary lane per performance core');
-  assert.deepEqual(masks.slice(lanes-side),[...split(low),...split(town&~low)].slice(0,side),'town processor order');
+  const fastest=split(primary),efficient=split(low),siblings=split(town&~low);
+  const allowed=(bits,list)=>classes?list.map(()=>bits):list;
+  assert.deepEqual(masks.slice(0,lanes-side),allowed(primary,fastest),'one primary lane per performance core');
+  const remote=[...allowed(low,efficient),...allowed(town&~low,siblings)];
+  assert.deepEqual(masks.slice(lanes-side),remote.slice(0,side),'town processor order');
   return record;
 }
 function windowRun(data,info,mask,width) {
@@ -283,15 +286,16 @@ function windowRun(data,info,mask,width) {
   const tune=info.name.startsWith('tune-');
   const physical=info.args.includes(' --physical-primary --temporal ');
   const pinned=info.args.includes(' --pin-lanes --temporal ');
+  const classes=info.args.includes(' --group-town-cores --temporal ');
   const prefixes=data.all('cached_keys=');
   if (prefixes.length) {
     assert.ok((mask>>>19)===1 && (mask&1));
     match(one(data,'cached_keys='),{cached_keys:30000000});
   }
   const oldLayout=prefixes.length?0:mask>>>19;
-  if (pinned) {
+  if (pinned || classes) {
     assert.ok(!physical && !oldLayout && !tune);
-    verifyLaneMasks(data,lanes,side);
+    verifyLaneMasks(data,lanes,side,classes);
   } else if (physical || oldLayout) {
     assert.ok(side && (!oldLayout || (tune && !physical && oldLayout<=4)),'unknown placement');
     const layout=one(data,'layout=');
@@ -302,7 +306,7 @@ function windowRun(data,info,mask,width) {
   } else assert.equal(data.all('layout=').length,0);
   const reloads=tune?0:1;
   if (tune) assert.ok(days<360 && !checkpoint);
-  assert.equal(info.args,'30000000 4 '+lanes+' '+days+' '+reloads+' 2 2 1 0 1 1 1 8 37 '+side+checkpoint+(physical?' --physical-primary':pinned?' --pin-lanes':'')+' --temporal '+mask+' '+width+' --runtime');
+  assert.equal(info.args,'30000000 4 '+lanes+' '+days+' '+reloads+' 2 2 1 0 1 1 1 8 37 '+side+checkpoint+(physical?' --physical-primary':pinned?' --pin-lanes':classes?' --group-town-cores':'')+' --temporal '+mask+' '+width+' --runtime');
   match(h,{seed:464384013,rows:30000000,cities:4,reload:reloads,regions:2,trace:2,workshops:1,prepared:0,
     local:1,basins:1,capital:1,grain:8,flags:37,main_lanes:lanes-side,warmup_ticks:0});
   match(one(data,'regions='),{regions:30000,anchored_commuters:12000000,integrated_person_ticks:n*30000000});
@@ -401,7 +405,7 @@ function windowRun(data,info,mask,width) {
   }
   close(events.events_per_s,(+events.releases+ +events.arrivals+ +events.completions)*1000/wall,1);
   return {label:info.name,program:info.program,runtime:true,tune,lanes,side,grain:8,flags:37,steps:n,mask,width,
-    physical,pinned,hz,worst,windows,us:wall*1000/n,batches,p50,p95,p99,max,joins:+s.joins,singles,digest:audit.digest,
+    physical,pinned,classes,hz,worst,windows,us:wall*1000/n,batches,p50,p95,p99,max,joins:+s.joins,singles,digest:audit.digest,
     events:+events.events_per_s,wall:info.wall,cpu:info.cpu,peakMiB:Math.round(Math.max(info.peakBytes,
       ...data.all('process ').map(p=>number(p.peak_working_set_bytes)))/1048576)};
 }
@@ -410,14 +414,15 @@ function replayRun(data,info,mask,width) {
   const oracle=info.args.endsWith('--runtime-ss');
   const prefix=info.args.split(' --temporal ')[0];
   const pinned=prefix.endsWith(' --pin-lanes');
-  const args=prefix.replace(/ --pin-lanes$/,'');
+  const classes=prefix.endsWith(' --group-town-cores');
+  const args=prefix.replace(/ --(?:pin-lanes|group-town-cores)$/,'');
   assert.match(info.args,/ --runtime(?:-ss)?$/);
   assert.match(data.lines.at(-1),/ differences=0 result=PASS$/);
   const proof=one(data,'compared_event_steps='),r=one(data,'runtime_steps=');
   const result=ss.replay(data,{...info,args,oracle});
   const n=result.steps,calls=integer(proof.observations),fast=integer(proof.fast_ranges);
   const h=one(data,'ss_replay '),side=integer(h.town_lanes);
-  if (pinned) verifyLaneMasks(data,integer(h.lanes),side);
+  if (pinned || classes) verifyLaneMasks(data,integer(h.lanes),side,classes);
   else assert.equal(data.all('layout=').length,0);
   match(proof,{compared_event_steps:n,grouped_town_calls:fast,fast_ticks:n-(calls-fast)});
   assert.ok(fast<=calls && calls<=n && calls*width>=n && +proof.fast_ticks<=fast*width);

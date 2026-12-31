@@ -151,7 +151,7 @@ function year(entry,original) {
   const excluded=host.reduce((sum,h)=>sum+h.process_incl_save_ms-h.cpu_ms,0);
   assert.ok(Math.abs(excluded-time.checkpoint_cpu_ms)<.001,'checkpoint CPU');
   assert.equal(row.batches,row.joins,'expected two partitions');
-  const layout=row.pinned?data.row('layout='):
+  const layout=(row.pinned || row.classes)?data.row('layout='):
     row.physical?numbers(data.row('layout='),'primary_mask town_mask owner_mask'):null;
   return {...row,work,time,phase,cuts,host,layout,binary:info.binary,utc:info.utc,
     singleFraction:row.singles/row.steps,
@@ -196,9 +196,9 @@ function proofs(entries,configuration) {
   for (const oracle of [false,true]) for (const size of [1,width]) {
     const {row,info,data}=one(rows.filter(x=>x.row.oracle===oracle && x.row.width===size),'missing differential');
     const mode=oracle?'--runtime-ss':'--runtime';
-    const placement=configuration.pinned?' --pin-lanes':'';
+    const placement=configuration.pinned?' --pin-lanes':configuration.classes?' --group-town-cores':'';
     assert.equal(info.args,'30000000 '+lanes+' 1 3 6000 8 37 '+side+placement+' --temporal '+mask+' '+size+' '+mode);
-    if (configuration.pinned) assert.deepEqual(data.row('layout='),configuration.layout,'replay lane masks');
+    if (placement) assert.deepEqual(data.row('layout='),configuration.layout,'replay lane masks');
     assert.equal(row.rows,30000000);
     checkRow(data.last,{steps:6000,admissions:87135767,arrivals:23671257,completions:7500000,
       snapshots:13,reads:2,compared_bytes:30748981587,differences:0});
@@ -338,9 +338,10 @@ function longRun(entries,extended,horizon,configuration) {
 const runs=['pairs','fixed','years','proof','endpoints','decisions','flight','owners','long','confirm','features'];
 const paired=['reserve','reserveProof'];
 const supplements=[...paired,'flightShort','ownersShort'];
-// The optional per-lane Windows host was added after the uninstrumented
-// group-affinity trials. Keep its sources, binaries and verdict independent.
-const laneGroups=['pinned','pinnedProof'];
+// Optional Windows hosts may follow the original layout trials. Keep
+// each source, program fingerprint, dispatch mask and verdict separate.
+const layoutTypes=['pinned','classes'];
+const laneGroups=layoutTypes.flatMap(k=>[k,k+'Proof']);
 const groups=[...runs,'original','originalFlight','originalOwners','extended','horizon'];
 function environment(entries,record,revision,active) {
   let hardware;
@@ -397,27 +398,32 @@ function summarize(input,env) {
     assert.deepEqual(proofReceipts(ss.parse(input.proof[0].raw)),
                      proofReceipts(ss.parse(input.reserveProof[0].raw)),'different layout changed replay');
   }
-  let pinned;
-  assert.equal(Object.hasOwn(input,'pinned'),Object.hasOwn(input,'pinnedProof'),'per-lane proof and year go together');
-  if (input.pinned) {
-    const all=laneGroups.flatMap(k=>input[k]);
-    const pinRevision=executions(all);
-    const sourceTimes=new Set(sources.map(e=>e.info.utc));
-    assert.ok(all.every(e=>!sourceTimes.has(e.info.utc)),'reused per-lane process');
-    const pinEnv=environment(input,env,pinRevision,laneGroups);
-    assert.deepEqual(pinEnv.hardware,host.hardware,'different placement machine');
-    assert.ok(!primary.pinned && !fixed.pinned,'per-lane benchmark requires a separate control');
-    const measured=repeated(input.pinned,orig),trial=measured.years[0];
+  const distinctTimes=new Set(sources.map(e=>e.info.utc));
+  const layouts={};
+  for (const key of layoutTypes) {
+    const match=key+'Proof';
+    assert.equal(Object.hasOwn(input,key),Object.hasOwn(input,match),key+' proof and year go together');
+    if (!input[key]) continue;
+    const activeLayout=[key,match],all=activeLayout.flatMap(k=>input[k]);
+    const hostRevision=executions(all);
+    for (const {info} of all) {
+      assert.ok(!distinctTimes.has(info.utc),'reused layout process');
+      distinctTimes.add(info.utc);
+    }
+    const hostEnv=environment(input,env,hostRevision,activeLayout);
+    assert.deepEqual(hostEnv.hardware,host.hardware,'different placement machine');
+    assert.ok(!layoutTypes.some(k=>primary[k] || fixed[k]),'layout requires a separate control');
+    const measured=repeated(input[key],orig),trial=measured.years[0];
     assert.equal(measured.years.length,sustained.years.length);
-    assert.deepEqual([trial.pinned,trial.lanes,trial.side,trial.width,trial.mask],
+    assert.deepEqual([trial[key],trial.lanes,trial.side,trial.width,trial.mask],
                      [true,primary.lanes,primary.side,primary.width,primary.mask]);
     if (primary.physical) {
       for (const field of ['primary_mask','town_mask']) assert.equal(trial.layout[field],String(primary.layout[field]));
     }
-    const evidence=proofs(input.pinnedProof,trial);
+    const evidence=proofs(input[match],trial);
     assert.deepEqual(proofReceipts(ss.parse(input.proof[0].raw)),
-                     proofReceipts(ss.parse(input.pinnedProof[0].raw)),'different per-lane replay');
-    pinned={revision:pinRevision,samples:pinEnv.samples,...measured,trials:evidence};
+                     proofReceipts(ss.parse(input[match][0].raw)),'different layout replay');
+    layouts[key]={revision:hostRevision,samples:hostEnv.samples,...measured,trials:evidence};
   }
   count(input.endpoints,2,'endpoint and history controls');
   const local=one(input.endpoints.filter(e=>e.info.program==='temporal_lifetime'),'short history');
@@ -436,7 +442,7 @@ function summarize(input,env) {
   assert.equal(flight.limited.digest,tagFlight.digest);
   assert.equal(owners.limited.digest,tagOwners.digest);
   const history=longRun(input.long,input.extended,input.horizon,primary);
-  return {schema:1,revision,...host,original,pairs,controls,ablation,fixed,...sustained,reserve,pinned,endpoints,trials,competition,
+  return {schema:1,revision,...host,original,pairs,controls,ablation,fixed,...sustained,reserve,...layouts,endpoints,trials,competition,
     tagFlight,tagOwners,flight,flightShort,owners,ownersShort,history};
 }
 function report(file) {
