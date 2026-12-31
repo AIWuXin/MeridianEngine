@@ -94,11 +94,17 @@ sim.declare_window(10, [](const BoundaryView& world, Tick end) {
 * 推进中其他线程只用 `now()`、`pause()`、`paused()` 和 `request_stop()`。无部分可见提交。暂停和停止在提交之间生效，256 步是步数上限，耗时还取决于回调。交互宿主可用较小的 `limit` 控制等待。暂停时显式 `step()` 仍可执行。
 * 系统异常会等待活动分支汇合，拒绝继续运行或导出半成品。用上一份完整的 `RuntimeImage` 恢复。解码或 `check_restore` 失败保留原状态。成功恢复会清除停止请求，暂停由宿主管理。外部副作用需要应用自行隔离。探针在写入之前运行，探针自身抛错不会推进时钟。
 
+### 等后台工作时响应界面
+
+`ScheduledTask<T>::advance_wait(end, 4ms, on_wait)` 与 `advance(end)` 使用相同的逻辑许可和交付边界。到期前只记许可。到达交付步后，每次等待超时才在所有者线程同步调用 `on_wait()`，直到工作完成。等待间隔必须为正，工作提前完成时可以一次也不回调。回调不能修改权威状态，不能在同一任务上再次推进。回调抛错时可以再次调用 `advance(due())` 等待交付。工作者抛错时在到期点传播。
+
+应用可在交付步之前保存最后一份完整的显示投影，等待时只从这份投影响应选择。不能读取尚未交付的结果或显示新增世界时间。这个方法不降低日界墙钟成本。分别测量选择回显和下一份已推进世界的显示时间，渲染同一边界仍计入复用帧。
+
 ## 可以单独采用的组件
 
 * `RenewalWheel<MaxDelay>::due_until(b)` 给出 `[now,b)` 内每个独立 ID 的首次预约，按时刻和 ID 排序。跨度最多 `MaxDelay+1`。该 ID 在窗口内的后续预约由调用者按原顺序处理，直至首次未处理的时刻。按返回顺序填入绝对时间 `next`，调用 `renew_until(b,next)`。要求 `next >= b`、`next-b < MaxDelay` 且小于 `UINT64_MAX`。批次校验失败保留轮内成员和时钟。相互依赖时用 `due/renew`，需要取消或无界时刻时用 `Calendar`。
 * `PeriodicMeters::visit_due(end,visitor)` 以原顺序交付 `(const MeterHit&, bool fixed)`。固定项已自动重启。启用固定计划后一次推进一格，修改固定项会退回显式计量。访问者不能修改调度器或借用输出，抛错前计量时钟已经推进。
-* `MembershipScratch` 可传给 `Membership::apply` 或 `Accrual::apply` 重用一次合并的暂存空间。每个并发调用独占一份。路由的 `prepare_hubs(bytes)` 有内存上限，准备失败仍可走通用查询。
+* `MembershipScratch` 可传给 `Membership::apply` 或 `Accrual::apply` 重用一次合并的暂存空间。每个并发调用独占一份。`MembershipScratch(limit)` 允许在总组数不超过 `limit` 时按原归属检查每个成员。遇到新入组成员或超出上限就退回整批排序。`indexed_batches()` 记录成功使用分组索引的批数。路由的 `prepare_hubs(bytes)` 有内存上限，准备失败仍可走通用查询。
 * `LocalTransit::prefer_active_mask` 在最多 64 条边时启用位集合。 `prefer_arrival_mask` 在最多 4,096 个 ID 时按位收集到达。返回值表示是否实际生效。跨图恢复后按新规模判断。
 * `Transit` 的 `prefer_shared_decisions`、`prefer_ordered_queues`、`prefer_packed_moves` 分别复用同一步相同查询、保留可验证的有序队列前缀、合并同刻同路段且路线参数相同的在途运动。第三个入口接受 `Transit::MovePacking` 枚举。`departures` 只合并相邻起步，`converge` 还能接纳中途汇入的单人，`combine` 也允许小组汇入，`disabled` 拆回独立行程。排序权、等待、跳数、独立事件和容量逐人保留，竞争、预算不足或班次约束下恢复逐人处理。以 `shared_decisions()`、`ordered_releases()`、`packed_moves()` 观察命中。缓存不需存档。
 

@@ -20,8 +20,14 @@ struct MembershipScratch::Impl {
     std::vector<Move> moves;
     std::vector<Edit> edits;
     std::vector<std::pair<U32,Bucket>> staged;
+    U32 limit{};
+    U64 indexed{};
+    std::vector<U32> lookup;
+    std::vector<std::vector<Edit>> lists;
 };
 MembershipScratch::MembershipScratch():impl_(std::make_unique<Impl>()) {}
+MembershipScratch::MembershipScratch(U32 group_limit):MembershipScratch() {impl_->limit=group_limit;}
+U64 MembershipScratch::indexed_batches() const noexcept {return impl_->indexed;}
 MembershipScratch::~MembershipScratch()=default;
 struct Membership::Impl {
     detail::PagedArray<Assignment> slots;
@@ -162,41 +168,82 @@ bool Membership::apply(std::span<const Move> input,MembershipScratch* scratch) {
     if (input.size()>extent()) return false;
     auto& p=*impl_;
     MembershipScratch::Impl local;
-    auto& [moves,edits,staged]=scratch?*scratch->impl_:local;
-    moves.assign(input.begin(),input.end());
-    std::sort(moves.begin(),moves.end(),[](auto& a,auto& b){return a.member.slot<b.member.slot;});
-    edits.clear();
-    edits.reserve(moves.size()*2);
-    U32 prev=UINT32_MAX;
-    for (auto m:moves) {
-        const auto i=m.member.slot;
-        if (i==prev || !p.valid(m)) return false;
-        prev=i;
-        if (m.from!=no_group && m.from!=m.to) edits.push_back({m.from,i,0});
-        if (m.to!=no_group) edits.push_back({m.to,i,m.units?m.units:p.slots[i].units});
-    }
-    std::sort(edits.begin(),edits.end(),[](auto& a,auto& b){
-        return std::tie(a.group,a.slot)<std::tie(b.group,b.slot);
-    });
+    auto& temp=scratch?*scratch->impl_:local;
+    auto& moves=temp.moves;
+    auto& edits=temp.edits;
+    auto& staged=temp.staged;
+    // Each valid pre-existing slot occurs in exactly one source group.
+    // Check uniqueness in that group's edits. In particular both removal
+    // and reweighting create one edit of the old group. Enrolments have
+    // no source, so that case still uses the full sort by slot.
+    const bool grouped=temp.limit && groups()<=temp.limit && std::none_of(input.begin(),input.end(),
+        [](const Move& m){return m.from==no_group;});
     std::size_t used=0;
-    for (std::size_t begin=0;begin<edits.size();) {
-        const auto g=edits[begin].group;
-        auto end=begin+1;
-        while (end<edits.size() && edits[end].group==g) ++end;
-        const auto set=std::span{edits}.subspan(begin,end-begin);
-        if (scratch) {
-            if (staged.size()==used) staged.emplace_back();
-            staged[used].first=g;
-            p.merge_into(g,set,staged[used].second);
-        } else staged.emplace_back(g,p.merge(g,set));
-        ++used;
-        begin=end;
+    if (grouped) {
+        temp.lookup.resize(groups());
+        auto append=[&](U32 group,U32 slot,U32 units) {
+            auto& i=temp.lookup[group];
+            // Prior calls may have used a different index or failed midway.
+            // Only the verified prefix belongs to this transaction.
+            if (i>=used || staged[i].first!=group) {
+                if (staged.size()==used) staged.emplace_back();
+                if (temp.lists.size()==used) temp.lists.emplace_back();
+                i=static_cast<U32>(used++);
+                staged[i].first=group;
+                temp.lists[i].clear();
+            }
+            temp.lists[i].push_back({group,slot,units});
+        };
+        for (const auto& m:input) {
+            if (!p.valid(m)) return false;
+            const auto i=m.member.slot;
+            if (m.from!=m.to) append(m.from,i,0);
+            if (m.to!=no_group) append(m.to,i,m.units?m.units:p.slots[i].units);
+        }
+        for (std::size_t k=0;k<used;++k) {
+            auto& list=temp.lists[k];
+            const auto less=[](Edit a,Edit b){return a.slot<b.slot;};
+            if (!std::is_sorted(list.begin(),list.end(),less)) std::sort(list.begin(),list.end(),less);
+            for (std::size_t i=1;i<list.size();++i) if (list[i-1].slot==list[i].slot) return false;
+        }
+        for (std::size_t k=0;k<used;++k)
+            p.merge_into(staged[k].first,temp.lists[k],staged[k].second);
+    } else {
+        moves.assign(input.begin(),input.end());
+        std::sort(moves.begin(),moves.end(),[](auto& a,auto& b){return a.member.slot<b.member.slot;});
+        edits.clear();
+        edits.reserve(moves.size()*2);
+        U32 prev=UINT32_MAX;
+        for (auto m:moves) {
+            const auto i=m.member.slot;
+            if (i==prev || !p.valid(m)) return false;
+            prev=i;
+            if (m.from!=no_group && m.from!=m.to) edits.push_back({m.from,i,0});
+            if (m.to!=no_group) edits.push_back({m.to,i,m.units?m.units:p.slots[i].units});
+        }
+        std::sort(edits.begin(),edits.end(),[](auto& a,auto& b){
+            return std::tie(a.group,a.slot)<std::tie(b.group,b.slot);
+        });
+        for (std::size_t begin=0;begin<edits.size();) {
+            const auto g=edits[begin].group;
+            auto end=begin+1;
+            while (end<edits.size() && edits[end].group==g) ++end;
+            const auto set=std::span{edits}.subspan(begin,end-begin);
+            if (scratch) {
+                if (staged.size()==used) staged.emplace_back();
+                staged[used].first=g;
+                p.merge_into(g,set,staged[used].second);
+            } else staged.emplace_back(g,p.merge(g,set));
+            ++used;
+            begin=end;
+        }
+        input=moves;
     }
     // Allocation failure must leave both the reverse index and live rows
     // untouched. No other writer can fork this version during apply().
-    for (auto m:moves) static_cast<void>(p.slots.edit(m.member.slot));
+    for (auto m:input) static_cast<void>(p.slots.edit(m.member.slot));
     for (auto& [id,bucket]:std::span{staged}.first(used)) std::swap(p.groups[id],bucket);
-    for (auto m:moves) {
+    for (auto m:input) {
         auto& old=p.slots.edit(m.member.slot);
         const auto units=m.to==no_group?0:m.units?m.units:old.units;
         if (m.from==no_group) ++p.live;
@@ -204,6 +251,7 @@ bool Membership::apply(std::span<const Move> input,MembershipScratch* scratch) {
         p.total=p.total-old.units+units;
         old={m.member.generation,m.to,units};
     }
+    if (grouped) ++temp.indexed;
     return true;
 }
 MembershipState Membership::snapshot() const { return {groups(),impl_->slots.flatten()}; }

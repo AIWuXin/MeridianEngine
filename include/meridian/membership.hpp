@@ -42,6 +42,10 @@ class MembershipScratch {
     std::unique_ptr<Impl> impl_;
 public:
     MembershipScratch();
+    // Permit a reusable group -> work-list index up to this many groups.
+    // Above the limit or on enrolment, use the ordinary sorted transaction.
+    explicit MembershipScratch(std::uint32_t group_limit);
+    [[nodiscard]] std::uint64_t indexed_batches() const noexcept;
     ~MembershipScratch();
     MembershipScratch(const MembershipScratch&)=delete;
     MembershipScratch& operator=(const MembershipScratch&)=delete;

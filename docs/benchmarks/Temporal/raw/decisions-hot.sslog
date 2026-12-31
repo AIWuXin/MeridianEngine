@@ -1,0 +1,18 @@
+@@run {"name":"decisions-7","program":"competition","args":"30000000 4 4 1 131072 7","exit":0,"wall":16.2316767,"cpu":20.65625,"peakBytes":2145718272,"utc":"2026-12-31T18:01:51.3645722Z","revision":"b58fa1e2a3e040a2b520ae5c528a4378b9c475a6","dirty":true,"binary":"0F59E8477BD34C0BBB89971796004EDF70967E358B22B8C2BEBC4BAE1AC3E7C7"}
+competition rows=30000000 input_lanes=4 method=4 scattered=1 budget=131072 order=7 avx2=1 sse2=0 audit_pairs=0 seed=4242
+verified_slices=471 verified_evictions=20827595 verified_decisions=61677836
+audit_lanes=4 worker_audit_ms=214.235 audit_equal=1
+rejection_pair=1 extrema=0 elapsed_ms=214.406 checked_rows=30000000 checked_proposals=61677836 checked_digest=8532160628563337592
+rejection_pair=1 extrema=1 elapsed_ms=153.371 checked_rows=30000000 checked_proposals=61677836 checked_digest=8532160628563337592
+rejection_pair=2 extrema=1 elapsed_ms=143.985 checked_rows=30000000 checked_proposals=61677836 checked_digest=8532160628563337592
+rejection_pair=2 extrema=0 elapsed_ms=219.249 checked_rows=30000000 checked_proposals=61677836 checked_digest=8532160628563337592
+rejection_pair=3 extrema=0 elapsed_ms=212.294 checked_rows=30000000 checked_proposals=61677836 checked_digest=8532160628563337592
+rejection_pair=3 extrema=1 elapsed_ms=146.103 checked_rows=30000000 checked_proposals=61677836 checked_digest=8532160628563337592
+rejection_pair=4 extrema=1 elapsed_ms=142.351 checked_rows=30000000 checked_proposals=61677836 checked_digest=8532160628563337592
+rejection_pair=4 extrema=0 elapsed_ms=213.051 checked_rows=30000000 checked_proposals=61677836 checked_digest=8532160628563337592
+rejection_pair=5 extrema=0 elapsed_ms=217.632 checked_rows=30000000 checked_proposals=61677836 checked_digest=8532160628563337592
+rejection_pair=5 extrema=1 elapsed_ms=144.734 checked_rows=30000000 checked_proposals=61677836 checked_digest=8532160628563337592
+seats=27000000 proposals=61677836 assigned=27000000 unmatched=3000000 displaced=20827595 first_choice=13136743 digest=8532160628563337592
+compared_choices=120000000 compared_offers=61677836 final_rows=30000000 differences=0
+process working_set_bytes=9961472 peak_working_set_bytes=2145718272 private_bytes=2699264
+result=PASS

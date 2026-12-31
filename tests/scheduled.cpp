@@ -35,6 +35,45 @@ void timing() {
     THROWS_AS(std::logic_error,job.advance(15));
 }
 
+void pump_wait() {
+    // A test signal gates completion, with a timeout so a broken callback
+    // fails instead of hanging on task destruction.
+    using namespace std::chrono_literals;
+    for (unsigned trial=0;trial<4;++trial) {
+        std::promise<void> signal;
+        auto released=signal.get_future();
+        ScheduledTask<int> task(0,3,[&](WorkPermit& credit) {
+            for (unsigned i=0;i<4;++i) CHECK(credit.acquire());
+            if (released.wait_for(5s)!=std::future_status::ready) throw std::runtime_error("test timeout");
+            if (trial==3) throw std::overflow_error("worker failed");
+            return 71;
+        });
+        unsigned calls=0;
+        THROWS_AS(std::invalid_argument,task.advance_wait(2,0ms,[]{}));
+        CHECK(task.now()==0 && !task.advance_wait(2,1ms,[&]{++calls;}) && !calls);
+        auto visit=[&] {
+            CHECK(task.now()==3 && task.pending());
+            THROWS_AS(std::logic_error,task.advance(3));
+            THROWS_AS(std::logic_error,task.advance_wait(3,1ms,[]{}));
+            if (++calls==1) {
+                signal.set_value();
+                if (trial==1) throw std::invalid_argument("presentation failed");
+                if (trial==2) task.cancel();
+            }
+        };
+        switch (trial) {
+            case 0: CHECK(task.advance_wait(3,1ms,visit)==71); break;
+            case 1:
+                THROWS_AS(std::invalid_argument,task.advance_wait(3,1ms,visit));
+                CHECK(task.pending() && task.advance(3)==71);
+                break;
+            case 2: THROWS_AS(std::logic_error,task.advance_wait(3,1ms,visit)); break;
+            case 3: THROWS_AS(std::overflow_error,task.advance_wait(3,1ms,visit)); break;
+        }
+        CHECK(calls && !task.pending());
+    }
+}
+
 void lifecycle() {
     using Ptr=std::unique_ptr<unsigned>;
     std::latch finish(1);
@@ -116,4 +155,4 @@ void routes() {
     CHECK(live.step().empty() && live.step().empty());
     CHECK(live.step().front().id==11);
 }
-int main() { timing(); lifecycle(); planning(); routes(); }
+int main() { timing(); pump_wait(); lifecycle(); planning(); routes(); }

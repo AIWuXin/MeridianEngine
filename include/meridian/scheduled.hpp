@@ -2,12 +2,14 @@
 
 #include <meridian/time.hpp>
 #include <atomic>
+#include <chrono>
 #include <condition_variable>
 #include <functional>
 #include <future>
 #include <memory>
 #include <mutex>
 #include <optional>
+#include <stdexcept>
 #include <type_traits>
 #include <utility>
 
@@ -90,17 +92,30 @@ public:
     // Account for [now(), end). Each tick grants one permit. Repeated
     // observations of the same tick have no effect; do not skip past due.
     [[nodiscard]] std::optional<T> advance(Tick end) {
-        if (!pending()) throw std::logic_error("inactive scheduled task");
-        if (end<now_ || end>due_) throw std::out_of_range("scheduled task boundary");
-        if (end!=now_) {
-            permit_.grant(end,end==due_);
-            now_=end;
-        }
+        grant(end);
+        return collect();
+    }
+    // Keep the owner's presentation loop responsive at due without
+    // publishing any part of the result. Only read previously committed
+    // display snapshots from on_wait. Never advance this task from there.
+    // The timeout is wall time, not simulation credit. The caller still
+    // waits for all work. If on_wait throws, advance(due()) can be retried.
+    template<class F>
+    [[nodiscard]] std::optional<T> advance_wait(Tick end,std::chrono::milliseconds interval,F&& on_wait) {
+        if (interval.count()<=0) throw std::invalid_argument("invalid wait interval");
+        grant(end);
         if (end==due_) {
-            worker_.get();
-            return std::move(result_);
+            struct Scope {
+                bool& active;
+                ~Scope() {active=false;}
+            } guard{waiting_};
+            waiting_=true;
+            while (worker_.wait_for(interval)==std::future_status::timeout) {
+                std::invoke(on_wait);
+                if (!pending()) throw std::logic_error("scheduled task cancelled while waiting");
+            }
         }
-        return std::nullopt;
+        return collect();
     }
     void cancel() noexcept {
         if (!pending()) return;
@@ -110,6 +125,20 @@ public:
         result_.reset();
     }
 private:
+    void grant(Tick end) {
+        if (waiting_ || !pending()) throw std::logic_error("inactive or reentered scheduled task");
+        if (end<now_ || end>due_) throw std::out_of_range("scheduled task boundary");
+        if (end!=now_) {
+            permit_.grant(end,end==due_);
+            now_=end;
+        }
+    }
+    std::optional<T> collect() {
+        if (now_!=due_) return std::nullopt;
+        worker_.get();
+        return std::move(result_);
+    }
+    bool waiting_=false;
     Tick now_,due_;
     WorkPermit permit_;
     // Keep T out of future storage. Some older standard libraries require

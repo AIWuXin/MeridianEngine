@@ -470,10 +470,11 @@ public:
     // Keep the exact shortcut index as the fallback on a small memory
     // budget. The two frequently edited edges remain in its live overlay.
     bool prepare_hubs() {return route.prepare_hubs(128ull<<20);}
-    void reuse_transfers(bool enable) {
-        if (enable && !scratch) scratch=std::make_unique<MembershipScratch>();
+    void reuse_transfers(bool enable,bool grouped=false) {
+        if (enable) scratch=std::make_unique<MembershipScratch>(grouped?index.groups():0);
         if (!enable) scratch.reset();
     }
+    U64 indexed_transfers() const {return scratch?scratch->indexed_batches():0;}
     auto route_stats() const {return route.network().stats();}
     bool anchored() const noexcept {return commuters && anchors.size()==regions;}
     U64 unloaded() const noexcept {return landings;}

@@ -16,8 +16,15 @@ jobs=${JOBS:-4}
 cmake -S . -B "$dest/build" "${args[@]}" -DMERIDIAN_BUILD_LABS=OFF -DMERIDIAN_STRICT=ON >"$dest/config.txt"
 cmake --build "$dest/build" --parallel "$jobs" --target meridian_core meridian_planet meridian_pixels \
   meridian_runtime_test meridian_entities_test meridian_road_network_test meridian_spatial_queries_test \
+  meridian_windows_test meridian_renewal_windows_test meridian_periodic_stream_test meridian_regions_test \
+  meridian_flow_reference_test meridian_local_transit_test meridian_matching_test \
   meridian_scheduled_test meridian_paged_test >"$dest/build.txt" 2>&1 || { tail -n 48 "$dest/build.txt"; exit 1; }
 cmake --install "$dest/build" --prefix "$dest/sdk" > "$dest/install.txt"
+cp -R examples/exact_windows "$dest/windows"
+cmake -S "$dest/windows" -B "$dest/windows-build" "${args[@]}" \
+  "-DMeridianEngine_DIR:PATH=$dest/sdk/lib/cmake/MeridianEngine" -DCMAKE_FIND_USE_PACKAGE_REGISTRY=OFF \
+  -DCMAKE_FIND_USE_SYSTEM_PACKAGE_REGISTRY=OFF >"$dest/windows-config.txt"
+cmake --build "$dest/windows-build" --parallel "$jobs" >"$dest/windows-build.txt" 2>&1 || { tail -n 48 "$dest/windows-build.txt"; exit 1; }
 cp -R examples/runtime_sandbox "$dest/app"
 cmake -S "$dest/app" -B "$dest/app-build" "${args[@]}" -DRIVERGATE_STRICT=ON -DRIVERGATE_WINDOW=OFF \
   "-DMeridianEngine_DIR:PATH=$dest/sdk/lib/cmake/MeridianEngine" -DCMAKE_FIND_USE_PACKAGE_REGISTRY=OFF \
@@ -63,9 +70,12 @@ run() {
   echo "test=$1 result=UNAVAILABLE"
   return 77
 }
-for target in runtime entities road_network spatial_queries scheduled paged; do
+for target in runtime windows renewal_windows periodic_stream regions flow_reference local_transit matching \
+    entities road_network spatial_queries scheduled paged; do
   run "./build/meridian_${target}_test"
 done
+run ./windows-build/exact_windows
+run ./windows-build/exact_streams
 run ./app-build/registration
 run ./app-build/river_checks ./app/inputs
 echo "sanitizer=$san result=PASS"

@@ -143,6 +143,22 @@ function observation(data,info,result,mask=0,width=1) {
     simMs:+t.advance_ms,publishMs:total(daily,'day_publication_ms'),drainMs:tail,
     loadMs:positive(restored.recovery_ms,'reload'),auditMs:positive(restored.validation_ms,'validation')
   };
+  if (info.selection) {
+    assert.ok(owners && grouped);
+    const held=one(data,'selection_views='),echo=one(data,'probe=');
+    match(held,{selection_views:days*2});
+    assert.ok(integer(held.held_rendered)<=integer(held.held_published) && +held.held_published<=+t.published);
+    const count=integer(echo.confirmed)-integer(held.next_pending);
+    assert.ok(count>=0 && +held.held_rendered<=+echo.confirmed && +held.next_pending<=+held.held_rendered);
+    assert.ok(number(held.echo_ms)>=0 && positive(held.stage_ms,'stage')<+t.advance_ms);
+    if (count) {
+      const strict=one(data,'input_to_committed_frame ');
+      match(strict,{n:count});
+      sum.committedP99=positive(strict.p99_ms,'commit tail');
+    }
+    sum.held=+held.held_rendered;
+    sum.pending=+held.next_pending;
+  } else assert.equal(data.all('selection_views=').length,0);
   if (owners) {
     assert.equal(jobs.length,days);
     const durations=jobs.map(x=>number(x.commit_ms));
@@ -189,7 +205,7 @@ const archive=name=>ss.parse(ss.readGroup(path.join(__dirname,'../docs/benchmark
 function part(data,info) {
   const [kind,lanes,days,width,repeats,...methods]=info.args.split(' ').map(x=>integer(x));
   const row=one(data,'micro='),runs=data.all('run=');
-  assert.ok(kind<=2 && width>=1 && width<=256 && methods.length>=2 && repeats>0 && days>0);
+  assert.ok(kind<=3 && width>=1 && width<=256 && methods.length>=2 && repeats>0 && days>0);
   match(row,{micro:kind,lanes,days,width,repeats,methods:methods.length});
   match(data.last,{isolated:1,comparisons:runs.length-1,differences:0,result:'PASS'});
   assert.equal(runs.length,repeats*methods.length);
@@ -198,15 +214,22 @@ function part(data,info) {
   assert.match(digest,/^\d+$/);
   if (kind) {
     assert.equal(lanes,1);
-    match(runs[0],{visits:6000*days,batches:6000*days,objects:40000*days*(kind===1?2:1)});
+    match(runs[0],{visits:6000*days,batches:6000*days,objects:kind===3?10720*days:40000*days*(kind===1?2:1)});
   } else assert.equal(+batches,Math.ceil(days*6000/width));
-  const values={};
+  const values={},phase=data.all('dep_ms=');
+  if (kind===3) assert.equal(phase.length,runs.length);
   for (const [index,r] of runs.entries()) {
     const run=Math.floor(index/methods.length),slot=index%methods.length;
     const method=methods[run%2?methods.length-1-slot:slot];
     match(r,{run,method,visits,releases,digest,objects,batches});
     const wall=positive(r.wall_ms,'wall');
     assert.ok(number(r.cpu_ms)>=0);
+    if (kind===3) {
+      const x=phase[index];
+      for (const field of ['dep_ms','traffic_ms','integral_ms','ownership_ms']) positive(x[field],field);
+      assert.ok(+x.integral_ms>=+x.ownership_ms && +x.dep_ms+ +x.traffic_ms+ +x.integral_ms<=wall+0.1);
+      assert.equal(integer(x.indexed_transfers)>0,!!(method&4));
+    }
     (values[method]??=[]).push(wall);
   }
   return {label:info.name,isolated:true,kind,lanes,days,width,repeats,visits,releases,digest,values};
@@ -275,6 +298,7 @@ function windowRun(data,info,mask,width) {
     const skipped=integer(flow.skipped_city_ticks);
     assert.ok(skipped<=4*n && (width===1?skipped===0:skipped>0));
   }
+  if (mask&131072) assert.ok(integer(one(data,'indexed_transfers=').indexed_transfers)>0 || checkpoint);
   if ((mask&256) && !(mask&(8192|16384))) assert.ok(integer(one(data,'shared_after_load=').shared_after_load)>0 || checkpoint);
   if (mask&4096) assert.ok(integer(one(data,'shared_after_load=').ordered_releases)>0 || checkpoint);
   if (mask&(8192|16384)) assert.ok(integer(one(data,'shared_after_load=').packed_moves)>0 || checkpoint);
@@ -437,13 +461,14 @@ function check(entry) {
   const mode=/ --temporal (\d+) (\d+)(?= (?:--uncapped )?--runtime(?:-ss)?$|$)/.exec(info.args);
   if (mode) {
     const mask=integer(mode[1]),width=integer(mode[2]);
-    assert.ok(mask<=131071 && (!(mask&512) || (mask&64)) && (!(mask&64) || (mask&32)) && width>=1 && width<=256 && ['replay','combined','observe'].includes(info.program));
+    assert.ok(mask<=262143 && (!(mask&512) || (mask&64)) && (!(mask&64) || (mask&32)) && width>=1 && width<=256 && ['replay','combined','observe'].includes(info.program));
     if (mask&65536) assert.ok(mask&16384,'combining groups requires a converging frontier');
     if (mask&32768) assert.ok((mask&1024) && (mask&64),'chain lending requires a parallel window');
     if (mask) match(one(data,'temporal_mask='),{temporal_mask:mask,max_width:width});
     if (info.program==='replay') return replayRun(data,info,mask,width);
     if (info.program==='observe') {
-      const plain={...info,args:info.args.replace(mode[0],'')};
+      const selection=info.args.includes(' --serve-selection --temporal ');
+      const plain={...info,selection,args:info.args.replace(mode[0],'').replace(' --serve-selection','')};
       if (width>1) {
         const uncapped=plain.args.endsWith(' --uncapped --runtime');
         const args=plain.args.replace(/ (?:--uncapped )?--runtime$/,'');

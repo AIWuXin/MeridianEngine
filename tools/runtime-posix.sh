@@ -34,12 +34,14 @@ for which in "${compilers[@]}"; do
   cmake --install "$b/build" --prefix "$b/installed" >"$b/install.txt"
   # All copied and generated inputs below belong to this new temp dir.
   cp -R examples/consumer "$b/small"
+  cp -R examples/exact_windows "$b/windows"
   cp -R examples/runtime_sandbox "$b/rivergate"
   mv "$b/installed" "$b/moved sdk"
   pushd "$b" >/dev/null
-  for app in small rivergate; do
+  for app in small rivergate windows; do
     flags=(-DRIVERGATE_STRICT=ON -DRIVERGATE_WINDOW=OFF -DBUILD_TESTING=ON)
     if [[ $app == small ]]; then flags=(-DCONSUMER_STRICT=ON -DCHECK_PUBLIC_HEADERS=ON); fi
+    if [[ $app == windows ]]; then flags=("-DCMAKE_CXX_FLAGS=-Wall -Wextra -Wpedantic -Werror"); fi
     cmake -S "$app" -B "$app-build" "${args[@]}" \
       "-DMeridianEngine_DIR:PATH=$b/moved sdk/lib/cmake/MeridianEngine" \
       -DCMAKE_FIND_USE_PACKAGE_REGISTRY=OFF -DCMAKE_FIND_USE_SYSTEM_PACKAGE_REGISTRY=OFF \

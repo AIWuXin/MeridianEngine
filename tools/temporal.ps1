@@ -11,16 +11,17 @@ param(
     [ValidateRange(1,50)][int]$Pairs=5,
     [ValidateRange(1,360)][int]$Days=1,
     [ValidateRange(1,8)][int]$YearRuns=2,
-    [ValidateRange(1,131071)][int]$CandidateMask=122599,
+    [ValidateRange(1,262143)][int]$CandidateMask=253671,
     [ValidateRange(2,256)][int]$CandidateWidth=256,
     [int[]]$Masks=@(0,1,2,3),
-    [ValidateRange(0,2)][int]$Component=0,
+    [ValidateRange(0,3)][int]$Component=0,
     [int[]]$Widths=@(1,8,32,64,128,256),
-    [ValidateRange(0,131071)][int]$GraphicMask=122599,
-    [ValidateRange(1,256)][int]$GraphicWidth=64,
-    [ValidateRange(0,11)][int]$JobMode=11,
+    [ValidateRange(0,262143)][int]$GraphicMask=253671,
+    [ValidateRange(1,256)][int]$GraphicWidth=48,
+    [ValidateRange(0,12)][int]$JobMode=12,
     [ValidateRange(0,4)][int]$Placement=2,
     [ValidateSet('both','limited','uncapped')][string]$Limiter='both',
+    [switch]$ServeSelection,
     [string]$Label=''
 )
 Set-StrictMode -Version Latest
@@ -29,8 +30,8 @@ $source=Split-Path -Parent $PSScriptRoot
 if ($Label -and $Label -notmatch '^[a-zA-Z0-9_-]+$') {throw 'Invalid label'}
 if ($TownLanes -ge $Lanes) {throw 'Invalid lane split'}
 if (!$PSBoundParameters.ContainsKey('Masks')) {
-    if ($Suite -eq 'Seats') {$Masks=@(5,6)}
-    if ($Suite -eq 'Decisions') {$Masks=@(5)}
+    if ($Suite -eq 'Seats') {$Masks=@(5,7)}
+    if ($Suite -eq 'Decisions') {$Masks=@(5,7)}
     if ($Suite -eq 'Proof') {$Masks=@($CandidateMask)}
 }
 if ($Suite -eq 'Proof' -and !$PSBoundParameters.ContainsKey('Widths')) {$Widths=@(1,$CandidateWidth)}
@@ -139,8 +140,9 @@ function Invoke-Pair([string[]]$Methods) {
 function Invoke-Display([int]$Count,[int]$Allocation,[string]$Policy) {
     $options=if ($Allocation) {"4 131072 1 4 1 $Placement"} else {'1 12288 1 0 0'}
     $clock=if ($Policy -eq 'uncapped') {' --uncapped'} else {''}
+    $selection=if ($Allocation -and $ServeSelection) {' --serve-selection'} else {''}
     $title=if ($Allocation) {'owners'} else {'flight'}
-    Invoke-Measurement "$title-$Policy" observe "30000000 4 3 2 1 1 $Allocation 1 1 1 1920 1 0 1 2400 $Lanes $TownLanes 8 37 $Count 60 $options --temporal $GraphicMask $GraphicWidth$clock --runtime"
+    Invoke-Measurement "$title-$Policy" observe "30000000 4 3 2 1 1 $Allocation 1 1 1 1920 1 0 1 2400 $Lanes $TownLanes 8 37 $Count 60 $options$selection --temporal $GraphicMask $GraphicWidth$clock --runtime"
 }
 function Invoke-Suite([string]$Kind) {
     if ($Kind -eq 'Build') {
@@ -154,8 +156,8 @@ function Invoke-Suite([string]$Kind) {
     }
     if ($Kind -in 'Off','Pairs') {New-Reference v040 $tag}
     if ($Kind -eq 'Quick') {
-        $tests=@('windows','renewal_windows','runtime','periodic_stream','matching','regions','local_transit','flow_reference')
-        $programs=@('meridian_replay','meridian_competition','meridian_temporal_lifetime')
+        $tests=@('scheduled','windows','renewal_windows','runtime','periodic_stream','matching','regions','local_transit','flow_reference')
+        $programs=@('meridian_replay','meridian_competition','meridian_decision_checks','meridian_temporal_lifetime')
         foreach ($name in $tests) {$programs+="meridian_${name}_test"}
         Build-Programs $source $Build $programs
         $filter='^Core\.('+($tests -join '|')+')$|^Labs\.(decisions_.*|temporal_(negative|restart|lifetime))$'

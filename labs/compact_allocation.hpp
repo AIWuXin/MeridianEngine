@@ -14,7 +14,7 @@ namespace lab::allocation {
 // at most 30,000 destinations, and priorities in [0,31].
 class Compact {
 public:
-    enum class Order {heap,blocks,simd,wide,packed,separate,detached};
+    enum class Order {heap,blocks,simd,wide,packed,separate,detached,hot};
     struct Decision {
         Proposal offer;
         U32 displaced;
@@ -155,6 +155,9 @@ private:
         auto load=[this](U32 j,U32 index) {
             const auto word=input_.choices.words[index];
             offers_[j]={word&65535u,((word&0x1f0000u)<<11)|index};
+            // An immutable address hint. Read the actual pool state
+            // again in proposal order, including repeated resources.
+            if constexpr (order==Order::hot) hint(&pools_[word&65535u]);
         };
         for (U32 j=0;j<used_;++j) load(j,queue_[j]);
         for (U32 j=0;j<fresh_count;++j) load(used_+j,4*(fresh_+j));
@@ -230,7 +233,7 @@ private:
                 if constexpr (order==Order::detached)
                     SeatBlock::replace_detached(front(item.resource),base+p.group*SeatBlock::width,
                                                 p.quota,rank,p.worst,p.group);
-                else if constexpr (order==Order::separate)
+                else if constexpr (order>=Order::separate)
                     SeatBlock::replace_separate(front(item.resource),base+p.group*SeatBlock::width,
                                                 p.quota,rank,p.worst,p.group);
                 else if constexpr (order==Order::wide) SeatBlock::replace_wide(base,rank,p.worst,p.group);
@@ -324,6 +327,7 @@ private:
     template<bool trace> U32 dispatch(U32 budget,Decision* journal) noexcept {
         if (order_==Order::heap) return run<Order::heap,trace>(budget,journal);
 #if defined(MERIDIAN_SEAT_AVX2)
+        if (order_==Order::hot) return run<Order::hot,trace>(budget,journal);
         if (order_==Order::detached) return run<Order::detached,trace>(budget,journal);
         if (order_==Order::separate) return run<Order::separate,trace>(budget,journal);
         if (order_>=Order::wide && SeatBlock::wide()) return run<Order::wide,trace>(budget,journal);

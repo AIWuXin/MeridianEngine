@@ -7,8 +7,8 @@ namespace lab {
 // No option, trace or cached proof belongs to the host archive.
 struct Temporal {
     static constexpr U32 pages=1,stream=2,route=4,streets=8,transfers=16,windows=32,split=64,gates=128,cohorts=256,flows=512,lending=1024,arrivals=2048;
-    static constexpr U32 queues=4096,packs=8192,converge=16384,early=32768,splice=65536;
-    static constexpr U32 supported=pages|stream|route|streets|transfers|windows|split|gates|cohorts|flows|lending|arrivals|queues|packs|converge|early|splice;
+    static constexpr U32 queues=4096,packs=8192,converge=16384,early=32768,splice=65536,indexed=131072;
+    static constexpr U32 supported=pages|stream|route|streets|transfers|windows|split|gates|cohorts|flows|lending|arrivals|queues|packs|converge|early|splice|indexed;
     U32 flags{},width=1;
     bool enabled(U32 bit) const noexcept {return (flags&bit)!=0;}
     WorkerLending policy() const noexcept {
@@ -31,7 +31,7 @@ struct Temporal {
         if (s.workshops) s.workshops->stream_cycles=enabled(stream);
         if (enabled(route) && s.districts) static_cast<void>(s.districts->prepare_hubs());
         if (enabled(streets)) for (auto& city:s.cities) city.prepare_alternative();
-        if (s.districts) s.districts->reuse_transfers(enabled(transfers));
+        if (s.districts) s.districts->reuse_transfers(enabled(transfers|indexed),enabled(indexed));
         if (s.settlements) s.settlements->active_mask(enabled(gates),enabled(arrivals));
         // Sharing adjacent choices helps clustered origins. The broader
         // frontier map can also find converging trips on a grid.
@@ -48,6 +48,7 @@ struct Temporal {
     void report(const Scenario& s) const {
         if (!flags || !s.districts) return;
         const auto rs=s.districts->route_stats();
+        if (enabled(indexed)) std::cout<<"indexed_transfers="<<s.districts->indexed_transfers()<<'\n';
         U64 saved=0,releases=0,packed=0;
         for (const auto& city:s.cities) {
             saved+=city.transport.shared_decisions();

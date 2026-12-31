@@ -51,6 +51,40 @@ Trial cities(U32 type,U32 days,U32 method,U32 run) {
     result(run,method,t,ms,used,work);
     return t;
 }
+// Same migrations, ledger, traffic, ownership and final census as Year.
+// No roster work: these transfers use handles, never the row payload.
+Trial regional(const Population& residents,Executor& pool,U32 days,U32 method,U32 run) {
+    const auto bands=Scenario::residence(30'000'000,4,true);
+    regions::Fabric f(30'000'000,4,true,true,true,bands.offsets);
+    f.initialize(residents);
+    if (method&1) require(f.prepare_hubs(),"route index unavailable");
+    f.reuse_transfers((method&6)!=0,(method&4)!=0);
+    Trial t;
+    t.batches=t.visits=Tick{days}*Population::period;
+    regions::Fabric::Timing sum;
+    const auto cpu=bench::cpu_ms();
+    const auto start=ThreadWork::sample();
+    Stopwatch watch;
+    for (Tick at=1;at<=t.visits;++at) {
+        regions::Fabric::Timing sample;
+        f.step(at,pool,nullptr,&sample);
+        sum.departure+=sample.departure;
+        sum.traffic+=sample.traffic;
+        sum.integral+=sample.integral;
+        sum.ownership+=sample.ownership;
+    }
+    const auto ms=watch.ms();
+    const auto work=ThreadWork::since(start);
+    const auto used=bench::cpu_ms()-cpu;
+    t.digest=f.audit(residents,f.signature());
+    t.events=f.delivered_hops();
+    t.objects=f.unloaded();
+    std::cout<<"dep_ms="<<sum.departure<<" traffic_ms="<<sum.traffic
+             <<" integral_ms="<<sum.integral<<" ownership_ms="<<sum.ownership
+             <<" indexed_transfers="<<f.indexed_transfers()<<'\n';
+    result(run,method,t,ms,used,work);
+    return t;
+}
 Trial local(Executor& pool,U32 width,U32 days,U32 method,U32 run) {
     using namespace daily;
     Settlements towns(basin_bands({30'000'000,30'000,4,40,solar_spread}));
@@ -83,21 +117,24 @@ Trial local(Executor& pool,U32 width,U32 days,U32 method,U32 run) {
 int main(int argc,char** argv) try {
     using namespace lab;
     require(argc>=8,"usage: temporal_parts kind lanes days width repeats reference method...");
-    const auto kind=number(argv[1],0,2),lanes=number(argv[2],1,32),days=number(argv[3],1,360);
+    const auto kind=number(argv[1],0,3),lanes=number(argv[2],1,32),days=number(argv[3],1,360);
     const auto width=number(argv[4],1,256),repeats=number(argv[5],1,100);
     require(!kind || lanes==1,"individual city needs one lane");
     Executor pool(lanes);
     std::vector<U32> methods;
     for (int i=6;i<argc;++i) {
-        const auto option=number(argv[i],0,kind?63:27);
+        const auto option=number(argv[i],0,kind==3?7:kind?63:27);
         methods.push_back(option);
     }
     std::cout<<"micro="<<kind<<" lanes="<<lanes<<" days="<<days<<" width="<<width
              <<" repeats="<<repeats<<" methods="<<methods.size()<<std::endl;
+    Population residents;
+    if (kind==3) residents.rows.append(30'000'000);
     std::optional<Trial> reference;
     for (U32 i=0;i<repeats;++i) {
         for (auto m:methods) {
-            const auto trial=kind?cities(kind,days,m,i):local(pool,width,days,m,i);
+            const auto trial=kind==3?regional(residents,pool,days,m,i):
+                kind?cities(kind,days,m,i):local(pool,width,days,m,i);
             require(!reference || *reference==trial,"independent component divergence");
             reference=trial;
         }

@@ -6,6 +6,27 @@ namespace lab::bench {
 // Coverage counts logical ticks once. Latency samples are indivisible host
 // commits. Never duplicate an amortized duration into a step histogram.
 struct TemporalClock {
+    // Sample only at report boundaries. GetSystemTimes sums every logical
+    // processor in this processor group. Its interval includes the host's
+    // save/load pause, so report raw process time for that same interval.
+    // These counters never enter the committed-rate denominator.
+    struct Host {
+        U64 capacity{},busy{};
+        static Host read() noexcept {
+#ifdef _WIN32
+            FILETIME idle{},kernel{},user{};
+            if (GetSystemTimes(&idle,&kernel,&user)) {
+                auto ticks=[](const FILETIME& t){return (U64{t.dwHighDateTime}<<32)+t.dwLowDateTime;};
+                const auto all=ticks(kernel)+ticks(user);
+                if (all>=ticks(idle)) return {all,all-ticks(idle)};
+            }
+#endif
+            return {};
+        }
+    };
+    Host host=Host::read();
+    double excluded_cpu{};
+
     Samples commits;
     Tick steps{},previous{},max_steps{};
     U64 periods{},previous_batches{},checkpoints{},peak_cycles{};
@@ -56,6 +77,7 @@ struct TemporalClock {
     void cut(const Timeline& clock) {
         const auto wall=clock.start.ms()-clock.excluded;
         const auto cpu=cpu_ms()-clock.cpu-clock.excluded_cpu;
+        const auto current=Host::read();
         const auto elapsed=wall-last;
         const auto rate=static_cast<double>(steps-previous)*1000./elapsed;
         ++periods;
@@ -63,7 +85,18 @@ struct TemporalClock {
         std::cout<<std::fixed<<std::setprecision(6)
                  <<"temporal_day="<<steps/Population::period<<" steps="<<steps-previous
                  <<" wall_ms="<<elapsed<<" cpu_ms="<<cpu-last_cpu<<" steps_per_s="<<rate
-                 <<" commits="<<commits.data.size()-previous_batches<<std::endl;
+                 <<" commits="<<commits.data.size()-previous_batches;
+        if (host.capacity && current.capacity>host.capacity && current.busy>=host.busy) {
+            const auto capacity=static_cast<double>(current.capacity-host.capacity)*.0001;
+            const auto busy=static_cast<double>(current.busy-host.busy)*.0001;
+            const auto process=cpu-last_cpu+clock.excluded_cpu-excluded_cpu;
+            std::cout<<" capacity_ms="<<capacity<<" busy_incl_save_ms="<<busy
+                     <<" process_incl_save_ms="<<process
+                     <<" other_pct="<<std::max(0.,busy-process)*100./capacity;
+        }
+        std::cout<<std::endl;
+        host=current;
+        excluded_cpu=clock.excluded_cpu;
         last=wall;
         last_cpu=cpu;
         previous=steps;

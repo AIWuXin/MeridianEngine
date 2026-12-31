@@ -210,8 +210,8 @@ void background_versions() {
         }
     }
 }
-void reusable_transfers() {
-    MembershipScratch scratch;
+void reusable_transfers(U32 limit) {
+    MembershipScratch scratch(limit);
     for (auto n:{200u,12289u}) {
         MembershipState start{19,{}};
         for (U32 id=0;id<n;++id) start.slots.push_back({1,id/1000,1+id%29});
@@ -238,9 +238,36 @@ void reusable_transfers() {
         }
         CHECK(guard.snapshot()==start);
     }
+    CHECK(scratch.indexed_batches()==(limit>=19?602u:0u));
+}
+void indexed_edges() {
+    MembershipScratch scratch(4);
+    MembershipState start{4,{{1,0,9},{1,0,6},{3,1,5},{1,3,12},{}}};
+    Membership index(start);
+    const auto guard=index.freeze();
+    const Move change{{1,1},0,0,34},remove{{1,1},0,no_group,0};
+    const Move a{{0,1},0,1,0},b{{0,1},0,3,0},c{{4,1},no_group,3,51};
+    // Duplicate edits into different destinations, reweight vs retirement,
+    // enrolment into two destinations, and a stale source generation.
+    for (const auto batch:{std::array{a,b},std::array{change,remove},
+                           std::array{c,Move{{4,3},no_group,1,1}},
+                           std::array{a,Move{{2,1},1,2,4}}}) {
+        CHECK(!index.apply(batch,&scratch));
+        CHECK(index.snapshot()==start && index.audit() && !scratch.indexed_batches());
+    }
+    CHECK(index.apply(std::array{remove,a},&scratch));
+    CHECK(index.units()==26 && index.audit() && scratch.indexed_batches()==1);
+    CHECK(index.apply(std::array{c,Move{{1,3},no_group,2,2}},&scratch));
+    CHECK(index.units()==79 && index.audit() && scratch.indexed_batches()==1);
+    CHECK(index.apply(std::array{Move{{4,1},3,3,1}},&scratch));
+    CHECK(index.units()==29 && index.audit() && scratch.indexed_batches()==2);
+    CHECK(guard.snapshot()==start);
 }
 int main() {
-    reusable_transfers();
+    reusable_transfers(0);
+    reusable_transfers(18);
+    reusable_transfers(19);
+    indexed_edges();
     background_versions();
     accumulation();
     ownership();

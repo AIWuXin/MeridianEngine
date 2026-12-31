@@ -1,0 +1,82 @@
+@@run {"name":"w256-m253671-1","program":"combined","args":"30000000 4 18 360 1 2 2 1 0 1 1 1 8 37 12 --temporal 253671 256 --runtime","exit":0,"wall":192.015944,"cpu":2025.34375,"peakBytes":6255513600,"utc":"2026-12-31T18:01:05.6699701Z","revision":"b58fa1e2a3e040a2b520ae5c528a4378b9c475a6","dirty":true,"binary":"E398DAD80D5DD08839355DE0283CF5653271B5BE298EDDAC136A71659088ACE9"}
+combined seed=464384013 rows=30000000 cities=4 lanes=18 days=360 reload=1 regions=2 trace=2 workshops=1 prepared=0 local=1 basins=1 capital=1 grain=8 flags=37 main_lanes=6 town_lanes=12 warmup_ticks=0
+temporal_mask=253671 max_width=256
+initialize_ms=3072.66
+process working_set_bytes=2516643840 peak_working_set_bytes=2836205568 private_bytes=2550779904
+save_ms=2015.8 bytes=2373744391
+load_ms=3959.01
+process working_set_bytes=5040570368 peak_working_set_bytes=5486272512 private_bytes=5290143744
+temporal_day=30 steps=180000 wall_ms=14159.767100 cpu_ms=166125.000000 steps_per_s=12712.073492 commits=990
+temporal_day=60 steps=180000 wall_ms=13705.383100 cpu_ms=163671.875000 steps_per_s=13133.525614 commits=990
+temporal_day=90 steps=180000 wall_ms=14325.320300 cpu_ms=163484.375000 steps_per_s=12565.164075 commits=990
+temporal_day=120 steps=180000 wall_ms=14599.711000 cpu_ms=169000.000000 steps_per_s=12329.011170 commits=990
+temporal_day=150 steps=180000 wall_ms=14605.034900 cpu_ms=171625.000000 steps_per_s=12324.516938 commits=990
+temporal_day=180 steps=180000 wall_ms=14423.220400 cpu_ms=170000.000000 steps_per_s=12479.875854 commits=990
+temporal_day=210 steps=180000 wall_ms=13877.263200 cpu_ms=165921.875000 steps_per_s=12970.857251 commits=990
+temporal_day=240 steps=180000 wall_ms=14814.110800 cpu_ms=167125.000000 steps_per_s=12150.577408 commits=990
+temporal_day=270 steps=180000 wall_ms=14423.608200 cpu_ms=164843.750000 steps_per_s=12479.540314 commits=990
+temporal_day=300 steps=180000 wall_ms=14655.712700 cpu_ms=171531.250000 steps_per_s=12281.900149 commits=990
+temporal_day=330 steps=180000 wall_ms=17843.792600 cpu_ms=173843.750000 steps_per_s=10087.541591 commits=990
+temporal_day=360 steps=180000 wall_ms=19089.136700 cpu_ms=165000.000000 steps_per_s=9429.446854 commits=990
+regions=30000 geography=11038280257852382619 anchored_commuters=12000000 trips=3653874 passenger_moves=58461984 peak_passengers_in_transit=6880 units_delivered=175385952 hops=123705143 integrated_person_ticks=64800000000000 windows=45574662 equivalent_member_updates=638558039264
+workshops=7500000 layout=1 arrivals=57600000 team_jobs=14400000 deadline=800 late_jobs=8048880 independent_jobs=2685600000 unused_work=10763916840 work_digest=12643224425730060749
+ordered_joins=0 sorted_joins=408150
+crossing seed=42 records=100000 nodes=14355 links=36032 sent=40000 delivered=40000 hops=1040520960 last_tick=2155659 longest=1462 wait_sum=47445120 peak_queue=710 peak_pending=0 requeued=0 on_closed_link=14400 cache_hits=0 builds=0 invalidated=0 expanded=0 digest=9584167893392238195
+street_cells=51714 connected=50569 footpaths=7293 original_links=123046 nodes=14355 links=36032 graph_bytes=6532248 longest_approach=134 homes=7245 workplaces=819 wells=302 isolated_homes=0 isolated_sites=0 main_quota=10 north_quota=9 streets_digest=1859965753644725122
+capital_plan=13423725946605692340 global_first=0 global_count=40000 homeward_trips=14400000 homeward_arrived=40000 homeward_hops=1021458240 homeward_wait=6123240 homeward_digest=4142668859209076369 outward_units=36000000
+districts=29996 agents=11840000 share=40 stagger=250 signature=2984762840032913761 sent=8524727459 arrived=8524568730 hops=25962436082 travel_ticks=348687740741 wait_ticks=215999697034 changed=2633298758 arrival_digest=17474382643399356183
+visited=1866998176 possible=64791360000 peak_active=200415 peak_queued=126240 memory_bytes=94720000 idle_payload_bytes=0 choice_bytes=0
+initial_ordinary=29996 first_min=100 first_p25=100 first_p50=542 first_p75=1648 first_p90=2500 first_max=2500 at_floor=9848 at_cap=6592 initial_layout=16165888292725864138
+coverage_level=7 cells=98304 empty_cells=93492 empty_area_pct=94.751026 empty_land_sample_pct=88.046730
+audit_ms=746.505400 visits=10800000000 trips=57600000 digest=10000152939697370900
+process working_set_bytes=6254313472 peak_working_set_bytes=6255513600 private_bytes=6486405120
+program_ms=190721.466600 process_cpu_ms=2024156.250000
+city_streams=11880 skipped_city_ticks=6702813 consumed_arrivals=57600000
+runtime_steps=2160000 runtime_boundary=2160000 archive_schema=7941 reattached=1 primary=6 independent=12 joins=11880 fallback_steps=0 system_10=2160000 system_20=11880 system_30=2160000 system_40=2160000 system_50=11880
+indexed_transfers=1706952
+shared_after_load=0 ordered_releases=57923264 packed_moves=3398192392
+route_index=1 bytes_used=1249088 via_hubs=120243021 queries=123701912 labels=0 evictions=0 overlay_updates=721 hub_fallback=0
+commit_latency n=11880 mean_ms=15.194215 p50_ms=14.245600 p95_ms=34.749600 p99_ms=84.739900 max_ms=111.748700 worst_index=10662
+commit_phase=0 count=360 ticks=459 wall=362.514200 primary=359.734400 people=15.075200 city=278.565700 region=56.025600 jobs=10.316200 town=100.736200 wait=0.000000 city0=106.979600 city1=238.081400 city2=239.625900 city3=241.516400
+commit_phase=1 count=359 ticks=35541 wall=11151.451100 primary=11086.798600 people=1692.951800 city=9410.247000 region=1410.459500 jobs=1664.187900 town=2714.511900 wait=0.000000 city0=6809.010300 city1=9016.383700 city2=8937.669500 city3=8858.183700
+commit_phase=100 count=360 ticks=360 wall=1012.290100 primary=1009.405000 people=10.079500 city=922.122600 region=18.229300 jobs=53.694600 town=334.104500 wait=0.000000 city0=546.738700 city1=823.974800 city2=824.764600 city3=811.979400
+commit_phase=101 count=360 ticks=91913 wall=29500.042900 primary=29439.848200 people=3372.210900 city=21791.704400 region=4876.719500 jobs=7623.360000 town=8078.729100 wait=0.000000 city0=21529.763600 city1=19605.761300 city2=19565.952300 city3=19370.707500
+commit_phase=110 count=1 ticks=256 wall=89.604000 primary=89.456900 people=7.020600 city=68.171700 region=14.634300 jobs=21.161200 town=24.520400 wait=0.000000 city0=68.166500 city1=56.573700 city2=56.983400 city3=58.260500
+commit_phase=357 count=359 ticks=91904 wall=10603.339700 primary=10551.328300 people=2789.299100 city=8113.400800 region=4420.690100 jobs=2377.691800 town=7852.936200 wait=49.662800 city0=8108.291800 city1=2814.632000 city2=2779.866000 city3=2790.497000
+commit_phase=366 count=1 ticks=256 wall=21.240300 primary=19.312200 people=10.164900 city=13.644200 region=11.239300 jobs=5.603900 town=21.053100 wait=1.756900 city0=13.627500 city1=4.189800 city2=13.262200 city3=4.682600
+commit_phase=613 count=359 ticks=91904 wall=6114.317300 primary=5397.940400 people=3278.031200 city=3244.783400 region=4170.801600 jobs=2123.742000 town=6029.332800 wait=709.765300 city0=3243.614000 city1=0.993700 city2=0.683000 city3=0.565700
+commit_phase=622 count=1 ticks=256 wall=16.190600 primary=16.186000 people=9.194400 city=9.340400 region=9.680900 jobs=6.770600 town=15.372000 wait=0.000000 city0=9.337400 city1=0.001800 city2=0.001000 city3=0.000900
+commit_phase=869 count=359 ticks=91904 wall=5282.463200 primary=4306.803100 people=3408.206100 city=1430.577300 region=4244.117800 jobs=1809.969800 town=5223.637600 wait=969.707100 city0=1428.710700 city1=0.744900 city2=0.525500 city3=0.389700
+commit_phase=878 count=1 ticks=256 wall=12.857300 primary=10.163500 people=9.444500 city=2.921700 region=10.101000 jobs=4.683000 town=12.830900 wait=2.679000 city0=2.918700 city1=0.001400 city2=0.001100 city3=0.000700
+commit_phase=1125 count=359 ticks=62825 wall=3678.994000 primary=3052.327300 people=2449.582600 city=313.398800 region=3005.009900 jobs=779.465400 town=3633.272400 wait=621.637300 city0=311.748300 city1=0.588400 city2=0.390500 city3=0.330700
+commit_phase=1134 count=1 ticks=166 wall=8.633400 primary=6.515200 people=5.781200 city=0.915500 region=6.475400 jobs=2.228700 town=8.605000 wait=2.106100 city0=0.911100 city1=0.001700 city2=0.001500 city3=0.001500
+commit_phase=1300 count=360 ticks=360 wall=152.780100 primary=75.658400 people=13.557600 city=6.251400 region=41.752900 jobs=10.291600 town=143.763500 wait=73.422300 city0=4.864600 city1=0.407200 city2=0.287900 city3=0.270900
+commit_phase=1301 count=360 ticks=92160 wall=5830.903200 primary=4189.012600 people=3529.561700 city=58.027600 region=4125.738000 jobs=1058.377200 town=5808.699600 wait=1636.520700 city0=57.153300 city1=0.505500 city2=0.422500 city3=0.330900
+commit_phase=1557 count=360 ticks=92160 wall=5992.652500 primary=4287.814000 people=3565.370000 city=16.024500 region=4245.209700 jobs=1021.567600 town=5971.874500 wait=1699.455400 city0=14.693200 city1=0.663000 city2=0.515300 city3=0.428100
+commit_phase=1813 count=360 ticks=92160 wall=5668.138900 primary=4163.070700 people=3552.434400 city=2.491800 region=4106.383500 jobs=954.434200 town=5652.441400 wait=1499.794100 city0=0.725500 city1=0.569000 city2=0.469400 city3=0.404200
+commit_phase=2069 count=360 ticks=92160 wall=5918.638800 primary=4226.625900 people=3543.595200 city=2.439600 region=4181.073900 jobs=943.522100 town=5903.005700 wait=1686.705900 city0=0.712200 city1=0.603000 city2=0.485300 city3=0.425100
+commit_phase=2325 count=360 ticks=92160 wall=5734.945300 primary=4392.704300 people=3526.148100 city=2.421900 region=4361.203900 jobs=940.305600 town=5689.772400 wait=1336.789300 city0=0.725700 city1=0.599200 city2=0.481500 city3=0.439500
+commit_phase=2581 count=360 ticks=78480 wall=4557.811500 primary=3775.282300 people=2997.486900 city=2.532600 region=3745.546100 jobs=799.640700 town=4491.911700 wait=777.347700 city0=0.669300 city1=0.558100 city2=0.453400 city3=0.400600
+commit_phase=2799 count=360 ticks=360 wall=139.405900 primary=68.079500 people=13.506700 city=2.826100 region=41.190800 jobs=6.674400 town=131.156400 wait=67.797100 city0=1.344300 city1=0.432700 city2=0.293000 city3=0.272100
+commit_phase=2800 count=360 ticks=72000 wall=4118.437300 primary=3427.782600 people=2749.176300 city=1.973200 region=3387.728600 jobs=724.979200 town=4038.295700 wait=685.561300 city0=0.454000 city1=0.388500 city2=0.365600 city3=0.312800
+commit_phase=3000 count=360 ticks=360 wall=157.127000 primary=152.201300 people=13.187500 city=61.438100 region=69.966400 jobs=3.719400 town=130.374500 wait=3.342900 city0=58.703000 city1=0.987200 city2=0.621100 city3=0.610900
+commit_phase=3001 count=360 ticks=92160 wall=12237.749400 primary=12204.561300 people=3524.794000 city=11649.962200 region=4250.050100 jobs=541.851900 town=6684.511000 wait=0.000000 city0=11648.766200 city1=0.466800 city2=0.420200 city3=0.322700
+commit_phase=3257 count=360 ticks=92160 wall=8065.890800 primary=7763.559100 people=3172.860600 city=7156.007300 region=4088.026500 jobs=588.421900 town=7191.016800 wait=299.048700 city0=7154.548700 city1=1.044300 city2=0.900500 city3=0.820900
+commit_phase=3513 count=360 ticks=92160 wall=5917.539600 primary=4301.403100 people=3296.624800 city=3052.390300 region=4116.116000 jobs=848.710000 town=5898.883000 wait=1609.950500 city0=3050.375300 city1=0.895600 city2=0.764600 city3=0.681600
+commit_phase=3769 count=360 ticks=92160 wall=5076.094900 primary=4183.706700 people=3380.041200 city=1503.603400 region=4113.972400 jobs=900.649100 town=5017.971900 wait=887.061200 city0=1500.607800 city1=0.657300 city2=0.529100 city3=0.422300
+commit_phase=4025 count=360 ticks=62640 wall=3481.940300 primary=2913.604100 people=2421.030900 city=389.138000 region=2854.570600 jobs=630.074400 town=3425.535400 wait=563.406900 city0=387.322000 city1=0.568400 city2=0.431000 city3=0.364700
+commit_phase=4199 count=360 ticks=360 wall=136.799100 primary=67.643900 people=13.381600 city=5.525500 region=38.488900 jobs=6.635200 town=128.433200 wait=65.484600 city0=4.122800 city1=0.475600 city2=0.262500 city3=0.270300
+commit_phase=4200 count=360 ticks=92160 wall=5514.886700 primary=4094.447800 people=3507.645900 city=106.382400 region=4004.161500 jobs=926.135100 town=5486.385100 wait=1415.246000 city0=105.296800 city1=0.487800 city2=0.452900 city3=0.344200
+commit_phase=4456 count=360 ticks=92160 wall=5907.361400 primary=4214.413600 people=3522.953300 city=11.193300 region=4155.477200 jobs=934.194300 town=5885.266500 wait=1687.488600 city0=9.782000 city1=0.635100 city2=0.533000 city3=0.450400
+commit_phase=4712 count=360 ticks=92160 wall=5804.346900 primary=4227.089900 people=3506.853200 city=2.525600 region=4178.771300 jobs=938.999600 town=5778.559100 wait=1571.971500 city0=0.735900 city1=0.598500 city2=0.489100 city3=0.465400
+commit_phase=4968 count=360 ticks=92160 wall=5770.862500 primary=4237.496300 people=3494.083200 city=2.592300 region=4188.089000 jobs=941.323400 town=5744.429700 wait=1528.012900 city0=0.739200 city1=0.603500 city2=0.494400 city3=0.441500
+commit_phase=5224 count=360 ticks=92160 wall=5922.339600 primary=3788.480000 people=3548.483600 city=2.588000 region=3494.515700 jobs=947.850300 town=5912.229000 wait=2128.467100 city0=0.732300 city1=0.620600 city2=0.517200 city3=0.453600
+commit_phase=5480 count=360 ticks=92160 wall=5067.513200 primary=3473.443000 people=3442.928000 city=2.623900 region=995.205700 jobs=937.281700 town=5053.009700 wait=1588.899800 city0=0.741900 city1=0.616200 city2=0.504900 city3=0.433500
+commit_phase=5736 count=360 ticks=92160 wall=4868.789400 primary=3348.551200 people=3319.905200 city=2.532800 region=145.883400 jobs=915.835500 town=4855.335300 wait=1515.056200 city0=0.742900 city1=0.625100 city2=0.497100 city3=0.458000
+commit_phase=5992 count=360 ticks=2520 wall=265.108100 primary=130.279200 people=122.524800 city=2.135700 region=12.296500 jobs=27.049000 town=256.609600 wait=131.242000 city0=0.434100 city1=0.319200 city2=0.208100 city3=0.165600
+commit_phase=5999 count=360 ticks=360 wall=345.272100 primary=343.814800 people=13.330900 city=2.547400 region=321.006000 jobs=3.360300 town=81.868800 wait=0.000000 city0=0.894200 city1=0.549300 city2=0.392800 city3=0.460800
+window_exec=11880 ranges=9361 range_ticks=2157481 singles=2519 idle_system_ticks=0 batch_calls=18722 batch_ticks=4314962 max_steps=256 host_saves=1 runtime_events=0 town_owners=31578995 town_wakes=1867048443 town_blocks=3700758 primary_ticks=2160000 parallel_ranges=9361 parallel_ticks=2157481 assisted_ranges=7564 loans=44540
+window_cuts=1 request=7561 bound=0 command=1079 action=360 external=2880 observation=0 save=0 migration=0 feedback=0 missing=0 dependency=0 stale=0
+releases=30926964040 arrivals=8600222604 completions=2700000000 events_per_s=233917042.659955
+phase_totals_ms=1 input=313.461100 people=80848.507600 city=69647.968400 region=91516.608800 jobs=33034.758800 primary=153396.544700 town=139410.981600 tail_wait=26815.387200 finish=295.340700 max_primary_work=385081775 unit=cycles
+temporal_steps=2160000 advance_wall_ms=180522.061000 advance_cpu_ms=2012171.875000 commit_ms=180507.272600 host_ms=14.788400 checkpoint_excluded_ms=6354.171300 checkpoint_cpu_ms=6312.500000 windows=12 advance_steps_per_s=11965.296585 worst_steps_per_s=9429.446854 result=PASS

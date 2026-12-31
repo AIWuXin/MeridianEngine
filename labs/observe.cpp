@@ -163,7 +163,7 @@ struct Pace {
     U32 audit_lanes=0;
     Methods methods{12,0};
     Temporal temporal{};
-    bool uncapped=false;
+    bool uncapped=false,serve_selection=false;
     void configure(Scenario& world) const {
         methods.apply(world);
         if (temporal.flags) temporal.apply(world);
@@ -249,6 +249,7 @@ void run(Reference& ref,const fs::path& art,unsigned n,unsigned cities,unsigned 
 // actual watched residents. Only the producer reads simulation data.
 struct Observed : TrafficFrame {
     U32 probe=0;
+    bool at_wait=false;
     Clock::time_point accepted{};
 };
 template<class Solver> void paced(Reference& ref,const fs::path& art,unsigned n,unsigned cities,U32 regional,U32 rate,bool compact,U32 jobs,U32 workshops,bool local,bool basins,Viewport size,bool expanded,bool profile,bool retain,const Pace& pace) {
@@ -284,7 +285,7 @@ template<class Solver> void paced(Reference& ref,const fs::path& art,unsigned n,
              <<" initial_inherited="<<initial.inherited<<" initial_fallbacks="<<initial.fallbacks
              <<" initial_active="<<initial.pending<<std::endl;
     // Optional next-day proposals. Modes 1/2 prepare ahead of timing.
-    // Modes 3-11 include input preparation on the scheduled worker.
+    // Modes 3-12 include input preparation on the scheduled worker.
     // 4-9 use identical scattered choices with generic, compact heap,
     // SSE2, AVX2, packed and separate block cutoffs respectively.
     // Scratch is a deterministic function of the fixture and proposal
@@ -294,7 +295,7 @@ template<class Solver> void paced(Reference& ref,const fs::path& art,unsigned n,
         if constexpr (std::is_same_v<Solver,Matching>) return Matching(allocation::fixture(rows,wide,workers));
         else {
             using Order=allocation::Compact::Order;
-            const auto method=jobs==10?Order::detached:(jobs==9 || jobs==11)?Order::separate:jobs==8?Order::packed:
+            const auto method=jobs==12?Order::hot:jobs==10?Order::detached:(jobs==9 || jobs==11)?Order::separate:jobs==8?Order::packed:
                               jobs==7?Order::wide:jobs==6?Order::simd:Order::heap;
             return allocation::Compact(rows,wide,workers,method);
         }
@@ -368,6 +369,8 @@ template<class Solver> void paced(Reference& ref,const fs::path& art,unsigned n,
     std::vector<std::size_t> day_stops{0};
     day_ends.reserve(pace.days);
     U32 emitted=0,wait_calls=0,verified=0;
+    U32 staged_views=0,wait_published=0;
+    double stage_ms=0,echo_ms=0;
     double pacing_ms=0;
     Samples engine,real_lag;
     engine.data.reserve(ticks);
@@ -395,6 +398,11 @@ template<class Solver> void paced(Reference& ref,const fs::path& art,unsigned n,
                 writing.store(false);
                 require(id.info.tick==110,"wrong background file tick");
             };
+            // Retain only the presentation for both selectable residents
+            // at the *last committed* pre-deadline boundary. Nothing here
+            // can expose the unfinished assignment or a future world.
+            std::unique_ptr<std::array<TrafficFrame,2>> previous;
+            if (pace.serve_selection) previous=std::make_unique<std::array<TrafficFrame,2>>();
             U32 applied=0;
             U32 echoed=0;
             U64 last_slot=0;
@@ -454,13 +462,23 @@ template<class Solver> void paced(Reference& ref,const fs::path& art,unsigned n,
                                 if (pace.audit_lanes==1) receipt=allocation::inspect(plan,scattered);
                                 else {
                                     Executor verifier(pace.audit_lanes,pace.placement.setup());
-                                    receipt=jobs==11?allocation::inspect_extrema(plan,scattered,verifier):
+                                    receipt=jobs>=11?allocation::inspect_extrema(plan,scattered,verifier):
                                                      allocation::inspect_parallel(plan,scattered,verifier);
                                 }
                                 audit=check.ms();
                             }
                             return Completed{std::move(plan),receipt,setup,compute_ms,start.ms(),audit,recycled};
                         });
+                }
+                if (previous && i%Population::period==Population::period-1) {
+                    Stopwatch staging;
+                    for (U32 pick=0;pick<2;++pick) {
+                        auto& saved=(*previous)[pick];
+                        extract(world,saved,witness^pick,no_link,true,location,poses.get());
+                        require(saved.boundary==i,"wrong retained view boundary");
+                        ++staged_views;
+                    }
+                    stage_ms+=staging.ms();
                 }
                 Stopwatch simulation;
                 U32 moved=1;
@@ -484,7 +502,31 @@ template<class Solver> void paced(Reference& ref,const fs::path& art,unsigned n,
                 if (scheduled) {
                     if (!observed_ready && scheduled->ready()) observed_ready=i+1;
                     Stopwatch commit;
-                    if (auto result=scheduled->advance(i+1)) {
+                    auto publish_selection=[&] {
+                        const auto request=requested.load();
+                        if (request==echoed) return;
+                        Stopwatch echo;
+                        if (request!=applied) {
+                            applied=request;
+                            accepted=Clock::now();
+                        }
+                        const auto& saved=(*previous)[applied&1u];
+                        require(saved.boundary==i && scheduled->due()==i+1,"uncommitted presentation");
+                        if (ring.publish([&](Observed& out) {
+                            static_cast<TrafficFrame&>(out)=saved;
+                            out.at_wait=true;
+                            out.probe=applied;
+                            out.accepted=accepted;
+                        })) {
+                            ++wait_published;
+                            ++emitted;
+                            echoed=applied;
+                        }
+                        echo_ms+=echo.ms();
+                    };
+                    auto result=previous?scheduled->advance_wait(i+1,std::chrono::milliseconds(4),publish_selection):
+                                         scheduled->advance(i+1);
+                    if (result) {
                         require(i+1==scheduled->due() && result->plan.finished(),"early or incomplete plan publication");
                         const bool checked=pace.audit_lanes && i+1<ticks;
                         require(result->receipt.has_value()==checked,"missing or premature validation");
@@ -527,6 +569,7 @@ template<class Solver> void paced(Reference& ref,const fs::path& art,unsigned n,
                 if (publish) {
                     if (ring.publish([&](Observed& out){
                         extract(world,out,witness^(applied&1u),no_link,true,location,poses.get());
+                        out.at_wait=false;
                         out.probe=applied;
                         out.accepted=accepted;
                     })) {
@@ -586,7 +629,10 @@ template<class Solver> void paced(Reference& ref,const fs::path& art,unsigned n,
     U32 peak_bins=0,peak_sprites=0;
     U64 peak_agents=0;
     U32 work_frames=0,street_frames=0;
-    Samples to_boundary,to_gpu;
+    Samples to_boundary,to_gpu,to_committed;
+    U32 confirmed_wait=0;
+    Tick held_at=0;
+    std::vector<Clock::time_point> served;
     U32 issued=0,confirmed=0;
     auto sent=t0,next_probe=t0+std::chrono::milliseconds(13);
     // The initial snapshot (boundary zero) was already drawn before t0.
@@ -629,12 +675,23 @@ template<class Solver> void paced(Reference& ref,const fs::path& art,unsigned n,
                 last_boundary=read->boundary;
                 last_update=rendered;
             }
+            if (!served.empty() && read->boundary>held_at) {
+                for (auto when:served) to_committed.add(ms(rendered-when));
+                served.clear();
+            }
             if (read->probe>confirmed) {
                 require(read->probe==issued && read->track.id==(witness^(issued&1u)) &&
                         read->accepted>=sent,"invalid selection echo");
                 confirmed=issued;
                 to_boundary.add(ms(read->accepted-sent));
                 to_gpu.add(ms(rendered-sent));
+                if (read->at_wait) {
+                    require(pace.serve_selection && read->boundary%Population::period==Population::period-1,
+                            "invalid retained frame");
+                    held_at=read->boundary;
+                    served.push_back(sent);
+                    ++confirmed_wait;
+                } else if (pace.serve_selection) to_committed.add(ms(rendered-sent));
             }
             work_frames+=view.team_visible;
             if (read->local && !read->local.trips.empty() && view.camera.zoom()<5.2 &&
@@ -747,6 +804,15 @@ template<class Solver> void paced(Reference& ref,const fs::path& art,unsigned n,
                  <<" end=gpu_wait\n";
         to_boundary.print("input_to_boundary");
         to_gpu.print("input_to_render");
+        if (pace.serve_selection) {
+            require(staged_views==2*pace.days && confirmed_wait<=wait_published &&
+                    served.size()+to_committed.data.size()==confirmed,"stale presentation count");
+            std::cout<<"selection_views="<<staged_views<<" held_published="<<wait_published
+                     <<" held_rendered="<<confirmed_wait<<" stage_ms="<<stage_ms<<" echo_ms="<<echo_ms
+                     <<" next_pending="<<served.size()<<" next_pending_max_ms="
+                     <<(served.empty()?0.:ms(stop_time-served.front()))<<'\n';
+            if (!to_committed.data.empty()) to_committed.print("input_to_committed_frame");
+        }
     }
     engine.print(windowed?"paced_commit":"paced_engine");
     if (!pace.uncapped) real_lag.print("paced_deadline_lag");
@@ -862,6 +928,8 @@ int main(int argc,char** argv) try {
     const bool uncapped=argc>1 && std::string_view(argv[argc-1])=="--uncapped";
     if (uncapped) --argc;
     const auto temporal=Temporal::parse(argc,argv);
+    const bool serve=argc>1 && std::string_view(argv[argc-1])=="--serve-selection";
+    if (serve) --argc;
     const unsigned n = argc>1 ? number(argv[1],100'000,30'000'000) : 400'000;
     const unsigned cities = argc>2 ? number(argv[2],1,8) : 4;
     // Modes 0/1 keep the original four-way offline comparison and optional
@@ -879,11 +947,12 @@ int main(int argc,char** argv) try {
     // Keep historical CLI invocations as controls. The interactive viewer
     // uses retained detail by default.
     const bool retain=argc>14 && number(argv[14],0,1);
-    const auto jobs=argc>7?number(argv[7],0,mode>=2?11:4):0u;
+    const auto jobs=argc>7?number(argv[7],0,mode>=2?12:4):0u;
     Pace pace;
     pace.registered=registered;
     pace.temporal=temporal;
     pace.uncapped=uncapped;
+    pace.serve_selection=serve;
     if (mode>=2) {
         pace.stress=true;
         pace.hz=argc>15?number(argv[15],20,10000):2000;
@@ -910,6 +979,8 @@ int main(int argc,char** argv) try {
         require(!pace.recycle || (jobs>=8 && pace.days>1),"reuse needs multiple packed allocations");
         require(!jobs || jobs>=3 || pace.days==1,"preloaded allocation requires a single day");
     }
+    require(!serve || (jobs>=3 && temporal.enabled(Temporal::windows)),
+            "responsive selection needs a scheduled worker and a windowed display");
     require(!uncapped || (pace.stress && pace.wall_publish && !profile),
             "uncapped measurement requires wall-time rendering without profiling");
     require(!temporal.enabled(Temporal::windows) ||
@@ -918,7 +989,7 @@ int main(int argc,char** argv) try {
             (pace.methods.flags&Methods::wheel)),"windowed display needs a complete registered stress fixture");
     require(argc<=(pace.stress?28:15) && (!profile || realtime),
         "usage: observe rows cities mode regions save_rate compact jobs workshops local basins width "
-        "expanded profile retain [target_hz lanes town_lanes grain flags days publish_hz input_lanes budget wall_publish audit_lanes recycle placement] [--temporal mask width] [--uncapped] [--runtime]");
+        "expanded profile retain [target_hz lanes town_lanes grain flags days publish_hz input_lanes budget wall_publish audit_lanes recycle placement] [--serve-selection] [--temporal mask width] [--uncapped] [--runtime]");
     const Viewport size{width,width*9/16};
     const auto art = fs::absolute(argv[0]).parent_path()/"coast.atlas";
     Reference ref;
