@@ -67,6 +67,7 @@ class Fabric {
     DistrictBands bands;
     std::vector<Range> anchors;
     Accrual accrual;
+    std::unique_ptr<MembershipScratch> scratch;
     const Membership& index=accrual.membership();
     std::vector<Increment> credits;
     bool eager=false;
@@ -218,7 +219,7 @@ class Fabric {
             }
         }
     }
-    void integrate(Tick at,U32 t,Executor& pool) {
+    void integrate(Tick at,U32 t,Executor& pool,double* transfer_ms) {
         if (t==1) for (U32 g=0;g<large;++g) interrupt(g,1);
         if (t==2000 || t==4000) {
             interrupt(0,t==2000?period:1);
@@ -256,7 +257,10 @@ class Fabric {
                 }
             }
         });
-        require(accrual.apply(credits,moves),"invalid ownership transfer");
+        std::optional<Stopwatch> cost;
+        if (transfer_ms) cost.emplace();
+        require(accrual.apply(credits,moves,scratch.get()),"invalid ownership transfer");
+        if (transfer_ms) *transfer_ms=cost->ms();
         if (!oracle.empty()) for (auto& m:moves) {
             auto& rec=oracle[m.member.slot];
             require(rec.group==m.from,"duplicate move");
@@ -463,8 +467,24 @@ public:
             require(h.generation==1 && index.owner(h)==city,"traveller not resident");
         }
     }
-    bool step(Tick at,Executor& pool,proof::StepLog* log=nullptr) {
+    // Keep the exact shortcut index as the fallback on a small memory
+    // budget. The two frequently edited edges remain in its live overlay.
+    bool prepare_hubs() {return route.prepare_hubs(128ull<<20);}
+    void reuse_transfers(bool enable) {
+        if (enable && !scratch) scratch=std::make_unique<MembershipScratch>();
+        if (!enable) scratch.reset();
+    }
+    auto route_stats() const {return route.network().stats();}
+    bool anchored() const noexcept {return commuters && anchors.size()==regions;}
+    U64 unloaded() const noexcept {return landings;}
+    U64 delivered_hops() const noexcept {return total_hops;}
+    // Observation only. Do not infer idleness from a lack of admissions.
+    [[nodiscard]] bool busy_route() const noexcept {return route.counts().total()!=0;}
+    struct Timing { double departure{},traffic{},integral{},ownership{}; };
+    bool step(Tick at,Executor& pool,proof::StepLog* log=nullptr,Timing* split=nullptr) {
         require(at<=BridgePlan::end_tick && route.now()+1==at && cadence.now()+1==at,"regional time mismatch");
+        std::optional<Stopwatch> profile;
+        if (split) profile.emplace();
         const auto t=1+static_cast<U32>((at-1)%period);
         moves.clear();
         if (t==closure || t==opening) {
@@ -474,8 +494,11 @@ public:
         auto* transport=log?&log->region:nullptr;
         if (transport) transport->reset();
         dispatch(at,t,transport);
+        if (split) split->departure=profile->ms();
         unload(at,transport);
-        integrate(at,t,pool);
+        if (split) split->traffic=profile->ms()-split->departure;
+        integrate(at,t,pool,split?&split->ownership:nullptr);
+        if (split) split->integral=profile->ms()-split->traffic-split->departure;
         if (log) {
             log->moves=moves;
             log->credits=credits;

@@ -2,6 +2,9 @@
 #include "ss_clock.hpp"
 #ifndef MERIDIAN_SS_REFERENCE
 #include "ss_options.hpp"
+#include "temporal.hpp"
+#include "temporal_clock.hpp"
+#include "temporal_history.hpp"
 #include "comparison.hpp"
 #endif
 #include <filesystem>
@@ -12,6 +15,9 @@ int main(int argc, char** argv) try {
 #ifndef MERIDIAN_SS_REFERENCE
     const bool registered=argc>1 && std::string_view(argv[argc-1])=="--runtime";
     if (registered) --argc;
+    const auto temporal=Temporal::parse(argc,argv);
+    const bool check_history=argc>1 && std::string_view(argv[argc-1])=="--history";
+    if (check_history) --argc;
 #endif
     namespace fs = std::filesystem;
     auto rows = argc > 1 ? number(argv[1],100'000,60'000'000) : 1'200'000u;
@@ -58,7 +64,10 @@ int main(int argc, char** argv) try {
 #ifdef MERIDIAN_SS_REFERENCE
     Executor pool(lanes);
 #else
-    Execution dispatch(lanes,town_lanes,registered);
+    require(!temporal.enabled(Temporal::windows) || registered,"windows need the registered host");
+    temporal.print();
+    Execution dispatch(lanes,town_lanes,registered,temporal.enabled(Temporal::split),
+                       temporal.enabled(Temporal::flows),temporal.enabled(Temporal::lending));
     auto& pool=dispatch.main;
 #endif
     auto w = std::make_unique<Scenario>();
@@ -66,6 +75,7 @@ int main(int argc, char** argv) try {
     w->initialize(rows,n,days,pool,true,regional,workshops,local,basins,expanded);
 #ifndef MERIDIAN_SS_REFERENCE
     methods.apply(*w);
+    temporal.apply(*w);
 #endif
     if (prepared) for (auto& c:w->cities) c.prepare_alternative();
     std::cout << "initialize_ms=" << init.ms() << '\n';
@@ -90,6 +100,10 @@ int main(int argc, char** argv) try {
     // Keep the original exact percentiles up to 360 days. For longer
     // runs release each 30-day sample set after reporting it.
     const bool segmented=days>360;
+#ifndef MERIDIAN_SS_REFERENCE
+    const bool history=(segmented || check_history) && local && regional && workshops && expanded;
+    require(!check_history || (history && checkpoint),"history requires a full fixture with a checkpoint");
+#endif
     const U32 retained=segmented?30:days;
     auto distribution=[&] {
         all.print("all_ticks");
@@ -130,6 +144,9 @@ int main(int argc, char** argv) try {
     remote.data.reserve(retained*(Crossing::cycle-601));
     rollover.data.reserve(retained);
     std::cout.flush();
+#ifndef MERIDIAN_SS_REFERENCE
+    bench::TemporalClock spans;
+#endif
     bench::Timeline measured;
     for (Tick tick = 0; tick < steps; ++tick) {
         if (checkpoint && tick==checkpoint_tick) {
@@ -141,9 +158,23 @@ int main(int argc, char** argv) try {
             Stopwatch read;
             std::ifstream input(path,std::ios::binary);
             ArchiveReader reader(input,{4ULL<<30,256});
+#ifdef MERIDIAN_SS_REFERENCE
             auto next = Scenario::load(reader);
+#else
+            auto next = Scenario::load(reader,history?Scenario::Reader::reference:Scenario::Reader::standard);
+#endif
 #ifndef MERIDIAN_SS_REFERENCE
+            if (history) {
+                std::cout<<"history_first_load_ms="<<read.ms()<<'\n';
+                bench::after_reload(*w,*next,temporal);
+                next.reset();
+                read=Stopwatch{};
+                std::ifstream again(path,std::ios::binary);
+                ArchiveReader second(again,{4ULL<<30,256});
+                next=Scenario::load(second);
+            }
             methods.apply(*next);
+            temporal.apply(*next);
             dispatch.attach(*next);
 #endif
             if (prepared) for (auto& c:next->cities) c.prepare_alternative();
@@ -165,6 +196,28 @@ int main(int argc, char** argv) try {
             measured.excluded_cpu+=bench::cpu_ms()-saved_cpu;
             measured.excluded+=paused.ms();
         }
+#ifndef MERIDIAN_SS_REFERENCE
+        if (temporal.enabled(Temporal::windows)) {
+            // A host return, a day boundary and a synchronous capture all
+            // require complete state, however much a solver can look ahead.
+            const auto day_end=(tick/Population::period+1)*Population::period;
+            const auto until=checkpoint && tick<checkpoint_tick?std::min(day_end,checkpoint_tick):day_end;
+            WindowTrace span;
+            span.trace.profile=trace!=0;
+            span.trace.counters=trace==2;
+            const auto started=span.trace.counters?ThreadWork::sample():0;
+            const auto result=dispatch.runtime->window(*w,std::min<Tick>(temporal.width,until-tick),trace?&span:nullptr);
+            const auto cycles=started?ThreadWork::since(started):0;
+            spans.add(result.steps,span,span.trace.watch.ms(),cycles,trace!=0);
+            tick+=result.steps-1;
+            if (checkpoint && tick+1==checkpoint_tick) ++spans.checkpoints;
+            if (tick+1==day_end && (day_end%(30*Population::period)==0 || day_end==steps)) {
+                if (history) bench::history_segment(*w);
+                spans.cut(measured);
+            }
+            continue;
+        }
+#endif
         Scenario::Trace timing;
         timing.counters=trace==2;
         auto start_work=timing.counters?ThreadWork::sample():0;
@@ -229,6 +282,9 @@ int main(int argc, char** argv) try {
             // aggregate report below still covers every step, including
             // the whole first day and all subsequent month boundaries.
             constexpr Tick block=30*Crossing::cycle;
+#ifndef MERIDIAN_SS_REFERENCE
+            if (history && (tick+1==steps || (tick+1)%block==0)) bench::history_segment(*w);
+#endif
             if (tick+1==steps || (tick+1)%block==0) measured.cut((tick+1)/Crossing::cycle);
             if (days>=30 && (tick+1)%block==0) {
                 const auto begin=all.data.end()-block;
@@ -247,7 +303,7 @@ int main(int argc, char** argv) try {
         }
     }
     if (!segmented) distribution();
-    if (trace) {
+    if (trace && !worst.empty()) {
         std::sort_heap(worst.begin(),worst.end(),slower);
         if (trace==2)
             std::cout<<"thread_counter="<<ThreadWork::unit<<" max_main_work="<<max_work
@@ -287,6 +343,11 @@ int main(int argc, char** argv) try {
     std::cout<<"program_ms="<<process.ms()<<" process_cpu_ms="<<bench::cpu_ms()<<'\n';
 #ifndef MERIDIAN_SS_REFERENCE
     dispatch.report(steps,*w);
+    temporal.report(*w);
+    if (temporal.enabled(Temporal::windows)) {
+        spans.report(measured,*dispatch.runtime,*w,days);
+        return 0;
+    }
 #endif
     measured.print();
 } catch (const std::exception& e) {

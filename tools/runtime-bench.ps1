@@ -88,13 +88,33 @@ try {
             -DRIVERGATE_WINDOW=OFF *> "$probe/configure.txt"
         $code=$LASTEXITCODE
         $message=[IO.File]::ReadAllText("$probe/configure.txt")
-        if ($code -ne 1 -or $message -notmatch 'Core Runtime API 1' -or
-            (Get-Content "$probe/build/CMakeCache.txt") -notcontains "MeridianEngine_DIR:PATH=$package") {
-            throw "Original SDK was accepted or failed for another reason. See $probe/configure.txt"
+        $version=[IO.File]::ReadAllText("$package/MeridianEngineConfigVersion.cmake")
+        if ($version -notmatch 'set\(PACKAGE_VERSION "(0\.[34]\.0)"\)') {throw 'Unexpected old SDK version'}
+        $prior=$Matches[1]
+        $message=$message.Replace('\','/')
+        if ($code -ne 1 -or !$message.Contains('0.5.0') -or !$message.Contains($prior) -or
+            !$message.Contains("$package/MeridianEngineConfig.cmake")) {
+            throw "Expected rejection of this exact package. See $probe/configure.txt"
         }
-        $message.Replace('\','/').Replace($probe.Replace('\','/'),'@probe') |
+        # Probe the capability check independently using a second copy.
+        # The unmodified exact-version check above fails before the
+        # exported target property can be read on either old release.
+        Copy-Item -LiteralPath "$probe/example" -Destination "$probe/capability" -Recurse
+        $file="$probe/capability/CMakeLists.txt"
+        $sourceText=[IO.File]::ReadAllText($file)
+        [IO.File]::WriteAllText($file,$sourceText.Replace('0.5.0 EXACT',"$prior EXACT"))
+        cmake -S "$probe/capability" -B "$probe/api" -G 'Visual Studio 17 2022' -A x64 "-DMeridianEngine_DIR:PATH=$package" `
+            -DCMAKE_FIND_USE_PACKAGE_REGISTRY=OFF -DCMAKE_FIND_USE_SYSTEM_PACKAGE_REGISTRY=OFF `
+            -DRIVERGATE_WINDOW=OFF *> "$probe/api.txt"
+        $code=$LASTEXITCODE
+        $detail=[IO.File]::ReadAllText("$probe/api.txt")
+        if ($code -ne 1 -or $detail -notmatch 'Core Runtime API 2' -or
+            (Get-Content "$probe/api/CMakeCache.txt") -notcontains "MeridianEngine_DIR:PATH=$package") {
+            throw "Expected missing API 2 in original SDK. See $probe/api.txt"
+        }
+        ($message+$detail).Replace('\','/').Replace($probe.Replace('\','/'),'@probe') |
             Set-Content -Encoding utf8 "$logs/old-sdk.txt"
-        cmake -E echo 'expected_rejection=1 configured_with_original=1 result=PASS' |
+        cmake -E echo "prior=$prior exact_rejection=1 api_rejection=1 expected_rejection=1 configured_with_original=1 result=PASS" |
             Tee-Object -FilePath "$logs/old-sdk.txt" -Append
         if ($LASTEXITCODE) {throw 'Could not record the old SDK result'}
     }

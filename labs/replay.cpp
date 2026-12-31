@@ -4,6 +4,7 @@
 #include "replay_check.hpp"
 #include "traffic_frame.hpp"
 #include "ss_options.hpp"
+#include "temporal.hpp"
 #include <future>
 #include <string_view>
 
@@ -39,6 +40,8 @@ struct Diagnostics {
     bool registered=false,ss_oracle=false;
     fs::path from,export_to;
     U32 interval{};
+    Temporal temporal;
+    bool drop_event=false;
 };
 
 struct Observer {
@@ -72,12 +75,15 @@ struct Observer {
 
 // Inject two identical input keys before dispatch. Recovery must be possible
 // at the very same tick and before any roster, transport or work advances.
-void duplicate(Scenario& s,Executor& pool) {
+void duplicate(Scenario& s,Executor& pool,RegisteredScenario* sim=nullptr) {
     const auto before=s.header();
     const Event closure{before.tick,0,0,0,1};
     require(s.calendar.push(closure),"failed to stage duplicate");
     bool rejected=false;
-    try {s.step(pool);} catch (const std::runtime_error&) {rejected=true;}
+    try {
+        if (sim) static_cast<void>(sim->window(s,2));
+        else s.step(pool);
+    } catch (const std::runtime_error&) {rejected=true;}
     require(rejected && s.header()==before && s.calendar.cancel(closure)==2 &&
             s.calendar.push(closure),"duplicate command was not atomic");
 }
@@ -111,11 +117,16 @@ void run(U32 rows,U32 lanes,U32 days,U32 mode,Tick stop,Methods methods,U32 town
              <<" grain="<<methods.grain<<" flags="<<methods.flags
              <<" town_lanes="<<town_lanes
              <<" exhaustive="<<small<<" input=bridge_cycle_v1"<<std::endl;
+    const auto temporal=diagnostic.temporal;
+    const bool windows=temporal.enabled(Temporal::windows);
+    temporal.print();
+    require(!windows || diagnostic.registered,"window probe needs runtime");
     Scratch scratch;
     const bool direct=diagnostic.ss_oracle;
     Execution oracle(direct?lanes:1,direct?town_lanes:0);
     auto& serial=oracle.main;
-    Execution dispatch(lanes,town_lanes,diagnostic.registered);
+    Execution dispatch(lanes,town_lanes,diagnostic.registered,temporal.enabled(Temporal::split),
+                       temporal.enabled(Temporal::flows),temporal.enabled(Temporal::lending));
     auto& pool=dispatch.main;
     auto reference=std::make_unique<Scenario>();
     auto trial=std::make_unique<Scenario>();
@@ -141,11 +152,16 @@ void run(U32 rows,U32 lanes,U32 days,U32 mode,Tick stop,Methods methods,U32 town
     }
     if (direct) methods.apply(*reference);
     methods.apply(*trial);
+    temporal.apply(*trial);
     dispatch.attach(*trial);
-    // Warm route caches only on the candidate.
-    for (auto& c:trial->cities) c.prepare_alternative();
-    proof::StepLog a,b;
-    b.delay=true;
+    // Preserve the historical control. In a temporal trial the mask
+    // alone selects the caches, both initially and after each reload.
+    if (!temporal.flags) for (auto& c:trial->cities) c.prepare_alternative();
+    proof::StepLog a;
+    std::vector<proof::StepLog> output(temporal.width);
+    for (auto& row:output) row.delay=true;
+    U64 event_steps=0,observations=0,multi=0,multi_ticks=0;
+    bool dropped=false;
     proof::Difference diff;
     const auto begin=trial->calendar.now();
     diff.tick=begin;
@@ -199,6 +215,7 @@ void run(U32 rows,U32 lanes,U32 days,U32 mode,Tick stop,Methods methods,U32 town
             std::cout<<std::endl;
             trial=std::move(restored);
             methods.apply(*trial);
+            temporal.apply(*trial);
             dispatch.attach(*trial);
             ++reads;
         }
@@ -221,20 +238,54 @@ void run(U32 rows,U32 lanes,U32 days,U32 mode,Tick stop,Methods methods,U32 town
             }
             while (host.due() && trial->calendar.now()<stop) {
                 const auto tick=diff.tick=trial->calendar.now();
-                if (tick==Crossing::close_at) duplicate(*trial,pool);
-                oracle.step(*reference,nullptr,&a);
-                dispatch.step(*trial,nullptr,&b);
-                host.consume(1);
-                if (!reference->batch.empty()) {
-                    const auto& e=reference->batch.back();
-                    diff.last_input=std::to_string(e.tick)+"/"+std::to_string(e.phase)+"/"+
-                        std::to_string(e.source)+"/"+std::to_string(e.sequence)+"/"+std::to_string(e.payload);
+                if (tick==Crossing::close_at) duplicate(*trial,pool,windows?dispatch.runtime.get():nullptr);
+                Tick moved=1;
+                if (windows) {
+                    Tick end=std::min({stop,tick+host.due(),tick+temporal.width});
+                    // Do not cross any scheduled observation, reload, or
+                    // periodic full-memory comparison.
+                    for (auto cut:{100u,101u,110u,1300u,1301u,regions::closure-1,
+                                  regions::closure,regions::opening-1,regions::opening})
+                        if (cut>tick) end=std::min<Tick>(end,cut);
+                    end=std::min(end,(tick/1000+1)*1000);
+                    end=std::min(end,tick+1+(128-tick%128)%128);
+                    if (diagnostic.interval)
+                        end=std::min(end,begin+((tick-begin)/diagnostic.interval+1)*diagnostic.interval);
+                    moved=dispatch.runtime->window(*trial,end-tick,nullptr,output,temporal.width==1).steps;
+                    require(moved && moved<=end-tick,"invalid replay interval");
+                    if (moved>1) {++multi;multi_ticks+=moved;}
+                } else dispatch.step(*trial,nullptr,&output[0]);
+                for (Tick i=0;i<moved;++i) {
+                    diff.tick=tick+i;
+                    auto& b=output[i];
+                    oracle.step(*reference,nullptr,&a);
+                    if (!reference->batch.empty()) {
+                        const auto& e=reference->batch.back();
+                        diff.last_input=std::to_string(e.tick)+"/"+std::to_string(e.phase)+"/"+
+                            std::to_string(e.source)+"/"+std::to_string(e.sequence)+"/"+std::to_string(e.payload);
+                    }
+                    if (diagnostic.drop_event && !dropped && !b.cities[0].admissions.empty()) {
+                        b.cities[0].admissions.pop_back();
+                        dropped=true;
+                    }
+                    diff.events(a,b);
+                    ++event_steps;
+                    counts.add(a);
                 }
-                diff.events(a,b);
+                // A slice can share a physical page with a later slice.
+                // Compare complete pages only after both clocks agree.
+                // Each family is written just once per day. Intervals end
+                // before the next day, so the account times still apply.
+                for (Tick i=0;i+1<moved;++i) {
+                    diff.tick=tick+i;
+                    diff.roster(reference->population,trial->population,false);
+                }
+                diff.tick=tick+moved-1;
+                host.consume(moved);
                 diff.boundary(*reference,*trial,small);
-                counts.add(a);
+                ++observations;
                 observer.publish(*trial,mode);
-                const auto at=tick+1,phase=at%Population::period;
+                const auto at=tick+moved,phase=at%Population::period;
                 if (at%1000==0) {
                     std::cout<<"boundary="<<at<<" city="<<reference->cities[0].digest
                              <<" freight="<<reference->freight[0].checksum<<" workshops="<<reference->workshops->signature();
@@ -256,11 +307,23 @@ void run(U32 rows,U32 lanes,U32 days,U32 mode,Tick stop,Methods methods,U32 town
             std::cout<<"audit="<<digest<<'\n';
         }
     } catch (...) {
-        std::cerr<<"replay tick="<<diff.tick<<" last_equal_snapshot="<<diff.checkpoint
+        std::cerr<<"commit="<<MERIDIAN_REPLAY_BASE<<" scene=bridge_cycle_v1 seed="<<Population::seed
+                 <<" expected_boundary="<<reference->calendar.now()<<" actual_boundary="<<trial->calendar.now()
+                 <<" replay tick="<<diff.tick<<" last_equal_snapshot="<<diff.checkpoint
                  <<" recent_input="<<diff.last_input<<" rows="<<rows<<" lanes="<<lanes
                  <<" days="<<days<<" camera="<<mode<<" until="<<stop<<" grain="<<methods.grain
                  <<" flags="<<methods.flags<<" town_lanes="<<town_lanes<<'\n';
-        if (!scratch.stable.empty()) {
+        std::cerr<<"reproduce=meridian_replay "<<rows<<' '<<lanes<<' '<<days<<' '<<mode<<' '<<std::max(diff.tick+1,trial->calendar.now())
+                 <<' '<<methods.grain<<' '<<methods.flags<<' '<<town_lanes;
+        if (!diagnostic.from.empty()) {
+            std::cerr<<" --from "<<diagnostic.from;
+            if (diagnostic.interval) std::cerr<<' '<<diagnostic.interval;
+        }
+        if (diagnostic.drop_event) std::cerr<<" --drop-event";
+        if (temporal.flags) std::cerr<<" --temporal "<<temporal.flags<<' '<<temporal.width;
+        if (diagnostic.registered) std::cerr<<(direct?" --runtime-ss":" --runtime");
+        std::cerr<<'\n';
+        if (!scratch.stable.empty() && !diagnostic.drop_event) {
             scratch.preserve=true;
             std::cerr<<"verified_checkpoint="<<scratch.stable<<'\n';
         }
@@ -268,6 +331,15 @@ void run(U32 rows,U32 lanes,U32 days,U32 mode,Tick stop,Methods methods,U32 town
     }
     if (!diagnostic.export_to.empty())
         require(fs::copy_file(scratch.stable,diagnostic.export_to),"checkpoint export failed");
+    require(event_steps==stop-begin && !diagnostic.drop_event,"incomplete differential");
+    if (windows) {
+        const auto stats=dispatch.runtime->stats();
+        require(stats.windows.ranges==multi && stats.windows.range_ticks==multi_ticks &&
+                stats.windows.singles+multi==observations,"missing runtime proof coverage");
+        std::cout<<"compared_event_steps="<<event_steps<<" observations="<<observations
+                 <<" fast_ranges="<<multi<<" fast_ticks="<<multi_ticks
+                 <<" grouped_town_calls="<<stats.systems.back().bulk_calls<<'\n';
+    }
     dispatch.report(stop-begin,*trial);
     memory();
     std::cout<<"steps="<<stop-begin<<" batches="<<batches<<" pauses="<<pauses<<" publications="<<observer.publications
@@ -286,6 +358,11 @@ int main(int argc,char** argv) try {
         diagnostic.ss_oracle=option=="--runtime-ss";
         diagnostic.registered=diagnostic.ss_oracle || option=="--runtime";
         if (diagnostic.registered) --argc;
+    }
+    diagnostic.temporal=Temporal::parse(argc,argv);
+    if (argc>9 && std::string_view(argv[argc-1])=="--drop-event") {
+        diagnostic.drop_event=true;
+        --argc;
     }
     if (argc>9) {
         const std::string_view command=argv[9];

@@ -20,7 +20,7 @@
 
 ## 仅用安装包重建
 
-本目录可单独搬走。以下命令在只含 `Rivergate` 和 `sdk` 的父目录中执行。SDK 须来自 0.4.0 这次构建。原发布包的 Core 没有运行时 API 1。Windows 需要 CMake 3.22+、VS 2022 C++ x64，PowerShell 示例中的每条原生命令都会检查退出码。
+本目录可单独搬走。以下命令在只含 `Rivergate` 和 `sdk` 的父目录中执行。SDK 须来自 0.5.0 这次构建。当前示例要求 Core Runtime API 2，0.4.0 的 Core 仅声明 API 1。Windows 需要 CMake 3.22+、VS 2022 C++ x64，PowerShell 示例中的每条原生命令都会检查退出码。
 
 ```powershell
 $sdk = (Resolve-Path sdk).Path

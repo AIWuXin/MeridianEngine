@@ -163,6 +163,27 @@ public:
         combined_.insert(combined_.end(),it,hits.end());
         return combined_;
     }
+    // Streaming form of advance(). The visitor receives each hit in
+    // ascending id order and whether the cycle has already been reset.
+    // The clock has advanced when the first visitor runs. The visitor
+    // cannot mutate this scheduler or retain references to its output.
+    // An exception aborts delivery, not the already committed meter step.
+    template<class Visitor> void visit_due(Tick end,Visitor&& visit) {
+        if (!schedule_) {
+            for (const auto& hit:live_.advance(end)) visit(hit,false);
+            return;
+        }
+        if (end<=now() || end-now()!=1 || end>UINT64_MAX-Period)
+            throw std::out_of_range("periodic meters require one representable step");
+        auto fixed_hits=schedule_->due(end);
+        const auto hits=live_.advance(end);
+        auto it=hits.begin();
+        for (const auto& row:fixed_hits) {
+            while (it!=hits.end() && it->id<row.id) visit(*it++,false);
+            visit(row.hit(),true);
+        }
+        while (it!=hits.end()) visit(*it++,false);
+    }
     // Interrupting any fixed cycle materializes ALL implicit rows at this
     // boundary. The caller must then supply explicit restarts via apply().
     [[nodiscard]] bool apply(std::span<const MeterEdit> edits) {

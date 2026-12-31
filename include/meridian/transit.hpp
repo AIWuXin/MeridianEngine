@@ -104,6 +104,22 @@ public:
     // It is not an admission limit and is not serialized. May invalidate
     // borrowed pointers. Retained across successful restore on this object.
     void reserve_capacity(std::size_t active);
+    // A routing choice for equal (node, destination, access, units) in
+    // the same decision phase is identical. Share only that query.
+    // Every individual admission still competes with the entire queue.
+    void prefer_shared_decisions(bool enable) noexcept;
+    [[nodiscard]] std::uint64_t shared_decisions() const noexcept;
+    // Share the moving frontier of adjacent equivalent first hops. With
+    // converge, also index recently admitted heads to match trips after a
+    // merge. Waiting time, priority and hop count stay individual. Every
+    // journey counts against capacity and emits its own events. A limited
+    // decision budget or a timetable can force individual processing.
+    void prefer_packed_moves(bool enable,bool converge=false);
+    [[nodiscard]] std::uint64_t packed_moves() const noexcept;
+    // An optional ordered prefix for contested lanes with many arrivals
+    // in increasing readiness order. Rechecks new ranks before each take.
+    void prefer_ordered_queues(bool enable) noexcept;
+    [[nodiscard]] std::uint64_t ordered_releases() const noexcept;
     [[nodiscard]] Tick now() const noexcept;
     // Next possible internal change, assuming a positive decision budget.
     // Pending requests wake immediately, moving trips on exit, queued trips

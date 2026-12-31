@@ -322,7 +322,7 @@ function build(root,input,version,runtime=false) {
 if (require.main===module) {
   const [, ,folder,version,mode]=process.argv;
   const runtime=mode==='--runtime';
-  assert(folder && (runtime?version==='0.4.0':!mode && /^\d+\.\d+\.\d+$/.test(version)),
+  assert(folder && (runtime?version==='0.5.0':!mode && /^\d+\.\d+\.\d+$/.test(version)),
     'usage: guide.cjs output version [--runtime] < html.json');
   build(path.resolve(folder),JSON.parse(read(0)),version,runtime);
 }

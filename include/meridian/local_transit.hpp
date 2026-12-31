@@ -40,6 +40,13 @@ public:
     // ranks and ages remain supported. May be changed at a step boundary
     // and persists across restart/restore, like other execution hints.
     void prefer_two_queues(bool enabled) noexcept;
+    // Optional one-word active set. Larger networks retain the general
+    // queue list, including after restoring a different graph. Returns
+    // whether the one-word representation is in use.
+    [[nodiscard]] bool prefer_active_mask(bool enabled) noexcept;
+    // Gather completed ids from a two-level sparse mask rather than
+    // sorting full receipts. Falls back above 4096 possible ids.
+    [[nodiscard]] bool prefer_arrival_mask(bool enabled) noexcept;
     // Arrivals and optional admissions in ascending trip-id order.
     // Returned storage is borrowed until advance, restore or destruction.
     std::span<const Arrival> step(std::vector<Admission>* admissions=nullptr);

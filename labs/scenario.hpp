@@ -117,24 +117,30 @@ public:
     struct Trace {
         struct Lane { double enter{},routed{},settled{}; U64 work{}; };
         bool counters=false;
+        bool profile=false;
+        double commands{},start_roster{};
+        regions::Fabric::Timing regional{};
         Stopwatch watch;
         double roster{},cities{},regions{},work{},local{};
         double region_start{},work_start{},work_end{},town_start{},town_end{};
         std::array<Lane,16> lane{};
     };
 private:
-    Tick begin_step(Executor& pool,Trace* trace) {
-        require(complete_,"incomplete scenario");
+    Tick begin_step(Executor& pool,Trace* trace,bool within_window=false) {
+        if (!within_window) require(complete_,"incomplete scenario");
         if (trace) require(cities.size()<=trace->lane.size(),"too many diagnostic lanes");
         const auto tick = calendar.now();
         require(tick<horizon(),"end of scenario");
-        require(!settlements || settlements->now()==tick,"regional shift clock drift");
+        // A window verifies both clocks before the fork and after the
+        // join. The primary must not inspect a concurrently advancing town.
+        if (!within_window) require(!settlements || settlements->now()==tick,"regional shift clock drift");
         if (tick && tick%Crossing::cycle==0)
             require(calendar.next_deadline()==tick,"no following city day");
         // Rejection leaves the calendar and every solver at the old tick.
         require(calendar.pop(batch,&pool), "duplicate command");
         complete_=false;
         plan.refill(calendar,static_cast<U32>(cities.size()));
+        if (trace && trace->profile) trace->commands=trace->watch.ms();
         return tick;
     }
 public:
@@ -165,10 +171,14 @@ public:
     }
 private:
     void roster_step(Tick tick,Executor& pool,Trace* trace) {
+        if (trace && trace->profile) trace->start_roster=trace->watch.ms();
         population.step(tick, pool);
         if (trace) trace->roster=trace->watch.ms();
     }
-    void city_step(Tick tick,Executor& pool,Trace* trace,proof::StepLog* log) {
+    template<bool detached=false>
+    void city_step(Tick tick,Executor& pool,Trace* trace,proof::StepLog* log,
+                   std::span<const Event> input={}) {
+        if constexpr (!detached) input=batch;
         const auto count = static_cast<U32>(cities.size());
         if (log) log->cities.resize(count);
         auto advance = [&](U32, Range r) {
@@ -177,7 +187,7 @@ private:
                 if (trace) trace->lane[i].enter=trace->watch.ms();
                 auto started=trace && trace->counters?ThreadWork::sample():0;
                 auto& c = cities[i];
-                for (const auto& e : batch)
+                for (const auto& e : input)
                     if (e.source == i) c.edit(e.payload != 0);
                 const auto from=c.sent;
                 const auto home=c.back?c.back->sent:0;
@@ -185,10 +195,12 @@ private:
                 if (events) events->reset();
                 auto arrivals=c.step(false,UINT32_MAX,nullptr,{},events);
                 if (trace) trace->lane[i].routed=trace->watch.ms();
-                if (districts && from!=c.sent)
-                    districts->verify_departures(population,i,from,c.sent);
-                if (districts && c.back && home!=c.back->sent)
-                    districts->verify_departures(population,i,home,c.back->sent);
+                if constexpr (!detached) {
+                    if (districts && from!=c.sent)
+                        districts->verify_departures(population,i,from,c.sent);
+                    if (districts && c.back && home!=c.back->sent)
+                        districts->verify_departures(population,i,home,c.back->sent);
+                } else static_cast<void>(home);
                 if (!freight.empty()) freight[i].step(c,from,arrivals,events);
                 if (workshops) workshops->receive(i,arrivals);
                 if (trace) {
@@ -203,14 +215,15 @@ private:
         else advance(0,{0,count});
         if (trace) trace->cities=trace->watch.ms();
     }
-    void regional_step(Executor& partition,Trace* trace,proof::StepLog* log) {
+    void regional_step(Executor& partition,Trace* trace,proof::StepLog* log,Tick at=0) {
         if (trace) trace->region_start=trace->watch.ms();
-        if (districts) districts->step(calendar.now(),partition,log);
+        if (districts) districts->step(at?at:calendar.now(),partition,log,
+            trace && trace->profile?&trace->regional:nullptr);
         if (trace) trace->regions=trace->watch.ms();
     }
-    void workshop_step(Trace* trace,proof::StepLog* log) {
+    void workshop_step(Trace* trace,proof::StepLog* log,Tick at=0) {
         if (trace) trace->work_start=trace->watch.ms();
-        if (workshops) workshops->step(calendar.now(),cities,nullptr,log?&log->work:nullptr);
+        if (workshops) workshops->step(at?at:calendar.now(),cities,nullptr,log?&log->work:nullptr);
         if (trace) trace->work_end=trace->watch.ms();
     }
     void main_chain(Tick tick,Executor& pool,Trace* trace,proof::StepLog* log) {

@@ -106,7 +106,7 @@ struct Metrics {
     void write(const Path& path,const Session& s) const {
         const auto stats=s.engine().stats();
         std::ofstream file(path);
-        file<<"{\"v\":\"0.4.0\",\"scene\":\"rivergate\",\"time_unit\":\"wall_ms\",\"steps\":"<<stats.completed
+        file<<"{\"v\":\"0.5.0\",\"scene\":\"rivergate\",\"time_unit\":\"wall_ms\",\"steps\":"<<stats.completed
             <<",\"init\":"<<init<<",\"restore\":"<<load<<",\"advance_with_diagnostics\":"<<advance
             <<",\"freeze\":"<<freeze<<",\"save\":"<<save<<",\"drain\":"<<drain<<",\"audit\":"<<audit
             <<",\"wall\":"<<wall<<",\"wait\":"<<static_cast<double>(stats.wait_ns)/1.e6

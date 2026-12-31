@@ -220,8 +220,14 @@ function competition(data,info) {
   args(h,info.args.split(' '),'rows input_lanes method scattered budget order '+(reuse?'reuse_pairs':'audit_pairs'));
   matches(h,{seed:4242,scattered:1});
   allocation(l,+h.rows);
-  if (+h.method===2 || reuse) {
+  assert.ok([0,1,2,3,4].includes(+h.method));
+  if (+h.method===2 || reuse || h.method==='4') {
     matches(l,{compared_choices:4*h.rows,compared_offers:l.proposals,final_rows:h.rows,differences:0});
+    if (h.method==='4') {
+      matches(l,{verified_slices:Math.ceil(number(l.proposals)/number(h.budget)),
+        verified_evictions:l.displaced,verified_decisions:l.proposals});
+      assert.equal(data.all('verified_slices=').length,1);
+    }
     if (reuse) matches(l,{regenerated:h.rows,incomplete_rejected:1});
     if (l.audit_lanes || info.name==='audit4' || reuse) {
       matches(l,{audit_equal:1,audit_lanes:h.input_lanes});
@@ -250,6 +256,7 @@ function competition(data,info) {
 function observe(data,info) {
   const h=data.row('observe '),p=data.row('mode=paced '),t=data.row('paced_ticks=');
   const a=info.args.split(' '),n=number(h.days)*6000,head=data.row('mode=headless ');
+  const commits=info.grouped?number(data.row('display_commits=').display_commits):n;
   args(h,a,'rows cities stress regions _ _ _ workshops local basins _ capital _ _ _ _ town_lanes grain flags days _ _ _ wall_publish audit_lanes recycle _');
   matches(h,{seed:464384013,ticks:n});
   assert.equal(+(h.placement??0),+(a[26]??0),'thread placement mismatch');
@@ -262,7 +269,14 @@ function observe(data,info) {
   matches(head,{checked_ticks:n,lanes:1});
   if (h.rows==='30000000' && n===6000) matches(head,{digest:day.combined});
   const bytes=data.row('reference_bytes '),end=number(bytes['tick_'+n]);
-  matches(p,{target_ticks_hz:a[14],lanes:a[15],digest:head.digest,byte_equal:end});
+  matches(p,{target_ticks_hz:info.uncapped?0:a[14],lanes:a[15],digest:head.digest,byte_equal:end});
+  if (info.uncapped) {
+    matches(h,{wall_publish:1});
+    matches(t,{target_step_ms:'0.000000'});
+    matches(data.row('limiter='),{limiter:'none',wait_calls:0,pacing_ms:'0.000000'});
+    assert.ok(t.final_lag_ms===undefined && !data.all('paced_deadline_lag ').length);
+  } else if (data.all('limiter=').length)
+    matches(data.row('limiter='),{limiter:'deadline',wait_calls:commits});
   matches(t,{paced_ticks:n,publish_hz:a[20]});
   const save=data.row('checkpoint_byte_equal=');
   matches(save,{tick:110,checkpoint_byte_equal:bytes.tick_110,empty_snapshot_slots:0});
@@ -288,11 +302,12 @@ function observe(data,info) {
       close(v.day_hz,6000000/wall,.00001,'daily step rate');
       assert.ok(number(v.day_engine_ms)>0 && number(v.day_publication_ms)>=0 &&
         +v.day_engine_ms+ +v.day_publication_ms<=wall+.001);
-      close(v.day_end_lag_ms,Math.max(0,span- +v.day_boundary*1000/+p.target_ticks_hz),
+      if (info.uncapped) assert.equal(v.day_end_lag_ms,undefined);
+      else close(v.day_end_lag_ms,Math.max(0,span- +v.day_boundary*1000/+p.target_ticks_hz),
         d===days.length-1?1:.001,'end of day lag');
     }
     close(span,t.advance_ms,days.length*.000002,'day intervals');
-    close(days.at(-1).day_end_lag_ms,t.final_lag_ms,.000001,'last tick lag');
+    if (!info.uncapped) close(days.at(-1).day_end_lag_ms,t.final_lag_ms,.000001,'last tick lag');
   }
   const probe=data.row('probe=');
   assert.equal(number(probe.confirmed)+number(probe.pending),number(probe.issued));
@@ -304,7 +319,7 @@ function observe(data,info) {
     if (+h.wall_publish) assert.ok(+t.published<=Math.ceil(+t.advance_ms*+t.publish_hz/1000)+number(probe.issued)+1);
   }
   for (const label of ['input_to_boundary ','input_to_render ']) samples(data.row(label),+probe.confirmed);
-  samples(data.row('paced_engine '),n);
+  samples(data.row(info.grouped?'paced_commit ':'paced_engine '),commits);
   samples(data.row('paced_frame '),+t.frames);
   const tasks=data.all('assignment_mode=');
   assert.equal(tasks.length,+a[6] ? +h.days:0);
@@ -365,6 +380,9 @@ function check({info,raw}) {
     assert.ok(oracle?info.program==='replay':['replay','combined','observe'].includes(info.program));
     info={...info,oracle,args:info.args.replace(/ --runtime(?:-ss)?$/,'')};
   }
+  const uncapped=info.args.endsWith(' --uncapped');
+  if (uncapped) assert.equal(info.program,'observe');
+  info={...info,uncapped,grouped:false,args:info.args.replace(/ --uncapped$/,'')};
   const row=validate[info.program](data,info);
   const registered=data.all('runtime_steps=');
   if (runtime) {
@@ -465,4 +483,4 @@ function main(argv) {
   }
 }
 if (require.main===module) main(process.argv.slice(2));
-module.exports={parse,timeline,check,readGroup,checkGroup,pack,report,equalRun};
+module.exports={parse,timeline,check,readGroup,checkGroup,pack,report,equalRun,replay,observe};

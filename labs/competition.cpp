@@ -47,7 +47,7 @@ void recycle_trials(Compact& finished,bool scattered,Executor& workers,Compact::
         }
     }
 }
-void compare(U32 n,bool scattered,Executor& workers,Compact::Order order,U32 pairs,bool recycle) {
+void compare(U32 n,bool scattered,Executor& workers,Compact::Order order,U32 pairs,bool recycle,U32 batch) {
     Matching oracle(fixture(n,scattered,workers));
     Compact exact(n,recycle?!scattered:scattered,workers,order);
     if (recycle) {
@@ -73,6 +73,51 @@ void compare(U32 n,bool scattered,Executor& workers,Compact::Order order,U32 pai
     const auto original=oracle.assignments();
     auto same=[&](U32 i) {return oracle.tried(i)==exact.tried(i) && original[i]==results[i];};
     require(!exact.advance(0) && exact.stats()==oracle.stats(),"zero budget changed the queue");
+    if (batch) {
+        // Run a real caller-sized slice before advancing the independent
+        // heap one proposal at a time. Never force the candidate to flush
+        // its gather window or expose a partial result between proposals.
+        std::vector<Compact::Decision> events(std::min(batch,n*4));
+        U32 slices=0,evictions=0;
+        while (!exact.finished()) {
+            const auto used=exact.advance_logged(events);
+            require(used && used<=batch && (used==batch || exact.finished()),"incomplete decision log");
+            ++slices;
+            for (const auto& e:std::span(events).first(used)) {
+                const auto resource=e.offer.choice.resource;
+                const auto before=oracle.cutoff(resource);
+                const auto count=oracle.stats().displacements;
+                require(oracle.advance(1)==1,"extra proposal in slice");
+                const auto expected=oracle.last_proposal().value();
+                const bool accepted=original[expected.applicant]!=unmatched;
+                const bool replaced=count!=oracle.stats().displacements;
+                const auto out=replaced && before?before->applicant:unmatched;
+                if (expected!=e.offer || accepted!=e.accepted || out!=e.displaced) {
+                    std::cerr<<"seed=4242 system=matching event="<<oracle.stats().proposals
+                             <<" expected_id="<<expected.applicant<<" actual_id="<<e.offer.applicant
+                             <<" expected_choice="<<expected.index<<" actual_choice="<<e.offer.index
+                             <<" expected_resource="<<expected.choice.resource<<" actual_resource="<<resource
+                             <<" expected_priority="<<expected.choice.priority<<" actual_priority="<<e.offer.choice.priority
+                             <<" expected_accept="<<accepted<<" actual_accept="<<e.accepted
+                             <<" expected_displaced="<<out<<" actual_displaced="<<e.displaced
+                             <<" repro=meridian_competition "<<n<<' '<<workers.lanes()<<" 4 "
+                             <<scattered<<' '<<batch<<' '<<static_cast<int>(order)<<'\n';
+                    throw std::runtime_error("first decision divergence");
+                }
+                evictions+=replaced;
+            }
+            require(oracle.stats()==exact.stats(),"batch counters differ");
+            for (const auto& e:std::span(events).first(used)) {
+                const auto resource=e.offer.choice.resource;
+                require(same(e.offer.applicant) && (e.displaced==unmatched || same(e.displaced)) &&
+                        exact.filled(resource)==oracle.filled(resource) &&
+                        exact.cutoff(resource)==oracle.cutoff(resource),"batch end state differs");
+            }
+        }
+        require(evictions==exact.stats().displacements,"lost displacement");
+        std::cout<<"verified_slices="<<slices<<" verified_evictions="<<evictions
+                 <<" verified_decisions="<<oracle.stats().proposals<<'\n';
+    }
     while (!exact.finished()) {
         require(exact.advance(1)==1,"missing compact proposal");
         const auto event=exact.last();
@@ -83,7 +128,8 @@ void compare(U32 n,bool scattered,Executor& workers,Compact::Order order,U32 pai
         // extended prefix in the independent reference. When a seat
         // changes hands, check the displaced resident immediately as well.
         require(oracle.advance(1)==1,"extra compact proposal");
-        if (tried!=event.choice || event.resource!=c.resource || event.priority!=c.priority ||
+        if (oracle.last_proposal()!=Proposal{event.id,event.choice,c} ||
+            tried!=event.choice || event.resource!=c.resource || event.priority!=c.priority ||
             !same(event.id) || (previous && !same(previous->applicant)) ||
             exact.stats()!=oracle.stats() || exact.filled(c.resource)!=oracle.filled(c.resource) ||
             exact.cutoff(c.resource)!=oracle.cutoff(c.resource)) {
@@ -135,17 +181,17 @@ int main(int argc,char** argv) try {
     using namespace lab::allocation;
     const auto n=argc>1?number(argv[1],4000,30'000'000):400'000;
     const auto lanes=argc>2?number(argv[2],1,32):4;
-    const auto method=argc>3?number(argv[3],0,3):2;
+    const auto method=argc>3?number(argv[3],0,4):2;
     const bool scattered=argc>4?number(argv[4],0,1)!=0:true;
     const auto budget=argc>5?number(argv[5],1,UINT32_MAX):12'288;
     const auto backend=argc>6?number(argv[6],0,6):0u;
     const auto pairs=argc>7?number(argv[7],1,50):0u;
     const auto order=static_cast<Compact::Order>(backend);
     require(argc<=8 && !(n%4000) && (method!=3 || backend>=4) &&
-            (!pairs || (method>=2 && lanes>1 && lanes<=16)),
+            (!pairs || (method>=2 && method<=3 && lanes>1 && lanes<=16)),
             "usage: competition rows input_lanes mode scattered budget [order [pairs]]");
     std::cout<<"competition rows="<<n<<" input_lanes="<<lanes<<" method="<<method
-             <<" scattered="<<scattered<<" budget="<<(method>=2?1:budget)
+             <<" scattered="<<scattered<<" budget="<<(method==2 || method==3?1:budget)
              <<" order="<<backend<<" avx2="<<(backend>=3 && SeatBlock::wide())
              <<" sse2="<<(backend>=2 && !(backend>=3 && SeatBlock::wide()) && SeatBlock::vectorized())
              <<(method==3?" reuse_pairs=":" audit_pairs=")<<pairs<<" seed=4242\n";
@@ -157,7 +203,7 @@ int main(int argc,char** argv) try {
     } else if (method==1) {
         Compact fast(n,scattered,inputs,order);
         timed(fast,budget,start.ms(),scattered);
-    } else compare(n,scattered,inputs,order,pairs,method==3);
+    } else compare(n,scattered,inputs,order,pairs,method==3,method==4?budget:0);
     memory();
     std::cout<<"result=PASS\n";
 } catch (const std::exception& e) {

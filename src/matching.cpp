@@ -199,6 +199,11 @@ Matching& Matching::operator=(Matching&&) noexcept=default;
 U32 Matching::advance(U32 budget) noexcept { return p_->run(budget); }
 bool Matching::finished() const noexcept { return !p_->counters.pending; }
 MatchStats Matching::stats() const noexcept { return p_->counters; }
+std::optional<Proposal> Matching::last_proposal() const noexcept {
+    if (!p_->position) return std::nullopt;
+    const auto j=p_->position-1,i=p_->row[j];
+    return Proposal{i,p_->next[i]-p_->input.offsets[i]-1,p_->offer[j]};
+}
 const MatchInput& Matching::input() const noexcept { return p_->input; }
 std::span<const U32> Matching::assignments() const noexcept { return p_->held; }
 U32 Matching::tried(U32 i) const { return p_->next.at(i)-p_->input.offsets.at(i); }

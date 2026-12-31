@@ -42,10 +42,11 @@ class Workshops {
     // district sends each team from one home to a shared job. The measured
     // completion check below catches any failure of that timing assumption.
     static Tick arrival_limit(const Crossing& c) noexcept {return c.back?2200:600;}
-    static Tick expected_finish(U32 id,Tick start,const Crossing& city) {
+    static Tick expected_finish(U32 id,Tick start,const Crossing& city,std::span<const Tick> known={}) {
         U64 sum=0;
         for (U32 k=0;k<4;++k) {
-            auto end=city.local[(id%stride)*4+k].finish;
+            const auto offset=(id%stride)*4+k;
+            const Tick end=known.empty()?city.local[offset].finish:known[(id/stride)*Crossing::requests+offset];
             require(end>=start && end<start+arrival_limit(city),"missing team member");
             sum+=end+1;
         }
@@ -112,6 +113,8 @@ public:
         // physical order that keeps simultaneous changes on fewer pages.
         if (layout==1) jobs_.pack();
     }
+    // Runtime choice only. Not part of the canonical meter state.
+    bool stream_cycles=false;
     void methods(bool fixed,bool ordered) {
         ordered_joins_=ordered;
         if (fixed) require(jobs_.activate(layout_,cities_),"non-periodic workload");
@@ -120,27 +123,32 @@ public:
             if (layout_==1) jobs_.pack();
         }
     }
+    U64 completions() const noexcept {return total_.cycles+total_.teams;}
     U64 sorted_batches() const noexcept {return sorts_;}
     U64 ordered_batches() const noexcept {return ordered_;}
     std::optional<Tick> due(U32 id) const {return jobs_.due(id);}
     void receive(U32 city,std::span<const Arrival> arrivals) noexcept { arrivals_[city]=arrivals; }
     void step(Tick now,std::span<const Crossing> cities,std::vector<U32>* teams=nullptr,
-              proof::Production* log=nullptr) {
+              proof::Production* log=nullptr,std::span<const Tick> known={}) {
         require(now==jobs_.now()+1 && cities.size()==cities_,"workshop clock drift");
+        require(known.empty() || known.size()==cities_*Crossing::requests,"invalid team receipts");
         if (teams) teams->clear();
         const auto start=(now-1)/period*period;
         edits_.clear();
-        const auto completed=jobs_.advance(now);
         if (log) {
-            log->hits.assign(completed.begin(),completed.end());
+            log->hits.clear();
             log->joins.clear();
         }
-        for (auto hit:completed) {
+        auto finish=[&](const MeterHit& hit,bool fixed) {
             const auto i=hit.id;
             Meter after{};
-            if (detailed(i)) {
+            if (fixed) {
+                // activate() checked these exact immutable cycles. The
+                // entry carries the original speed, threshold and surplus.
+                ++total_.cycles;
+            } else if (detailed(i)) {
                 require(hit.rate==4 && hit.target==goal(i) &&
-                        expected_finish(i,start,cities[i/stride])==now,"team finish drift");
+                        expected_finish(i,start,cities[i/stride],known)==now,"team finish drift");
                 if (teams) teams->push_back(i);
                 ++total_.teams;
                 total_.late+=now-start>cutoff;
@@ -153,7 +161,18 @@ public:
             }
             total_.unused+=hit.unused;
             total_.signature=mix64(total_.signature+draw(88,i,now,hit.unused));
-            if (!jobs_.fixed(i)) edits_.push_back({i,{hit.target,hit.target,0},after});
+            if (!fixed && (stream_cycles || !jobs_.fixed(i)))
+                edits_.push_back({i,{hit.target,hit.target,0},after});
+        };
+        if (stream_cycles) {
+            jobs_.visit_due(now,[&](const MeterHit& hit,bool fixed) {
+                if (log) log->hits.push_back(hit);
+                finish(hit,fixed);
+            });
+        } else {
+            const auto completed=jobs_.advance(now);
+            if (log) log->hits.assign(completed.begin(),completed.end());
+            for (auto hit:completed) finish(hit,false);
         }
         require(jobs_.apply(edits_),"cannot restart job");
         joining_.clear();

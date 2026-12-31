@@ -16,6 +16,13 @@ struct Edit {
     U32 slot,units;
 };
 }
+struct MembershipScratch::Impl {
+    std::vector<Move> moves;
+    std::vector<Edit> edits;
+    std::vector<std::pair<U32,Bucket>> staged;
+};
+MembershipScratch::MembershipScratch():impl_(std::make_unique<Impl>()) {}
+MembershipScratch::~MembershipScratch()=default;
 struct Membership::Impl {
     detail::PagedArray<Assignment> slots;
     std::vector<Bucket> groups;
@@ -54,6 +61,34 @@ struct Membership::Impl {
         if (id.generation!=old.generation) return false;
         if (to==no_group) return !n;
         return to!=from || n;
+    }
+    // Build a sorted, detached inverse list in a recyclable buffer. Fast
+    // for adjacent removals or insertions, including empty vessel groups.
+    // The old and new vectors are swapped only after ALL rows validate
+    // and every protected slot page has been made writable.
+    void merge_into(GroupId g,std::span<const Edit> changes,Bucket& next) const {
+        const auto& src=groups[g];
+        auto count=src.slots.size();
+        next.units=src.units;
+        for (auto e:changes) {
+            const auto old=slots[e.slot];
+            if (old.group==g) { --count; next.units-=old.units; }
+            if (e.units) { ++count; next.units+=e.units; }
+        }
+        next.slots.clear();
+        next.slots.reserve(count);
+        auto first=src.slots.begin();
+        const auto end=src.slots.end();
+        for (auto e:changes) {
+            if (first!=end && *first<e.slot) {
+                const auto hit=std::lower_bound(first+1,end,e.slot);
+                next.slots.insert(next.slots.end(),first,hit);
+                first=hit;
+            }
+            if (first!=end && *first==e.slot) ++first;
+            if (e.units) next.slots.push_back(e.slot);
+        }
+        if (first!=end) next.slots.insert(next.slots.end(),first,end);
     }
     Bucket merge(GroupId g,std::span<const Edit> changes) const {
         const auto& src=groups[g];
@@ -120,12 +155,17 @@ void Membership::grow(U32 n) {
     impl_->slots.grow(n);
 }
 bool Membership::apply(std::span<const Move> input) {
+    return apply(input,nullptr);
+}
+bool Membership::apply(std::span<const Move> input,MembershipScratch* scratch) {
     if (input.empty()) return true;
     if (input.size()>extent()) return false;
     auto& p=*impl_;
-    std::vector<Move> moves(input.begin(),input.end());
+    MembershipScratch::Impl local;
+    auto& [moves,edits,staged]=scratch?*scratch->impl_:local;
+    moves.assign(input.begin(),input.end());
     std::sort(moves.begin(),moves.end(),[](auto& a,auto& b){return a.member.slot<b.member.slot;});
-    std::vector<Edit> edits;
+    edits.clear();
     edits.reserve(moves.size()*2);
     U32 prev=UINT32_MAX;
     for (auto m:moves) {
@@ -138,18 +178,24 @@ bool Membership::apply(std::span<const Move> input) {
     std::sort(edits.begin(),edits.end(),[](auto& a,auto& b){
         return std::tie(a.group,a.slot)<std::tie(b.group,b.slot);
     });
-    std::vector<std::pair<U32,Bucket>> staged;
+    std::size_t used=0;
     for (std::size_t begin=0;begin<edits.size();) {
         const auto g=edits[begin].group;
         auto end=begin+1;
         while (end<edits.size() && edits[end].group==g) ++end;
-        staged.emplace_back(g,p.merge(g,std::span{edits}.subspan(begin,end-begin)));
+        const auto set=std::span{edits}.subspan(begin,end-begin);
+        if (scratch) {
+            if (staged.size()==used) staged.emplace_back();
+            staged[used].first=g;
+            p.merge_into(g,set,staged[used].second);
+        } else staged.emplace_back(g,p.merge(g,set));
+        ++used;
         begin=end;
     }
     // Allocation failure must leave both the reverse index and live rows
     // untouched. No other writer can fork this version during apply().
     for (auto m:moves) static_cast<void>(p.slots.edit(m.member.slot));
-    for (auto& [id,bucket]:staged) p.groups[id]=std::move(bucket);
+    for (auto& [id,bucket]:std::span{staged}.first(used)) std::swap(p.groups[id],bucket);
     for (auto m:moves) {
         auto& old=p.slots.edit(m.member.slot);
         const auto units=m.to==no_group?0:m.units?m.units:old.units;

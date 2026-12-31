@@ -50,8 +50,9 @@ struct Execution {
     std::unique_ptr<Executor> original;
     Executor& main;
     std::unique_ptr<TownLane> side;
-    Execution(U32 lanes,U32 towns,bool registered=false)
-        :runtime(registered?std::make_unique<RegisteredScenario>(lanes,towns):nullptr),
+    Execution(U32 lanes,U32 towns,bool registered=false,bool split=false,bool flows=false,bool lend=false,
+              const Executor::WorkerSetup& setup={})
+        :runtime(registered?std::make_unique<RegisteredScenario>(lanes,towns,split,flows,lend,setup):nullptr),
          original(registered?nullptr:std::make_unique<Executor>(primary(lanes,towns))),
          main(registered?runtime->primary():*original) {
         if (towns && !registered) side=std::make_unique<TownLane>(towns);

@@ -7,7 +7,10 @@ execute_process(COMMAND "${REPLAY}" 600000 4 1 0 99 8 37 2 --export "${snapshot}
 if(NOT "${exported}" STREQUAL "0" OR NOT first MATCHES "steps=99 .*differences=0 result=PASS")
     message(FATAL_ERROR "Failed to export the agreed boundary: ${first}")
 endif()
-execute_process(COMMAND "${REPLAY}" 600000 8 1 3 110 4 293 6 --from "${snapshot}" 1 ${RESTART_MODE}
+if(WINDOW_TRIAL)
+    set(extra --temporal 8167 128)
+endif()
+execute_process(COMMAND "${REPLAY}" 600000 8 1 3 110 4 293 6 --from "${snapshot}" 1 ${extra} ${RESTART_MODE}
     RESULT_VARIABLE resumed OUTPUT_VARIABLE second)
 file(REMOVE "${snapshot}")
 if(NOT "${resumed}" STREQUAL "0" OR NOT second MATCHES "replay_from=99 interval=1"

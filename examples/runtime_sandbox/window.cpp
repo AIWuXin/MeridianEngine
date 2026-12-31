@@ -81,7 +81,7 @@ struct Measurements {
         std::ofstream report(directory/"window.json");
         const auto total=ms(start,prev);
         const auto slots=std::floor(total*60/1000.);
-        report<<"{\"version\":\"0.4.0\",\"scene\":\"rivergate\",\"renderer\":\"GDI DIB\","
+        report<<"{\"version\":\"0.5.0\",\"scene\":\"rivergate\",\"renderer\":\"GDI DIB\","
               <<"\"buffer\":[1440,840],\"client\":["<<w<<','<<h<<"],\"unit\":\"wall_ms\","
               <<"\"desktop_hz\":"<<hz<<",\"dwm_flush_ok\":"<<syncs<<",\"target_hz\":60,"
               <<"\"elapsed_ms\":"<<total<<",\"fps\":"<<1000.*static_cast<double>(frames.size())/total

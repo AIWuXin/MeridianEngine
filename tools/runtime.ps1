@@ -1,5 +1,5 @@
 #Requires -Version 7.2
-# Build the 0.4.0 SDK, validate, install and relocate.
+# Build the 0.5.0 SDK, validate, install and relocate.
 # Long, whole-planet measurements are separate (runtime-bench.ps1).
 [CmdletBinding()]
 param(
@@ -36,7 +36,7 @@ try {
     ctest --test-dir $buildPath -C Release --output-on-failure --no-tests=error -j 4 |
         Tee-Object -FilePath "$work/tests.txt" | Select-Object -Last 10
     if ($LASTEXITCODE) {throw "CTest failed, inspect $work/tests.txt"}
-    node --test tools/check-results.test.cjs tools/check-ss.test.cjs tools/check-runtime.test.cjs 2>&1 |
+    node --test tools/check-results.test.cjs tools/check-ss.test.cjs tools/check-runtime.test.cjs tools/test-temporal.cjs 2>&1 |
         Tee-Object -FilePath "$work/node.txt" | Select-Object -Last 10
     if ($LASTEXITCODE) {throw "Node tests failed, inspect $work/node.txt"}
     node tools/check-ss.cjs docs/benchmarks/SS/raw --json > "$work/history.json"

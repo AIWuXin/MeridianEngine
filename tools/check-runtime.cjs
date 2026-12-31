@@ -8,14 +8,14 @@ const path=require('node:path');
 const {createHash}=require('node:crypto');
 const sha=data=>createHash('sha256').update(data).digest('hex');
 const lines=data=>data.toString('utf8').trimEnd().split(/\r?\n/);
-function readBranch(records,branch,work) {
+function readBranch(records,branch,work,version='0.5.0') {
   const closed=branch==='B';
   assert(closed || branch==='A');
   const states=records.filter(e=>e.module==='world');
   assert.deepEqual(states.map(e=>e.step),Array.from({length:58},(_,i)=>i+2),'missing boundary');
   let tick=2;
   for(const row of records) {
-    assert.equal(row.v,'0.4.0');
+    assert.equal(row.v,version);
     assert.equal(row.scene,'rivergate');
     assert.equal(row.unit,'tick');
     assert.equal(row.seed,states[0].seed);
@@ -91,6 +91,7 @@ function verify(dir,{window=false,rule=false,diagnostics=false}={}) {
     for(const name of ['A','B','restored']) {
       const prefix='window-'+name+'/',restored=name==='restored',branch=name==='A'?'A':'B';
       const record=json(prefix+'window.json');
+      assert.equal(record.version,'0.5.0');
       assert(record.result==='PASS' && record.resumed===restored && record.paused_round_trip && record.wheel_and_drag);
       assert(record.picked===5 && record.step===60 && record.fps>0 && record.input_handler_to_present.n>0);
       const frames=lines(read(prefix+'frames.csv')).slice(1).map(line=>line.split(',').map(Number));

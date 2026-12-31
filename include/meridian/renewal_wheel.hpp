@@ -5,6 +5,7 @@
 #include <iterator>
 #include <type_traits>
 #include <span>
+#include <stdexcept>
 #include <vector>
 
 namespace meridian {
@@ -28,7 +29,11 @@ class RenewalWheel {
             ids.push_back(id);
         }
     };
-    Tick now_;
+public:
+    struct Wake {Tick at;U32 id;};
+private:
+    Tick now_,window_end_{};
+    std::vector<Wake> pending_;
     U32 count_{},sorted_{};
     std::vector<std::uint8_t> present_;
     std::vector<Bucket> slots_;
@@ -67,17 +72,17 @@ public:
         auto& target=bucket(at);
         if (target.ids.size()==target.ids.capacity())
             target.ids.reserve(std::max<std::size_t>(4,2*target.ids.capacity()));
+        window_end_=0;
         target.append(id);
         present_[id]=1;
         ++count_;
         return true;
     }
+private:
     // The last incoming run is already sorted. It typically consists of
     // almost the entire bucket. Sort just the prefix and merge once.
-    std::span<const U32> due() {
-        auto& b=bucket(now_);
+    void order(Bucket& b) {
         auto& ids=b.ids;
-        sorted_=b.split;
         if (b.split) {
             scratch_.clear();
             scratch_.reserve(ids.size());
@@ -87,7 +92,62 @@ public:
             ids.swap(scratch_);
             b.split=0;
         }
-        return ids;
+    }
+public:
+    std::span<const U32> due() {
+        auto& b=bucket(now_);
+        sorted_=b.split;
+        order(b);
+        return b.ids;
+    }
+    // Collect the first appointment for each independent id in [now,end).
+    // The owner must handle any further renewals before end in its own
+    // simulation, in chronological order for that id. No current member
+    // may depend on another member's intermediate writes. Use due()/renew()
+    // for coupled work. The returned span is ordered by (at,id) and expires
+    // on mutation or another collection.
+    std::span<const Wake> due_until(Tick end) {
+        if (end<=now_ || end-now_>length) throw std::out_of_range("renewal horizon");
+        window_end_=0;
+        pending_.clear();
+        sorted_=0;
+        for (Tick at=now_;at<end;++at) {
+            auto& b=bucket(at);
+            sorted_+=b.split;
+            order(b);
+            for (auto id:b.ids) pending_.push_back({at,id});
+        }
+        window_end_=end;
+        return pending_;
+    }
+    // next[k] is the first still pending appointment at or after end. The
+    // latest legal issue time is end-1, with the usual inclusive MaxDelay.
+    // An invalid batch leaves the clock and all memberships unchanged.
+    bool renew_until(Tick end,std::span<const WorkItem> next) {
+        if (!window_end_ || window_end_!=end || next.size()!=pending_.size()) return false;
+        for (const auto& item:next) {
+            const auto at=item.next;
+            if (at<end || at==UINT64_MAX || at-end>=MaxDelay) {
+                clear_counts();
+                return false;
+            }
+            const auto index=static_cast<U32>(at%length);
+            if (!slots_[index].incoming++) touched_.push_back(index);
+        }
+        try {prepare();}
+        catch (...) {clear_counts();throw;}
+        clear_counts();
+        // A future appointment can wrap into any bucket being consumed.
+        // Clear the whole prefix before installing even the first result.
+        for (Tick at=now_;at<end;++at) {
+            auto& b=bucket(at);
+            b.ids.clear();
+            b.split=0;
+        }
+        for (std::size_t k=0;k<next.size();++k) bucket(next[k].next).append(pending_[k].id);
+        now_=end;
+        window_end_=0;
+        return true;
     }
     // next[k] corresponds to due()[k]. On invalid input neither the
     // clock nor any reservation changes. An empty bucket costs one tick.
@@ -113,6 +173,7 @@ public:
             if (current.ids.capacity()>spare_.capacity()) current.ids.swap(spare_);
             if (current.ids.capacity()>128) std::vector<U32>{}.swap(current.ids);
         }
+        window_end_=0;
         ++now_;
         return true;
     }

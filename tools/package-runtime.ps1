@@ -20,8 +20,8 @@ foreach($p in $engine,$work){
 if (Test-Path -LiteralPath $destinationPath) {throw 'Destination must be new'}
 . "$PSScriptRoot/source-files.ps1"
 $files=@(Get-MeridianSourceFiles $engine)
-$version='0.4.0'
-if (!(Select-String -Path "$engine/CMakeLists.txt" -SimpleMatch 'project(MeridianEngine VERSION 0.4.0 LANGUAGES CXX)')) {throw 'Check the kit version'}
+$version='0.5.0'
+if (!(Select-String -Path "$engine/CMakeLists.txt" -SimpleMatch 'project(MeridianEngine VERSION 0.5.0 LANGUAGES CXX)')) {throw 'Check the kit version'}
 node "$engine/tools/check-boundaries.cjs" $prefix
 if ($LASTEXITCODE) {throw 'SDK header or component mismatch'}
 node "$engine/tools/check-runtime.cjs" $work --window --rule --diagnostics | Out-Null
@@ -163,7 +163,7 @@ try {
 node "$review/source/tools/runtime-tour.cjs" $review
 if ($LASTEXITCODE) {throw 'Offline tour failed'}
 @'
-Meridian Engine 0.4.0 · Windows x64
+Meridian Engine 0.5.0 · Windows x64
 
 1. 打开 index.html 查看离线导览。交互程序为 bin/rivergate_view.exe。
    解压到可写目录，需安装 VC++ 2015–2022 x64 运行库。A/B 切换分支，空格播放，

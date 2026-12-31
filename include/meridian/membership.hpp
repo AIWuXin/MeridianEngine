@@ -33,6 +33,20 @@ struct GroupView {
     std::uint64_t units;
 };
 
+// Optional owner-local temporary storage for repeated transfer batches.
+// Holds no borrowed views. Reusing or discarding it cannot change ownership.
+// A workspace cannot be used concurrently or shared across active calls.
+class MembershipScratch {
+    friend class Membership;
+    struct Impl;
+    std::unique_ptr<Impl> impl_;
+public:
+    MembershipScratch();
+    ~MembershipScratch();
+    MembershipScratch(const MembershipScratch&)=delete;
+    MembershipScratch& operator=(const MembershipScratch&)=delete;
+};
+
 // A materialized inverse index of exclusive, weighted ownership. A journey
 // may itself own a group. The caller chooses the significance of weights,
 // which social/economic links persist, and when detailed processing is due.
@@ -76,6 +90,7 @@ public:
     // All or nothing. No repeated slot, stale handle or incorrect prior owner.
     // Only the affected groups are rebuilt. Order of the edits is immaterial.
     [[nodiscard]] bool apply(std::span<const Move> batch);
+    [[nodiscard]] bool apply(std::span<const Move> batch,MembershipScratch* scratch);
     [[nodiscard]] MembershipState snapshot() const;
     [[nodiscard]] bool restore(MembershipState state);
     [[nodiscard]] bool audit() const;

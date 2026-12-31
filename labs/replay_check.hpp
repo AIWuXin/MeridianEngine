@@ -41,7 +41,14 @@ struct Difference {
                 fail(name,object,x[f],y[f],i,f,subject);
             }
         }
-        if (a.size()!=b.size()) fail(std::string(name)+"_size",object,a.size(),b.size(),common);
+        if (a.size()!=b.size()) {
+            std::optional<U64> subject;
+            if constexpr (requires {a[common].id;b[common].id;})
+                subject=common<a.size()?a[common].id:b[common].id;
+            else if constexpr (requires {a[common].member.value();b[common].member.value();})
+                subject=common<a.size()?a[common].member.value():b[common].member.value();
+            fail(std::string(name)+"_size",object,a.size(),b.size(),common,0,subject);
+        }
     }
     template<class A,class B>
     void integers(std::string_view name,U64 id,const A& a,const B& b) const {

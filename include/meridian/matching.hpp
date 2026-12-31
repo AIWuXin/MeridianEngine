@@ -33,6 +33,11 @@ struct Standing {
     std::uint32_t applicant,priority;
     bool operator==(const Standing&) const=default;
 };
+struct Proposal {
+    std::uint32_t applicant,index; // zero-based ordinal within this row
+    Choice choice;
+    bool operator==(const Proposal&) const=default;
+};
 
 class Matching {
 public:
@@ -51,6 +56,9 @@ public:
     std::uint32_t advance(std::uint32_t budget=UINT32_MAX) noexcept;
     [[nodiscard]] bool finished() const noexcept;
     [[nodiscard]] MatchStats stats() const noexcept;
+    // Most recently committed proposal, independent of slice size.
+    // Empty before the first proposal and after a successful restart.
+    [[nodiscard]] std::optional<Proposal> last_proposal() const noexcept;
     [[nodiscard]] const MatchInput& input() const noexcept;
     [[nodiscard]] std::span<const std::uint32_t> assignments() const noexcept;
     [[nodiscard]] std::uint32_t tried(std::uint32_t applicant) const;

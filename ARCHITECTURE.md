@@ -5,7 +5,7 @@
 ## 项目与依赖
 
 ```text
-外部应用 ── find_package(MeridianEngine 0.4.0 EXACT)
+外部应用 ── find_package(MeridianEngine 0.5.0 EXACT)
                ├── Meridian::Core     逻辑步、调度、计量、分配、账本、运输、存档
                ├── Meridian::Planet   球面、格网、稀疏图层、瓦片、水位、带权通道
                ├── Meridian::Pixels   索引图集、批次、人群聚合、拾取

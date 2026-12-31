@@ -28,6 +28,8 @@ public:
     // Fails atomically on invalid membership or overflow of a conservative
     // upper bound (sum of each batch's largest increment).
     [[nodiscard]] bool apply(std::span<const Increment> credits,std::span<const Move> moves={});
+    [[nodiscard]] bool apply(std::span<const Increment> credits,std::span<const Move> moves,
+                             MembershipScratch* scratch);
     void grow(std::uint32_t extent);
     [[nodiscard]] AccrualState snapshot() const;
     [[nodiscard]] bool restore(AccrualState state);

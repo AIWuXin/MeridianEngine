@@ -16,9 +16,14 @@ test('the external app requires the installed Runtime capability',()=>{
     /independent installed runtime/);
 });
 test('A and B account for each loaf, release and arrival',()=>{
-  assert.equal(readBranch(branch('A'),'A',4).completed,18);
-  assert.equal(readBranch(branch('B'),'B',4).completed,30);
-  assert.throws(()=>readBranch(branch('B'),'A',4));
+  assert.throws(()=>readBranch(branch('A'),'A',4));
+  const next=branch('A').map(r=>({...r,v:'0.5.0'}));
+  assert.equal(readBranch(next,'A',4).completed,18);
+  next.at(-1).v='0.4.0';
+  assert.throws(()=>readBranch(next,'A',4));
+  assert.equal(readBranch(branch('A'),'A',4,'0.4.0').completed,18);
+  assert.equal(readBranch(branch('B'),'B',4,'0.4.0').completed,30);
+  assert.throws(()=>readBranch(branch('B'),'A',4,'0.4.0'));
 });
 test('a correct terminal snapshot cannot hide an interrupted journey',()=>{
   for(const change of [
@@ -32,7 +37,7 @@ test('a correct terminal snapshot cannot hide an interrupted journey',()=>{
   ]) {
     const records=branch('B');
     change(records);
-    assert.throws(()=>readBranch(records,'B',4));
+    assert.throws(()=>readBranch(records,'B',4,'0.4.0'));
   }
 });
 test('the registered full-day replay actually enters all five phases',()=>{

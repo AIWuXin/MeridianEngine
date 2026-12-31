@@ -36,7 +36,7 @@ function sources(load=relative=>read(path.join(root,relative))) {
   const allowed={Core:['Core'],Planet:['Planet'],Pixels:['Pixels'],
     D3D11:['Planet','Pixels','D3D11'],adapter:['Core','Planet','adapter'],
     application:[...modules,'adapter']};
-  const list=['include/','src/','examples/consumer/','examples/runtime_sandbox/'].flatMap(prefix=>tree(root,prefix))
+  const list=['include/','src/','examples/consumer/','examples/runtime_sandbox/','examples/exact_windows/'].flatMap(prefix=>tree(root,prefix))
     .filter(file=>/\.(?:cpp|hpp)$/.test(file));
   const known=new Set(list),checked=new Set(),reached=new Set();
   for (const file of owns.keys()) assert(known.has(file),'missing input '+file);
@@ -83,15 +83,17 @@ function sources(load=relative=>read(path.join(root,relative))) {
         'unexpected linked library '+id+' -> '+lib);
     }
   }
-  for (const name of ['consumer','runtime_sandbox']) {
+  for (const name of ['consumer','runtime_sandbox','exact_windows']) {
     const example=load('examples/'+name+'/CMakeLists.txt');
     assert(/find_package\(MeridianEngine /.test(example) &&
       !/add_subdirectory\s*\(|FetchContent|\.\.[\\/]|(?:target_)?link_directories\s*\(/i.test(example),
       name+' needs independent installed SDK');
-    if (name==='runtime_sandbox') {
+    if (name==='runtime_sandbox' || name==='exact_windows') {
       assert(!/(?:target_)?include_directories\s*\(|[A-Za-z]:[\\/]|(?:^|[ "'(])\/(?:home|mnt|opt|usr|tmp)\/|(?:^|[ /\\])labs[\\/]|\.obj\b|\.lib\b|TARGET_OBJECTS:|ExternalProject_Add\s*\(/i.test(example),
         'sandbox may only use exported SDK targets');
-      assert(/find_package\(MeridianEngine 0\.4\.0 EXACT CONFIG REQUIRED COMPONENTS Core Planet Pixels\)/.test(example) &&
+      const components=name==='runtime_sandbox'?'Core Planet Pixels':'Core';
+      assert(example.includes('find_package(MeridianEngine 0.5.0 EXACT CONFIG REQUIRED COMPONENTS '+components+')') &&
+        example.includes('if(NOT runtime_api OR runtime_api LESS 2)') &&
         /get_target_property\(runtime_api Meridian::Core MERIDIAN_RUNTIME_API\)/.test(example),
         'sandbox needs an independent installed runtime');
     }

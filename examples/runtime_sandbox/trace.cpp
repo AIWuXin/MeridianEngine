@@ -16,7 +16,7 @@ Topic target(Op op) {
 }
 void prefix(std::ostream& out,const View& v,Tick step,Tick at,std::string_view module,Id object,
             std::string_view reason) {
-    out<<"{\"v\":\"0.4.0\",\"scene\":\"rivergate\",\"seed\":"<<v.seed
+    out<<"{\"v\":\"0.5.0\",\"scene\":\"rivergate\",\"seed\":"<<v.seed
        <<",\"unit\":\"tick\",\"step\":"<<step<<",\"boundary\":"<<v.now<<",\"at\":"<<at
        <<",\"module\":\""<<module<<"\",\"object\":"<<object<<",\"reason\":\""<<reason<<'"';
 }

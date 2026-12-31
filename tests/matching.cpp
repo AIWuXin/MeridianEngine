@@ -30,19 +30,25 @@ void boundaries() {
         {{0,8},{1,2},{0,4},{2,0},{1,2},{3,UINT32_MAX}}};
     Matching m(choices);
     CHECK(!m.finished() && !m.advance(0) && m.stats().pending==4);
+    CHECK(!m.last_proposal());
     CHECK(m.advance(1)==1 && m.assignments()[0]==0);
+    CHECK(m.last_proposal()==Proposal{0,0,{0,8}});
     CHECK(m.advance(1)==1 && m.assignments()[0]==unmatched && m.assignments()[1]==0);
+    CHECK(m.last_proposal()==Proposal{1,0,{0,4}});
     CHECK(m.cutoff(0)==Standing{1,4} && !m.cutoff(2));
     auto before=m.stats();
     THROWS_AS(std::invalid_argument,m.restart(std::array<U32,2>{1,1}));
     CHECK(m.input()==choices && m.stats()==before);
+    CHECK(m.last_proposal()==Proposal{1,0,{0,4}});
     CHECK(m.advance()==4 && m.finished() && !m.advance());
+    CHECK(m.last_proposal()==Proposal{2,1,{1,2}});
     CHECK(m.stats()==MatchStats{6,1,4,0});
     CHECK(m.tried(0)==2 && m.tried(3)==0 && m.tried(2)==2);
     CHECK(m.cutoff(1)==Standing{2,2} && !m.cutoff(3));
     CHECK(std::ranges::equal(m.assignments(),Ids{1,0,1,unmatched,3}));
     CHECK(m.storage_bytes()<4096);
     m.restart(std::array<U32,4>{0,0,0,0});
+    CHECK(!m.last_proposal());
     CHECK(m.advance()==6 && m.finished() && !m.stats().assigned);
     CHECK(std::ranges::all_of(m.assignments(),[](auto i){return i==unmatched;}));
     m.restart(std::array<U32,4>{UINT32_MAX,UINT32_MAX,1,0});
@@ -180,6 +186,7 @@ void randomized() {
                 Matching resumed(in);
                 CHECK(resumed.advance(sliced.stats().proposals)==sliced.stats().proposals);
                 CHECK(resumed.stats()==sliced.stats());
+                CHECK(resumed.last_proposal()==sliced.last_proposal());
                 CHECK(std::ranges::equal(resumed.assignments(),sliced.assignments()));
                 sliced=std::move(resumed);
             }

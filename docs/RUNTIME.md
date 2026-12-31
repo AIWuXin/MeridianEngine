@@ -1,6 +1,6 @@
 # Meridian 运行时 SDK 接入与迁移
 
-**Meridian Engine 0.4.0** 基于 0.3.0（c294ee3）开发。引擎提供系统顺序、时钟、实体、路网、计量、账本与存档。人口、职业、资源含义、地图和配方属于应用。
+**Meridian Engine 0.5.0** 延续 0.4.0 的逐步调度，新增可选的[精确时间窗口](TEMPORAL.md)。引擎提供系统顺序、时钟、实体、路网、计量、账本与存档。人口、职业、资源含义、地图和配方属于应用。
 
 [独立沙盒](../examples/runtime_sandbox/README.md) · [验收结果](RUNTIME-REPORT.md) · [测量复现](benchmarks/Runtime/README.md) · [原 SS 时序](SS-CONTRACT.md)
 
@@ -25,10 +25,10 @@ Set-Location $root
 ```cmake
 cmake_minimum_required(VERSION 3.22)
 project(Starter LANGUAGES CXX)
-find_package(MeridianEngine 0.4.0 EXACT CONFIG REQUIRED COMPONENTS Core)
+find_package(MeridianEngine 0.5.0 EXACT CONFIG REQUIRED COMPONENTS Core)
 get_target_property(api Meridian::Core MERIDIAN_RUNTIME_API)
-if(NOT api OR api LESS 1)
-    message(FATAL_ERROR "Core Runtime API 1 required")
+if(NOT api OR api LESS 2)
+    message(FATAL_ERROR "Core Runtime API 2 required")
 endif()
 add_executable(starter registration.cpp)
 target_link_libraries(starter PRIVATE Meridian::Core)
@@ -135,6 +135,6 @@ world.restore(image);
 
 ## 兼容范围
 
-将旧项目的包版本更新为 `MeridianEngine 0.4.0 EXACT` 并在新目录配置。组件边界保持不变。`Meridian::Core` 暴露 `MERIDIAN_RUNTIME_API=1`。静态库、头文件和配置须来自同一安装，更新后重新链接客户端。旧 0.3.0 没有新接口。旧联动档仍走原归档格式，旧档往返与本轮新增运行时档是两项独立验收。更改系统语义、参数解释或配方时应同时修订规则签名。更改资源编码时提高资源版本，并显式实现兼容转换。
+将旧项目的包版本更新为 `MeridianEngine 0.5.0 EXACT` 并在新目录配置。组件边界保持不变。`Meridian::Core` 暴露 `MERIDIAN_RUNTIME_API=2`。静态库、头文件和配置须来自同一安装，更新后重新链接客户端。旧 0.3.0 没有新接口。旧联动档仍走原归档格式，旧档往返与本轮新增运行时档是两项独立验收。更改系统语义、参数解释或配方时应同时修订规则签名。更改资源编码时提高资源版本，并显式实现兼容转换。
 
 完整仓库在 Windows 上可从根目录执行 `./tools/runtime.ps1 -Window -RuleChange`。它会按严格警告构建、运行 CTest 和 Node 检查、验证原 18 个客户端、搬迁安装包并重新构建、比较回放、测量诊断开销，最后只更改外部应用的规则。输出路径按运行生成。详见 [复现实验](benchmarks/Runtime/README.md)。

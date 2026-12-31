@@ -4,6 +4,7 @@
 #include "journey_check.hpp"
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <bit>
 #include <map>
 
@@ -100,21 +101,23 @@ struct Rank {
 // when the whole batch fits. Completions are always published in id order.
 class Queue {
 public:
-    std::size_t size() const noexcept { return entries_.size(); }
+    std::size_t size() const noexcept { return entries_.size()-first_; }
     void reserve(std::size_t n) { entries_.reserve(n); }
     void clear() noexcept {
         entries_.clear();
         units_=0;
+        first_=sorted_=0;
         heap_=false;
     }
-    bool empty() const noexcept { return entries_.empty(); }
+    bool empty() const noexcept { return !size(); }
     std::uint64_t load() const noexcept { return units_; }
     // Inspect one queue without changing its heap order. Equal-size groups
     // need only a linear scan. Mixed loads need ordered first-fit accounting
     // with no jumping past the head that did not fit.
     std::size_t projection(Rank watched,std::uint32_t capacity,QueuePosition& out) const {
         bool uniform=true;
-        for (const auto& rank:entries_) if (watched<rank) {
+        const auto ranks=std::span{entries_}.subspan(first_);
+        for (const auto& rank:ranks) if (watched<rank) {
             ++out.ahead;
             out.units_ahead+=rank.units;
             uniform&=rank.units==watched.units;
@@ -122,7 +125,7 @@ public:
         if (uniform) return out.ahead/(capacity/watched.units);
         std::vector<Rank> before;
         before.reserve(out.ahead);
-        for (auto rank:entries_) if (watched<rank) before.push_back(rank);
+        for (auto rank:ranks) if (watched<rank) before.push_back(rank);
         std::sort(before.rbegin(),before.rend());
         auto remaining=capacity;
         std::size_t missed=0;
@@ -138,7 +141,7 @@ public:
     template<class Reject,class Remove>
     void extract(Reject&& reject,Remove&& remove) {
         Index kept=0;
-        for (Index i=0;i<entries_.size();++i) {
+        for (Index i=first_;i<entries_.size();++i) {
             const auto& r=entries_[i];
             if (reject(r.slot)) {
                 units_-=r.units;
@@ -152,6 +155,7 @@ public:
             entries_.resize(kept);
             heap_=false;
         }
+        first_=sorted_=0;
     }
     void push(Rank r) {
         if (r.units>UINT64_MAX-units_) throw std::overflow_error("queue load overflow");
@@ -159,7 +163,36 @@ public:
         units_+=r.units;
         if (heap_) std::push_heap(entries_.begin(), entries_.end());
     }
+    template<class F> void ordered(std::uint32_t count,F&& visit,std::uint64_t& served) {
+        if (heap_ || (size()<64 && !sorted_) || units_<=count) {
+            take<true>(count,visit);
+            return;
+        }
+        // Later ranks normally follow the old tail. An earlier priority,
+        // edited link or restored queue can invalidate that assumption.
+        auto base=entries_.begin()+static_cast<std::ptrdiff_t>(first_);
+        auto middle=entries_.begin()+static_cast<std::ptrdiff_t>(sorted_);
+        const auto later=[](const Rank& a,const Rank& b) {return b<a;};
+        std::sort(middle,entries_.end(),later);
+        if (sorted_!=first_ && middle!=entries_.end() && later(*middle,*(middle-1)))
+            std::sort(base,entries_.end(),later);
+        sorted_=entries_.size();
+        while (count && first_<sorted_) {
+            const auto& top=entries_[first_];
+            if (top.units>count) break;
+            visit(top.slot);
+            count-=top.units;
+            units_-=top.units;
+            ++first_;
+            ++served;
+        }
+        if (first_>=size()) {
+            compact();
+            sorted_=entries_.size();
+        }
+    }
     template<bool Weighted=false,class F> void take(std::size_t count, F&& visit) {
+        if constexpr (Weighted) if (sorted_) compact();
         if (count >= (Weighted ? units_ : size())) {
             for (const auto& e : entries_) visit(e.slot);
             entries_.clear();
@@ -186,6 +219,11 @@ public:
     }
 private:
     std::vector<Rank> entries_;
+    Index first_{},sorted_{};
+    void compact() {
+        entries_.erase(entries_.begin(),entries_.begin()+static_cast<std::ptrdiff_t>(first_));
+        first_=sorted_=0;
+    }
     std::uint64_t units_=0;
     bool heap_ = false;
 };
@@ -219,6 +257,10 @@ struct Transit::Impl {
     static constexpr std::uint64_t contested=std::uint64_t{UINT32_MAX}+1;
     std::vector<std::uint64_t> demand;
     std::vector<Index> staged;
+    bool share=false;
+    std::uint64_t shared=0;
+    bool ordered=false;
+    std::uint64_t ranked=0;
     // Reuse the short street buckets across ticks. Distant deadlines remain
     // sparse, even for the largest 32-bit edge duration. A restored journey
     // due right now and one exactly eight ticks away must not share a bucket.
@@ -388,7 +430,161 @@ struct Transit::Impl {
             blocked.push_back(i);
         }
     }
-    void advance(std::uint32_t budget) {
+    // A cache with exactly one entry. Its whole lifetime is strictly
+    // inside the decision phase, after edits and before arbitration.
+    // Compare routing inputs, never passengers' rank, age or capacity
+    // entitlement. Each of those remains attached to its original slot.
+    void cohort(const Bucket& group,std::span<const Link> links) {
+        NodeId start=UINT32_MAX,destination=UINT32_MAX;
+        std::uint32_t access=0,units=0;
+        LinkId next=no_link;
+        std::uint64_t saved=0;
+        for (auto i:group) {
+            auto& j=slots[i];
+            const auto node=links[j.link].to;
+            j.node=node;
+            j.ready=now;
+            const auto& r=j.request;
+            if (node==r.destination) {finish(i);continue;}
+            if (node==start && r.destination==destination && r.access==access && r.units==units)
+                ++saved;
+            else {
+                start=node;
+                destination=r.destination;
+                access=r.access;
+                units=r.units;
+                next=graph.first_link(node,destination,access,units);
+            }
+            j.link=next;
+            j.entered=j.due=0;
+            if (next==no_link) {
+                j.stage=Stage::blocked;
+                blocked.push_back(i);
+            } else {
+                staged.push_back(i);
+                demand[next]=std::min(contested,demand[next]+units);
+            }
+        }
+        shared+=saved;
+    }
+    // One frontier entry can stand for journeys with the same motion and
+    // routing inputs. Hop differences, start, accrued wait and requests (including
+    // individual priorities) remain private to each member. A queue,
+    // block or arrival splits them before arbitration or publication.
+    struct Packs {
+        struct Member { Index next=SIZE_MAX,count=1; Tick hop_delta{}; };
+        struct Recent { Tick tick=UINT64_MAX;Index head{}; };
+        static constexpr Index capacity=1u<<14;
+        std::vector<Recent> recent;
+        std::vector<Member> members;
+        std::uint64_t saved{};
+        // A snapshot, find or graph exchange needs concrete Journey
+        // records. Concurrent readers may share the first materialization
+        // but never see a partially written record. Mutations are exclusive.
+        enum State : unsigned { ready, stale, writing };
+        std::atomic<unsigned> state{ready};
+        template<class F> void each(Index i,F&& visit) const {
+            for (auto j=members[i].next;j!=SIZE_MAX;j=members[j].next) visit(j);
+        }
+        static void copy_motion(const Journey& a,Journey& b,Tick delta) noexcept {
+            b.node=a.node;
+            b.link=a.link;
+            b.ready=a.ready;
+            b.entered=a.entered;
+            b.due=a.due;
+            b.hops=a.hops+delta;
+        }
+        template<class F> void separate(Index i,std::vector<Journey>& trips,F&& visit) {
+            auto j=members[i].next;
+            members[i]={};
+            while (j!=SIZE_MAX) {
+                const auto next=members[j].next;
+                copy_motion(trips[i],trips[j],members[j].hop_delta);
+                members[j]={};
+                visit(j);
+                j=next;
+            }
+        }
+        // Same link and entry time imply the same node and exit. Compare
+        // readiness so the current moving state is also identical. Each
+        // later direct hop starts with zero new wait. On the first delay
+        // or decision-budget constraint the group is split.
+        bool join(Index i,const Journey& j,Index front,const Journey& a) noexcept {
+            if (a.link!=j.link || a.ready!=j.ready || a.entered!=j.entered ||
+                a.request.destination!=j.request.destination || a.request.units!=j.request.units ||
+                a.request.access!=j.request.access || members[front].count==UINT32_MAX) return false;
+            auto& leader=members[front];
+            members[i].next=leader.next;
+            // Unsigned modular offset also represents a shorter journey.
+            // Both counts increase by one on every shared hop.
+            members[i].hop_delta=j.hops-a.hops;
+            leader.next=i;
+            ++leader.count;
+            return true;
+        }
+    };
+    std::unique_ptr<Packs> packs;
+    template<class F> void buckets(F&& use) {
+        for (auto& group:street) if (!group.empty()) use(group);
+        for (auto& entry:distant) use(entry.second);
+    }
+    void materialize() noexcept {
+        if (!packs || packs->state.load(std::memory_order_acquire)==Packs::ready) return;
+        auto& state=packs->state;
+        unsigned expected=Packs::stale;
+        if (state.compare_exchange_strong(expected,Packs::writing,std::memory_order_acquire)) {
+            buckets([&](const Bucket& group) {
+                for (auto i:group) packs->each(i,[&](Index j) {Packs::copy_motion(slots[i],slots[j],packs->members[j].hop_delta);});
+            });
+            state.store(Packs::ready,std::memory_order_release);
+            state.notify_all();
+        } else if (expected==Packs::writing) state.wait(Packs::writing,std::memory_order_acquire);
+    }
+    void expand() {
+        // Reserve first, so a failed allocation leaves the schedule valid.
+        buckets([&](Bucket& group) {
+            Index n=0;
+            for (auto i:group) n+=packs->members[i].count;
+            group.reserve(n);
+        });
+        buckets([&](Bucket& group) {
+            const auto size=group.size();
+            for (Index k=0;k<size;++k)
+                packs->separate(group[k],slots,[&](Index j) {group.push_back(j);});
+        });
+        packs->state.store(Packs::ready,std::memory_order_relaxed);
+    }
+    void grouped(const Bucket& group,std::span<const Link> links) {
+        for (auto i:group) {
+            auto& j=slots[i];
+            const auto node=links[j.link].to;
+            j.node=node;
+            j.ready=now;
+            const auto& r=j.request;
+            const auto extra=packs->members[i].count-1;
+            moving-=extra;
+            if (node==r.destination) {
+                packs->separate(i,slots,[&](Index k){finish(k);});
+                finish(i);
+                continue;
+            }
+            const auto next=graph.first_link(node,r.destination,r.access,r.units);
+            j.link=next;
+            j.entered=j.due=0;
+            if (next==no_link) {
+                auto block=[&](Index k){slots[k].stage=Stage::blocked;blocked.push_back(k);};
+                packs->separate(i,slots,block);
+                block(i);
+            } else {
+                staged.push_back(i);
+                const auto total=std::uint64_t{r.units}*(extra+1);
+                // At most UINT32_MAX members of at most UINT32_MAX units.
+                demand[next]=std::min(contested,demand[next]+total);
+                packs->saved+=extra;
+            }
+        }
+    }
+    void advance(std::uint32_t budget,bool merge) {
         if (!distant.empty()) promote();
         const auto at=offset(now);
         auto& group=street[at];
@@ -404,7 +600,9 @@ struct Transit::Impl {
         if (direct) drain();
         moving -= group.size();
         const auto links=graph.links();
-        for (auto i : group) {
+        if (merge) grouped(group,links);
+        else if (share && direct && (!service || !service->timed())) cohort(group,links);
+        else for (auto i : group) {
             auto& j = slots[i];
             j.node = links[j.link].to;
             j.ready = now;
@@ -425,7 +623,7 @@ struct Transit::Impl {
             Bucket{}.swap(group);
         }
     }
-    template<bool trace,bool filter=false>
+    template<bool trace,bool filter=false,bool merge=false>
     void release(std::vector<Admission>* admissions,std::span<const std::uint8_t> mask={}) {
         std::size_t size = 0;
         const auto links=graph.links();
@@ -445,13 +643,31 @@ struct Transit::Impl {
             j.due=due;
             if constexpr (trace) {
                 const Admission record{j.request.id,j.link,j.request.units,now,due};
+                auto record_admissions=[&] {
+                    admissions->push_back(record);
+                    if constexpr (merge) packs->each(i,[&](Index k) {
+                        admissions->push_back({slots[k].request.id,j.link,j.request.units,now,due});
+                    });
+                };
                 if constexpr (filter) {
-                    if (mask[j.link]) admissions->push_back(record);
-                } else admissions->push_back(record);
+                    if (mask[j.link]) record_admissions();
+                } else record_admissions();
             }
             j.waited+=now-j.ready;
             ++j.hops;
-            ++moving;
+            if constexpr (merge) {
+                moving+=packs->members[i].count;
+                if (!packs->recent.empty()) {
+                    // A collision only loses a sharing opportunity. Only a
+                    // singleton may be added to a released head, which
+                    // remains alive until the next decision phase.
+                    auto& last_move=packs->recent[((j.link*257u)^j.request.destination)&(Packs::capacity-1)];
+                    if (last_move.tick==now && packs->members[i].count==1 &&
+                        packs->join(i,j,last_move.head,slots[last_move.head])) return;
+                    last_move={now,i};
+                } else if (j.start==now && j.hops==1 && !bucket->empty() &&
+                    packs->join(i,j,bucket->back(),slots[bucket->back()])) return;
+            } else ++moving;
             bucket->push_back(i);
         };
         // Decisions are complete before changing any counters. The first
@@ -465,7 +681,10 @@ struct Transit::Impl {
             if (demand[edge]<=pass.capacity && (!service || service->open(edge,now))) {
                 demand[edge]=0;
                 admit(i,j,now+pass.ticks);
-            } else queue(i,edge);
+            } else {
+                if constexpr (merge) packs->separate(i,slots,[&](Index k){queue(k,edge);});
+                queue(i,edge);
+            }
         }
         staged.clear();
         for (auto edge:active) {
@@ -473,7 +692,9 @@ struct Transit::Impl {
             const auto p=links[edge].passage;
             if (p.capacity && !lane.queue.empty() && (!service || service->open(edge,now))) {
                 const auto due=now+p.ticks;
-                lane.queue.take<true>(p.capacity,[&](Index i){admit(i,slots[i],due);});
+                auto release_head=[&](Index i){admit(i,slots[i],due);};
+                if (ordered) lane.queue.ordered(p.capacity,release_head,ranked);
+                else lane.queue.take<true>(p.capacity,release_head);
             }
             lane.active=!lane.queue.empty();
             if (lane.active) active[size++]=edge;
@@ -493,6 +714,24 @@ Transit::~Transit() = default;
 Transit::Transit(Transit&&) noexcept = default;
 Transit& Transit::operator=(Transit&&) noexcept = default;
 void Transit::reserve_capacity(std::size_t n) { impl_->reserve_capacity(n); }
+void Transit::prefer_shared_decisions(bool enabled) noexcept {impl_->share=enabled;}
+std::uint64_t Transit::shared_decisions() const noexcept {return impl_->shared;}
+void Transit::prefer_packed_moves(bool enable,bool converge) {
+    auto& p=*impl_;
+    if (enable && !p.packs) {
+        auto packs=std::make_unique<Impl::Packs>();
+        packs->members.reserve(p.hint);
+        packs->members.resize(p.slots.size());
+        p.packs=std::move(packs);
+    } else if (!enable && p.packs) {
+        p.expand();
+        p.packs.reset();
+    }
+    if (enable) p.packs->recent.resize(converge?Impl::Packs::capacity:0);
+}
+std::uint64_t Transit::packed_moves() const noexcept {return impl_->packs?impl_->packs->saved:0;}
+void Transit::prefer_ordered_queues(bool enabled) noexcept {impl_->ordered=enabled;}
+std::uint64_t Transit::ordered_releases() const noexcept {return impl_->ranked;}
 Tick Transit::now() const noexcept { return impl_->now; }
 Tick Transit::next_action() const noexcept {
     const auto& p=*impl_;
@@ -581,6 +820,7 @@ Traffic Transit::counts() const noexcept {
 std::size_t Transit::queue_size(LinkId id) const { return impl_->lanes.at(id).queue.size(); }
 std::uint64_t Transit::queue_load(LinkId id) const { return impl_->lanes.at(id).queue.load(); }
 const Journey* Transit::find(TripId id) const noexcept {
+    impl_->materialize();
     const auto& p = *impl_;
     const auto slot=p.by_id.lookup(id);
     return slot==SIZE_MAX?nullptr:&p.slots[slot];
@@ -677,6 +917,7 @@ bool Transit::exchange_network(Transit& prepared,std::span<const LinkId> continu
         for (LinkId i=0;i<before.size();++i)
             if (continuation[i]!=no_link && !matches(i,continuation[i])) return false;
     }
+    p.materialize();
     // Validate occupied continuations, also for a zero-cost identity map.
     // The replacement may be closed and may have a different duration:
     // admission already committed the exit tick before the graph changed.
@@ -724,15 +965,25 @@ std::span<const Arrival> Transit::step(std::uint32_t budget,std::vector<Admissio
     // Every legal positive 32-bit travel time must have a representable exit.
     if (p.now > UINT64_MAX - UINT32_MAX) throw std::overflow_error("transit time exhausted");
     p.arrivals.clear();
-    p.advance(budget);
+    const bool merge=p.packs && !p.service && p.pending.size()<=budget && p.moving<=budget-p.pending.size();
+    if (p.packs) {
+        p.packs->members.resize(p.slots.size());
+        if (!merge) p.expand();
+    }
+    p.advance(budget,merge);
     if (admissions) {
         admissions->clear();
-        if (filter.empty()) p.release<true>(admissions);
+        if (merge) {
+            if (filter.empty()) p.release<true,false,true>(admissions);
+            else p.release<true,true,true>(admissions,filter);
+        } else if (filter.empty()) p.release<true>(admissions);
         else p.release<true,true>(admissions,filter);
         std::sort(admissions->begin(),admissions->end(),[](const auto& a,const auto& b) {
             return a.id<b.id;
         });
-    } else p.release<false>(nullptr);
+    } else if (merge) p.release<false,false,true>(nullptr);
+    else p.release<false>(nullptr);
+    if (merge) p.packs->state.store(Impl::Packs::stale,std::memory_order_release);
     std::sort(p.arrivals.begin(), p.arrivals.end(), [](const auto& a, const auto& b) {
         return a.id < b.id;
     });
@@ -746,6 +997,7 @@ Transit::Frozen Transit::freeze() const {
     return result;
 }
 void Transit::freeze_into(Frozen& result) const {
+    impl_->materialize();
     const auto& p = *impl_;
     auto& state=result.data_;
     state.now=p.now;
@@ -755,6 +1007,7 @@ void Transit::freeze_into(Frozen& result) const {
     p.copy_into(state.journeys);
 }
 void Transit::copy_journeys(std::vector<Journey>& out) const {
+    impl_->materialize();
     if (impl_->by_id.ordered_scan()) {
         out.clear();
         out.reserve(impl_->by_id.size());
@@ -767,6 +1020,7 @@ void Transit::copy_journeys(std::vector<Journey>& out) const {
     });
 }
 void Transit::journey_refs(std::vector<const Journey*>& out) const {
+    impl_->materialize();
     const auto& p=*impl_;
     out.clear();
     out.reserve(p.by_id.size());
@@ -800,6 +1054,8 @@ bool Transit::restore(TransitState state) {
         auto next = std::make_unique<Impl>(state.nodes, std::move(state.links), impl_->limit);
         next->graph.inherit_directions(impl_->graph);
         next->reserve_capacity(impl_->hint);
+        next->share=impl_->share;
+        next->ordered=impl_->ordered;
         next->slots.reserve(state.journeys.size());
         next->now = state.now;
         next->set_timetable(std::move(state.timetable));
@@ -814,6 +1070,11 @@ bool Transit::restore(TransitState state) {
         for (auto& j : state.journeys) {
             if (!next->valid(j)) return false;
             next->insert(j);
+        }
+        if (impl_->packs) {
+            next->packs=std::make_unique<Impl::Packs>();
+            next->packs->members.resize(next->slots.size());
+            next->packs->recent.resize(impl_->packs->recent.size());
         }
         impl_ = std::move(next);
         return true;

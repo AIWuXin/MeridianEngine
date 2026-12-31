@@ -54,6 +54,12 @@ int main(int argc,char** argv) try {
         run.add(t);
         if ((i+1)%(30*Population::period)==0 || i+1==steps) {
             run.cut((i+1)/Population::period);
+            if (n==1 && days==96'000 && (i+1)%(Tick{3000}*Population::period)==0) {
+                const auto& checkpoint=towns.totals();
+                std::cout<<"local_boundary="<<i+1<<" sent="<<checkpoint.sent<<" arrived="<<checkpoint.arrived
+                         <<" active="<<towns.active().total()<<" hops="<<checkpoint.hops<<" changes="<<checkpoint.changes
+                         <<" receipt="<<checkpoint.digest<<" history="<<towns.audit()<<'\n';
+            }
             if (segmented) {
                 samples.print("segment_ticks");
                 samples.data.clear();

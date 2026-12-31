@@ -15,6 +15,11 @@ namespace lab::allocation {
 class Compact {
 public:
     enum class Order {heap,blocks,simd,wide,packed,separate,detached};
+    struct Decision {
+        Proposal offer;
+        U32 displaced;
+        bool accepted;
+    };
 private:
     static constexpr U32 width=32,degree=8,limit=30'000'000;
     static constexpr U32 mask=(1u<<27)-1;
@@ -137,7 +142,7 @@ private:
     void generate(bool scattered,Executor& workers) {
         // Specialize only a divisor, never the random draws or assignments.
         // This lets the compiler use an exact reciprocal for a fixed shape.
-        if (order_==Order::detached && n_==limit) generate_rows<limit/4000>(scattered,workers);
+        if (order_>=Order::detached && n_==limit) generate_rows<limit/4000>(scattered,workers);
         else generate_rows(scattered,workers);
     }
     // Matching consumes retries before new rows, in exactly this window
@@ -269,13 +274,23 @@ private:
         }
         record(person(rank),8+preference(rank)+1);
     }
-    template<Order order> U32 run(U32 budget) noexcept {
+    template<Order order,bool trace> U32 run(U32 budget,Decision* journal) noexcept {
         const auto before=totals_.proposals;
         while (budget && (at_<used_ || retry_ || fresh_<n_)) {
             if (at_==used_) gather<order>();
             const auto count=std::min(budget,used_-at_);
             const auto end=at_+count;
-            for (auto i=at_;i<end;++i) propose<order>(offers_[i]);
+            for (auto i=at_;i<end;++i) {
+                const auto item=offers_[i];
+                if constexpr (trace) {
+                    const auto id=person(item.rank);
+                    const auto prior=person(pools_[item.resource].worst);
+                    const auto displaced=totals_.displacements;
+                    propose<order>(item);
+                    *journal++={{id,preference(item.rank),{item.resource,item.rank>>27}},
+                                displaced!=totals_.displacements?prior:unmatched,(state(id)&8u)!=0};
+                } else propose<order>(item);
+            }
             at_=end;
             budget-=count;
             totals_.proposals+=count;
@@ -305,15 +320,24 @@ public:
         std::fill_n(ranks_.get(),seats_,0u);
         generate(scattered,workers);
     }
-    U32 advance(U32 budget=UINT32_MAX) noexcept {
-        if (order_==Order::heap) return run<Order::heap>(budget);
+private:
+    template<bool trace> U32 dispatch(U32 budget,Decision* journal) noexcept {
+        if (order_==Order::heap) return run<Order::heap,trace>(budget,journal);
 #if defined(MERIDIAN_SEAT_AVX2)
-        if (order_==Order::detached) return run<Order::detached>(budget);
-        if (order_==Order::separate) return run<Order::separate>(budget);
-        if (order_>=Order::wide && SeatBlock::wide()) return run<Order::wide>(budget);
+        if (order_==Order::detached) return run<Order::detached,trace>(budget,journal);
+        if (order_==Order::separate) return run<Order::separate,trace>(budget,journal);
+        if (order_>=Order::wide && SeatBlock::wide()) return run<Order::wide,trace>(budget,journal);
 #endif
-        if (order_==Order::blocks || !SeatBlock::vectorized()) return run<Order::blocks>(budget);
-        return run<Order::simd>(budget);
+        if (order_==Order::blocks || !SeatBlock::vectorized()) return run<Order::blocks,trace>(budget,journal);
+        return run<Order::simd,trace>(budget,journal);
+    }
+public:
+    U32 advance(U32 budget=UINT32_MAX) noexcept {
+        return dispatch<false>(budget,nullptr);
+    }
+    U32 advance_logged(std::span<Decision> out) {
+        require(out.size()<=UINT32_MAX,"decision log too large");
+        return dispatch<true>(static_cast<U32>(out.size()),out.data());
     }
     struct Application { U32 id,choice,resource,priority; };
     Application last() const {

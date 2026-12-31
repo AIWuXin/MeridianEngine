@@ -178,6 +178,7 @@ enum class PlanMethod {compute,attributes,departures};
 struct Planning {
     const Traits* traits{};
     Decisions* trips{};
+    bool mask{},arrivals{};
     Plan get(const Address& site,U32 id,Memory m,Tick wave) const noexcept {
         return traits?traits[id].decide(site,id,m,wave):plan(site,id,m,wave);
     }
@@ -268,6 +269,12 @@ public:
     void two_queues(bool enabled) {
         if (auto* compact=std::get_if<LocalTransit>(&solver)) compact->prefer_two_queues(enabled);
     }
+    void active_mask(bool enabled,bool arrivals) {
+        if (auto* compact=std::get_if<LocalTransit>(&solver)) {
+            static_cast<void>(compact->prefer_active_mask(enabled));
+            static_cast<void>(compact->prefer_arrival_mask(arrivals));
+        }
+    }
     template<class F> auto run(F&& f) {return std::visit(std::forward<F>(f),solver);}
     bool restore(const TransitState& state) {return run([&](auto& t){return t.restore(state);});}
     bool skip_to(Tick at) {return run([&](auto& t){return t.skip_to(at);});}
@@ -303,6 +310,7 @@ struct Town {
                 ++stats->created;
             } else enter(now,compact,cache);
             flow->two_queues(pair);
+            flow->active_mask(plans.mask,plans.arrivals);
             if (plans.trips) *plans.trips=std::make_unique<Choice[]>(place.count());
         }
         if (log) {
@@ -394,18 +402,21 @@ struct Load {
     U32 total() const noexcept { return queued+moving; }
     bool operator==(const Load&) const=default;
 };
+// Optional observation receipt. Neither the deferred aggregate nor a
+// later snapshot may stand in for an intermediate traffic boundary.
+struct LocalReceipt {Totals totals; Load load;};
 class Settlements {
     DistrictBands bands_;
     bool dense_,compact_;
     std::vector<Town> towns_;
     std::unique_ptr<FlowCache[]> cache_;
-    bool pair_{};
+    bool pair_{},mask_{},arrivals_{};
     std::vector<Traits> traits_;
     std::vector<U32> offsets_;
     std::vector<Decisions> decisions_;
     Planning planning(U32 index) {
         return {traits_.empty()?nullptr:traits_.data()+offsets_[index],
-                decisions_.empty()?nullptr:&decisions_[index]};
+                decisions_.empty()?nullptr:&decisions_[index],mask_,arrivals_};
     }
     Histories records_;
     std::vector<Histories::Writer> writers_;
@@ -427,6 +438,10 @@ class Settlements {
         return std::span{results_}.subspan(skip,n);
     }
     std::vector<Load> loads_;
+    struct Delta {U32 queued{},moving{},sent{},arrived{};};
+    struct alignas(64) Reduction {Totals total{};U64 visits{};};
+    std::vector<Reduction> reductions_;
+    std::vector<Delta> deltas_,totals_by_tick_;
     U64 signature_=0,agents_=0;
     Totals totals_;
     Load active_;
@@ -485,6 +500,11 @@ public:
     void two_queues(bool enabled) {
         pair_=enabled && compact_;
         for (auto& town:towns_) if (town.flow) town.flow->two_queues(pair_);
+    }
+    void active_mask(bool enabled,bool arrivals=false) {
+        mask_=enabled && compact_;
+        arrivals_=arrivals && compact_;
+        for (auto& town:towns_) if (town.flow) town.flow->active_mask(mask_,arrivals_);
     }
     // This fixture binds every commuting slot to generation 1 for its
     // lifetime. A different seed, ruleset or identity table must rebuild,
@@ -650,6 +670,126 @@ public:
         visited_+=n;
         peak_=std::max<U64>(peak_,active_.total());
         peak_waiting_=std::max<U64>(peak_waiting_,active_.queued);
+    }
+    // Fixed owners do not communicate between towns. Keep each town on
+    // one worker for its whole interval. Chronological rebooking, route
+    // edits, service slots, retries and history writes still go through
+    // Town::step. Reduce signed changes in unsigned arithmetic modulo 2^32.
+    // Every true aggregate is bounded by the population (<=30,000,000).
+    bool supports_window() const noexcept {return wheel_.has_value() && !dense_;}
+    struct SpanStats { U64 owners{},wakes{},blocks{}; };
+    SpanStats window(Executor& pool,Tick end,std::span<proof::StepLog> log={},
+                     std::span<LocalReceipt> receipts={}) {
+        const auto begin=now();
+        require(supports_window() && end>begin && end-begin<=half && end<=Tick{half}*shift_count &&
+                (log.empty() || log.size()==end-begin) && (receipts.empty() || receipts.size()==end-begin),
+                "invalid local window");
+        const auto width=static_cast<U32>(end-begin);
+        const auto due=wheel_->due_until(end);
+        const auto n=static_cast<U32>(due.size());
+        const auto blocks=(n+grain_-1)/grain_;
+        const auto pitch=(width+3)&~3u;
+        const auto output=result_rows(n);
+        reductions_.resize(blocks);
+        deltas_.resize(std::size_t{blocks}*pitch);
+        std::vector<Totals> details(receipts.empty()?0:std::size_t{blocks}*pitch);
+        struct Recorded {U32 i;proof::Wake wake;};
+        std::vector<std::vector<Recorded>> records(log.empty()?0u:blocks);
+        for (auto& step:log) step.wakes.clear();
+        writers_.reserve(n);
+        for (const auto item:due) writers_.push_back(records_.prepare(item.id));
+        pool.run(n,grain_,[&](U32 block,Range range) {
+            auto& sum=reductions_[block];
+            sum={};
+            auto* delta=deltas_.data()+std::size_t{block}*pitch;
+            std::fill_n(delta,width,Delta{});
+            auto* cache=cache_ && block<FlowCache::blocks?&cache_[block]:nullptr;
+            if (!log.empty() && log.front().delay) proof::perturb(begin,block);
+            for (U32 k=range.begin;k<range.end;++k) {
+                const auto id=due[k].id;
+                auto& town=towns_[id];
+                auto old=loads_[id];
+                auto t=due[k].at;
+                const auto plan=planning(id);
+                do {
+                    const auto index=static_cast<U32>(t-begin);
+                    auto* trace=log.empty()?nullptr:&records[block].emplace_back(Recorded{index,{}}).wake;
+                    const auto r=town.step(writers_[k],t,false,compact_,trace,nullptr,cache,pair_,plan);
+                    require(r.next>t && r.next-t<=half &&
+                            old.total()+r.delta.sent==r.delta.arrived+r.queued+r.moving,
+                            "invalid window renewal or population imbalance");
+                    auto& d=delta[index];
+                    d.queued+=r.queued-old.queued;
+                    d.moving+=r.moving-old.moving;
+                    d.sent+=static_cast<U32>(r.delta.sent);
+                    d.arrived+=static_cast<U32>(r.delta.arrived);
+                    old={r.queued,r.moving};
+                    sum.total+=r.delta;
+                    if (!receipts.empty()) details[std::size_t{block}*pitch+index]+=r.delta;
+                    ++sum.visits;
+                    t=r.next;
+                } while (t<end);
+                loads_[id]=old;
+                output[k].next=t;
+            }
+        });
+        writers_.clear();
+        require(wheel_->renew_until(end,output),"invalid window commit");
+        if (!log.empty()) {
+            for (auto& block:records) for (auto& event:block)
+                log[event.i].wakes.push_back(std::move(event.wake));
+            for (auto& step:log) std::sort(step.wakes.begin(),step.wakes.end(),
+                [](const auto& a,const auto& b){return a.place<b.place;});
+        }
+        const auto before=visited_;
+        U64 outstanding=active_.total();
+        auto prefix=totals_;
+        std::fill(receipts.begin(),receipts.end(),LocalReceipt{});
+        totals_by_tick_.assign(width,{});
+        for (U32 k=0;k<blocks;++k) {
+            const auto& block=reductions_[k];
+            visited_+=block.visits;
+            totals_+=block.total;
+            const auto* delta=deltas_.data()+std::size_t{k}*pitch;
+            for (U32 i=0;i<width;++i) {
+                auto& row=totals_by_tick_[i];
+                row.queued+=delta[i].queued;
+                row.moving+=delta[i].moving;
+                row.sent+=delta[i].sent;
+                row.arrived+=delta[i].arrived;
+                if (!receipts.empty()) receipts[i].totals+=details[std::size_t{k}*pitch+i];
+            }
+        }
+        U32 position=0;
+        for (const auto& row:totals_by_tick_) {
+            active_.queued+=row.queued;
+            active_.moving+=row.moving;
+            outstanding+=row.sent;
+            require(outstanding>=row.arrived && active_.queued<=agents_ && active_.moving<=agents_ &&
+                    outstanding-row.arrived==active_.total(),"invalid intermediate town balance");
+            outstanding-=row.arrived;
+            if (!receipts.empty()) {
+                prefix+=receipts[position].totals;
+                receipts[position++]={prefix,active_};
+            }
+            peak_=std::max<U64>(peak_,active_.total());
+            peak_waiting_=std::max<U64>(peak_waiting_,active_.queued);
+        }
+        require(receipts.empty() || (prefix==totals_ && position==receipts.size()),"incomplete local receipts");
+        require(totals_.sent==totals_.arrived+active_.total() && wheel_->size()==towns_.size(),
+                "invalid town boundary");
+        return {n,visited_-before,blocks};
+    }
+    U64 admissions() const {
+        // Completed histories exclude trips on the road across midnight.
+        auto result=totals_.hops;
+        std::vector<Journey> live;
+        for (const auto& town:towns_) if (town.flow) {
+            live.clear();
+            town.flow->copy_journeys(live);
+            for (const auto& trip:live) result+=trip.hops;
+        }
+        return result;
     }
     U64 audit() const {
         require(now() && now()%half==0,"audit outside global half-day boundary");

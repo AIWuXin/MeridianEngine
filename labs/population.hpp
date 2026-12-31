@@ -63,9 +63,56 @@ struct Population {
         });
     }
 
+    bool contiguous=false;
+    // One closed write set per family. No other family reads these
+    // balances or signals. Acquire ALL page writers before the first
+    // store so a COW allocation failure cannot expose a partial batch.
+    void contiguous_step(Tick tick,Range work) {
+        if (!work.size()) return;
+        struct Target {Groups::View<true> group;Rows::View<true> members;};
+        const auto first=work.begin/block,last=(work.end-1)/block;
+        std::vector<Target> pages;
+        pages.reserve(last-first+1);
+        for (auto p=first;p<=last;++p) pages.push_back({groups.edit(p),rows.edit(p)});
+        const auto day=tick/period;
+        for (auto [g,r]:pages) {
+            const auto begin=std::max(g.first(),work.begin)-g.first();
+            const auto end=std::min(g.first()+g.size(),work.end)-g.first();
+            auto balances=g.column<0>();
+            auto totals=g.column<1>();
+            auto signals=g.column<2>();
+            auto visits=g.column<4>();
+            auto at=g.column<5>();
+            auto level=r.column<7>();
+            const auto identity=r.column<0>();
+            const auto address=r.column<2>();
+            const auto influence=r.column<6>();
+            for (U32 j=begin;j<end;++j) {
+                const U32 start=4*j;
+                U64 signal=signals[j];
+                U32 transfer=0;
+                for (U32 k=0;k<4;++k) {
+                    const U32 i=start+k;
+                    const auto noise=draw(seed,identity[i],2,day);
+                    const auto y=(3u*level[i]+static_cast<U32>(noise&1023u)+influence[i])/4;
+                    level[i]=static_cast<U16>(y);
+                    signal=mix64(signal+y+address[i]);
+                    transfer+=1+y%8;
+                }
+                const auto amount=std::min<U64>(transfer,balances[j]);
+                balances[j]-=amount;
+                totals[j]+=amount;
+                signals[j]=signal;
+                ++visits[j];
+                at[j]=tick;
+            }
+        }
+    }
+
     // Read the previous state into disjoint output ranges. Commit in order.
     void step(Tick tick, Executor& pool) {
         const auto work=periodic_slice(groups.extent(),tick,period);
+        if (contiguous) return contiguous_step(tick,work);
         const auto day=tick/period;
         staging.resize(work.size());
         auto produce=[&](U32,Range part) {

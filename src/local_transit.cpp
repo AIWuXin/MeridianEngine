@@ -48,6 +48,27 @@ U64 rank_key(const Slot* slots,U16 id) noexcept {
     const auto& s=slots[id];
     return (U64{s.priority}<<48)|(U64{s.ready}<<16)|id;
 }
+// Two levels of set bits preserve ascending id, including when the
+// input list is reversed by a handoff. Words are initialized on first
+// use, not cleared for every short interval.
+struct Arrived {
+    U64 blocks=0;
+    U64 bits[64];
+    void add(U16 id) noexcept {
+        const auto index=id/64;
+        const auto bit=U64{1}<<index;
+        const auto value=U64{1}<<(id%64);
+        if (blocks&bit) bits[index]|=value;
+        else {bits[index]=value;blocks|=bit;}
+    }
+    template<class Fn> void gather(Fn issue) const {
+        for (auto occupied=blocks;occupied;occupied&=occupied-1) {
+            const auto index=std::countr_zero(occupied);
+            for (auto word=bits[index];word;word&=word-1)
+                issue(static_cast<U16>(index*64+std::countr_zero(word)));
+        }
+    }
+};
 struct Chain {
     U16 head=none,tail=none;
     void append(Slot* slots,U16 id) noexcept {
@@ -149,7 +170,29 @@ struct LocalTransit::Impl {
     std::array<List,64> wheel;
     U64 occupied=0;
     U32 moving=0,total=0;
-    bool prefer_pair=false;
+    bool prefer_pair=false,prefer_mask=false,masked=false,ordered=false;
+    U64 active_bits=0;
+    bool active_mask(bool enable) noexcept {
+        prefer_mask=enable;
+        const bool use=enable && gates.size()<=64;
+        if (use==masked) return masked;
+        if (use) {
+            for (auto link:active) {
+                active_bits|=U64{1}<<link;
+                gates[link].active=false;
+            }
+            active.clear();
+        } else {
+            // 'active' reserves the entire graph at construction.
+            while (active_bits) {
+                const auto link=static_cast<U8>(std::countr_zero(active_bits));
+                active_bits&=active_bits-1;
+                gates[link].active=true;
+                active.push_back(link);
+            }
+        }
+        return masked=use;
+    }
 
     // Reverse adjacency plus a lazy row of original first links per
     // destination. A mixed profile never enters this solver.
@@ -194,7 +237,8 @@ struct LocalTransit::Impl {
     }
     void queue(U16 id,U8 link) {
         auto& g=gates[link];
-        if (!g.active) {
+        if (masked) active_bits|=U64{1}<<link;
+        else if (!g.active) {
             active.push_back(link);
             g.active=true;
         }
@@ -254,10 +298,15 @@ struct LocalTransit::Impl {
         const Tick wait=it==offsets.end()?Tick{line.period}-p+offsets.front():*it-p;
         return clock+wait;
     }
-    void decide(U16 id) {
+    void receipt(U16 id) {
+        const auto& s=slots[id];
+        arrivals.push_back({id,epoch+s.start,clock,s.waited+(relative()-s.ready),s.hops});
+    }
+    template<bool indexed> void decide(U16 id,Arrived& landed) {
         auto& s=slots[id];
         if (s.node==s.destination) {
-            arrivals.push_back({id,epoch+s.start,clock,s.waited+(relative()-s.ready),s.hops});
+            if constexpr (indexed) landed.add(id);
+            else receipt(id);
             live[id/64]&=~(U64{1}<<(id%64));
             --total;
             return;
@@ -271,12 +320,31 @@ struct LocalTransit::Impl {
             blocked.put(slots.get(),id);
         }
     }
+    template<bool indexed> void advance() {
+        Arrived landed;
+        pending.drain(slots.get(),[&](U16 id){decide<indexed>(id,landed);});
+        const auto index=clock%64;
+        auto& group=wheel[index];
+        if (group.count) {
+            occupied&=~(U64{1}<<index);
+            moving-=group.count;
+            group.drain(slots.get(),[&](U16 id) {
+                auto& s=slots[id];
+                s.node=static_cast<U8>(edges[s.link].to);
+                s.ready=relative();
+                decide<indexed>(id,landed);
+            });
+        }
+        // No submit, release or public callback can reuse a just retired
+        // slot before the gather. Arrival values are read at the same tick.
+        if constexpr (indexed) landed.gather([&](U16 id){receipt(id);});
+    }
     template<bool report> void release(std::vector<Admission>* admissions) {
         auto* data=slots.get();
-        std::size_t write=0;
-        for (auto index:active) {
+        auto issue=[&](U8 index) {
             auto& g=gates[index];
-            if (!g.size()) {g.active=false;continue;}
+            const auto waiting=g.size();
+            if (!waiting) return false;
             const auto p=edges[index].passage;
             const auto quota=next_service(g.service)==clock?p.capacity:0;
             const auto end=clock+p.ticks;
@@ -291,16 +359,16 @@ struct LocalTransit::Impl {
                 schedule(id,end);
                 if constexpr (report) admissions->push_back({id,index,1,clock,end});
             };
-            if (g.size()<=quota) {
+            if (waiting<=quota) {
                 g.drain(data,enter);
-                g.active=false;
-            } else if (prefer_pair && g.append_pair(data)) {
+                return false;
+            }
+            if (prefer_pair && g.append_pair(data)) {
                 for (U32 k=0;k<quota;++k) {
                     auto& q=g.queues[g.queues[0].head==none?1:0];
                     enter(q.take(data));
                     --g.queued;
                 }
-                active[write++]=index;
             } else {
                 const auto cmp=std::greater<U64>{};
                 g.merge_heap(data);
@@ -310,10 +378,24 @@ struct LocalTransit::Impl {
                     enter(static_cast<U16>(heap.back()));
                     heap.pop_back();
                 }
-                active[write++]=index;
             }
+            return true;
+        };
+        if (masked) {
+            auto bits=active_bits;
+            while (bits) {
+                const auto index=static_cast<U8>(std::countr_zero(bits));
+                bits&=bits-1;
+                if (!issue(index)) active_bits&=~(U64{1}<<index);
+            }
+        } else {
+            std::size_t write=0;
+            for (auto index:active) {
+                if (issue(index)) active[write++]=index;
+                else gates[index].active=false;
+            }
+            active.resize(write);
         }
-        active.resize(write);
     }
     Journey expand(U16 id) const noexcept {
         auto& s=slots[id];
@@ -355,10 +437,16 @@ Tick LocalTransit::next_action() const noexcept {
     auto& p=*impl_;
     if (p.pending.count) return p.clock;
     auto next=p.occupied?p.clock+std::countr_zero(std::rotr(p.occupied,static_cast<int>(p.clock%64))):UINT64_MAX;
-    for (auto edge:p.active) {
-        if (next==p.clock) break;
+    auto check=[&](U8 edge) {
         const auto& g=p.gates[edge];
         if (g.size()) next=std::min(next,p.next_service(g.service));
+    };
+    if (p.masked) {
+        for (auto bits=p.active_bits;bits && next!=p.clock;bits&=bits-1)
+            check(static_cast<U8>(std::countr_zero(bits)));
+    } else for (auto edge:p.active) {
+        if (next==p.clock) break;
+        check(edge);
     }
     return next;
 }
@@ -403,30 +491,25 @@ void LocalTransit::change(LinkId id,Passage next) {
     if (!was && open) p.blocked.drain(p.slots.get(),replan);
 }
 void LocalTransit::prefer_two_queues(bool enabled) noexcept {impl_->prefer_pair=enabled;}
+bool LocalTransit::prefer_active_mask(bool enabled) noexcept {return impl_->active_mask(enabled);}
+bool LocalTransit::prefer_arrival_mask(bool enabled) noexcept {
+    impl_->ordered=enabled;
+    return enabled && impl_->ids<=4096;
+}
 std::span<const Arrival> LocalTransit::step(std::vector<Admission>* admissions) {
     auto& p=*impl_;
     if (p.clock>=last_clock || p.relative()==UINT32_MAX)
         throw std::overflow_error("local transit time exhausted");
     p.arrivals.clear();
-    p.pending.drain(p.slots.get(),[&](U16 id){p.decide(id);});
-    const auto index=p.clock%64;
-    auto& group=p.wheel[index];
-    if (group.count) {
-        p.occupied&=~(U64{1}<<index);
-        p.moving-=group.count;
-        group.drain(p.slots.get(),[&](U16 id) {
-            auto& s=p.slots[id];
-            s.node=static_cast<U8>(p.edges[s.link].to);
-            s.ready=p.relative();
-            p.decide(id);
-        });
-    }
+    const bool gather=p.ordered && p.ids<=4096;
+    if (gather) p.advance<true>();
+    else p.advance<false>();
     if (admissions) {
         admissions->clear();
         p.release<true>(admissions);
         std::sort(admissions->begin(),admissions->end(),[](auto& a,auto& b){return a.id<b.id;});
     } else p.release<false>(nullptr);
-    std::sort(p.arrivals.begin(),p.arrivals.end(),[](auto& a,auto& b){return a.id<b.id;});
+    if (!gather) std::sort(p.arrivals.begin(),p.arrivals.end(),[](auto& a,auto& b){return a.id<b.id;});
     ++p.clock;
     if (!p.total) p.epoch=p.clock;
     return p.arrivals;
@@ -472,6 +555,8 @@ bool LocalTransit::restore(const TransitState& state) {
     if (!reference.restore(state)) return false;
     auto next=std::make_unique<Impl>(state.nodes,state.links,p.ids,state.timetable,p.access);
     next->prefer_pair=p.prefer_pair;
+    next->ordered=p.ordered;
+    next->active_mask(p.prefer_mask);
     next->clock=state.now;
     next->epoch=base;
     for (auto& j:state.journeys) next->import_trip(j);

@@ -14,6 +14,9 @@ U64 Accrual::value(Handle member) const {
     return offsets_[member.slot]+sums_[g];
 }
 bool Accrual::apply(std::span<const Increment> credits,std::span<const Move> moves) {
+    return apply(credits,moves,nullptr);
+}
+bool Accrual::apply(std::span<const Increment> credits,std::span<const Move> moves,MembershipScratch* scratch) {
     U64 largest=0;
     std::size_t valid=0;
     for (auto [group,amount]:credits) {
@@ -29,7 +32,7 @@ bool Accrual::apply(std::span<const Increment> credits,std::span<const Move> mov
         if (m.member.slot>=offsets_.size()) return false;
         static_cast<void>(offsets_.edit(m.member.slot));
     }
-    if (!index_.apply(moves)) return false;
+    if (!index_.apply(moves,scratch)) return false;
     bound_+=largest;
     for (auto [group,amount]:credits) sums_[group]+=amount;
     // Offsets are differences modulo 2^64. True sums never wrap: at most

@@ -155,9 +155,12 @@ void random_inputs(Compare& c) {
         full.set_timetable(services);
         LocalTransit small(n,roads,160,services,mask);
         small.prefer_two_queues(trial%3!=0);
+        CHECK(small.prefer_active_mask(true)==(m<=64));
+        CHECK(small.prefer_arrival_mask(true));
         const auto initial=(U64{1}<<38)+draw(1000);
         CHECK(full.skip_to(initial) && small.skip_to(initial));
         for (U32 t=0;t<240;++t) {
+            if (t%11==5) CHECK(small.prefer_active_mask(t%2==0)==(m<=64 && t%2==0));
             if (t%3==0) {
                 const auto id=draw(m);
                 auto p=passage();
@@ -280,6 +283,55 @@ void restart(Compare& c) {
     while (small.counts().total()) c.advance(full,small);
 }
 
+void active_mask(Compare& c) {
+    std::vector<Link> roads(64,{0,1,{1,0}});
+    roads.back().passage.capacity=1;
+    LocalTransit small(2,roads,100);
+    Transit full(2,roads);
+    for (U32 i=0;i<10;++i) {
+        CHECK(full.submit({i,0,1}) && small.submit({i,0,1}));
+    }
+    c.advance(full,small);
+    CHECK(small.prefer_active_mask(true));
+    CHECK(small.queue_size(63)==9);
+    CHECK(small.prefer_arrival_mask(true));
+    c.transfer(full,small,true);
+    c.advance(full,small);
+    full.change(63,{1,0});
+    small.change(63,{1,0});
+    CHECK(!small.prefer_active_mask(false));
+    c.equal(full,small);
+    CHECK(small.prefer_active_mask(true));
+    c.advance(full,small);
+    auto state=full.snapshot();
+    state.links.emplace_back(Link{0,1,{1,2}});
+    // A blocked trip is no longer valid if the new road is available.
+    CHECK(!small.restore(state));
+    c.equal(full,small);
+    state.links.back().passage.capacity=0;
+    CHECK(full.restore(state) && small.restore(state) && !small.prefer_active_mask(true));
+    full.change(64,{1,2});
+    small.change(64,{1,2});
+    while (small.counts().total()) c.advance(full,small);
+}
+
+void arrivals(Compare& c) {
+    for (auto count:{1u,64u,1024u,4096u,4097u,65535u}) {
+        LocalTransit small(1,{},count);
+        Transit full(1,{});
+        CHECK(small.prefer_arrival_mask(true)==(count<=4096));
+        for (U32 i=count;i>0;) {
+            const Request req{--i,0,0};
+            CHECK(full.submit(req) && small.submit(req));
+            i=i<63?0:i-62;
+        }
+        c.advance(full,small);
+        CHECK(!small.counts().total());
+        CHECK(small.restart_empty(0,{},4097));
+        CHECK(!small.prefer_arrival_mask(true));
+    }
+}
+
 void invalid() {
     THROWS_AS(std::invalid_argument,LocalTransit(0,{},1));
     THROWS_AS(std::invalid_argument,LocalTransit(256,{},1));
@@ -321,6 +373,8 @@ int main() {
     random_inputs(counts);
     bounds(counts);
     restart(counts);
+    active_mask(counts);
+    arrivals(counts);
     invalid();
     std::cout<<"steps="<<counts.steps<<" compared="<<counts.records
              <<" admissions="<<counts.admissions<<" arrivals="<<counts.arrivals

@@ -2,6 +2,7 @@
 
 #include <meridian/command_log.hpp>
 #include <meridian/executor.hpp>
+#include <array>
 #include <cstdint>
 #include <functional>
 #include <memory>
@@ -33,17 +34,59 @@ struct SystemSpec {
     std::uint32_t revision=1;
 };
 
+// A proof for every prefix of [now,end). "ordered" retains all original
+// triggers. "idle" promises no writes, inputs, events or other effects.
+// "batch" supplies an equivalent callback on a statically isolated system.
+// "parallel" keeps the original trigger and callbacks on an isolated
+// resource set. With spare lanes it can run alongside the ordered chain.
+// Parallel systems then receive a one-lane executor. The ordered
+// chain can use the remainder of its existing worker budget.
+// A producer publishes an immutable history of its output for each
+// tick. It has no incoming dependencies. Every reader must follow it by
+// an explicit edge and declare "consumer": read just the current prefix,
+// never the producer's final state. Otherwise the plan falls back to step.
+enum class WindowMode { ordered, idle, batch, parallel, producer, consumer };
+enum class WindowCut : std::uint32_t {
+    request, bound, command, action, external, observation, save, migration,
+    feedback, missing, dependency, stale, count
+};
+struct WindowHint {
+    Tick end;
+    WindowMode mode=WindowMode::ordered;
+    WindowCut cut=WindowCut::action;
+};
+struct WindowResult {
+    Tick steps{};
+    WindowCut cut=WindowCut::request;
+    // All committed events in tick, plan and local sequence order. events()
+    // on Runtime itself still returns only the last completed tick's events.
+    std::vector<Event> events;
+};
+struct WindowStats {
+    // Ranges are multi-tick commits. The other nonempty calls are singles.
+    // idle_ticks and batch_ticks count system-ticks across all systems.
+    std::uint64_t ranges{},range_ticks{},singles{},idle_ticks{},bulk_calls{},batch_ticks{},events{};
+    std::uint64_t parallel_ranges{},parallel_ticks{},assisted_ranges{},loans{};
+    std::array<std::uint64_t,static_cast<std::size_t>(WindowCut::count)> cuts{};
+};
+
 struct RuntimeConfig {
     std::uint64_t seed{},rules{};
     std::uint32_t lanes=1; // Total, including both dispatchers.
     std::uint32_t independent_lanes=UINT32_MAX; // Automatic split if useful.
     bool profile=false;
     Tick first=0;
+    // After the primary's final callback, its lanes may help an ongoing
+    // Executor::run in a purely batched independent partition. Opt in only
+    // for block-indexed state. Simultaneous tasks there may exceed that
+    // partition's resident lane count, never the global budget.
+    bool lend_idle=false;
 };
 struct SystemStats {
     SystemId id{};
     Partition group{};
     std::uint64_t calls{},nanoseconds{},longest_ns{};
+    std::uint64_t bulk_calls{},batch_ticks{};
 };
 struct RuntimeStats {
     Tick boundary{};
@@ -51,6 +94,7 @@ struct RuntimeStats {
     std::uint32_t primary_lanes{},independent_lanes{};
     std::string fallback;
     std::vector<SystemStats> systems;
+    WindowStats windows{};
 };
 
 namespace detail { struct StepScope; struct RuntimeState; }
@@ -93,6 +137,8 @@ public:
     [[nodiscard]] bool valid() const noexcept;
     [[nodiscard]] SystemId system() const;
     [[nodiscard]] Tick tick() const;
+    [[nodiscard]] Tick end() const; // exclusive, normally tick()+1
+    [[nodiscard]] std::uint64_t sample_at(Tick at,std::uint64_t object,std::uint64_t occurrence=0) const;
     [[nodiscard]] std::uint64_t seed() const;
     [[nodiscard]] std::uint64_t sample(std::uint64_t object,std::uint64_t occurrence=0) const;
     [[nodiscard]] Executor& workers() const;
@@ -107,6 +153,8 @@ public:
     void require(ResourceId id,bool writable=false) const;
     // Published only after the complete step, in plan and local sequence order.
     void emit(std::uint32_t payload) const;
+    // Ordered timestamps within this callback. Sequence restarts each tick.
+    void emit_at(Tick at,std::uint32_t payload) const;
 };
 
 class RuntimeImage {
@@ -154,10 +202,20 @@ public:
     // and access rules. Do not mix with managed resources or runtime archives.
     void channel(ResourceId id);
     void system(SystemSpec spec,std::function<void(const StepView&)> run);
+    // Optional, before start. The pure probe sees a complete boundary.
+    // Its second argument is an absolute proposed end. Other systems may
+    // tighten it. A probe cannot grant permission beyond an external input
+    // which could affect its system. The batch callback receives [tick,end).
+    using Probe=std::function<WindowHint(const BoundaryView&,Tick)>;
+    void declare_window(SystemId id,Probe probe,std::function<void(const StepView&)> batch={});
     // Optional application-level consistency check registered before start().
     // Throw to reject a decoded candidate without replacing the live world.
     void check_restore(std::function<void(const BoundaryView&)> validate);
     void start();
+    // Optional, non-authoritative initialization for engine-owned threads.
+    // Lane zero is always the caller. Every other lane is initialized once,
+    // including the independent dispatcher. See Executor::WorkerSetup.
+    void start(const Executor::WorkerSetup& setup);
     [[nodiscard]] Tick now() const noexcept;
     [[nodiscard]] RuntimeStats stats() const;
     [[nodiscard]] bool paused() const noexcept;
@@ -166,6 +224,13 @@ public:
     // Explicit single-step ignores pause. Stop takes effect between steps.
     [[nodiscard]] bool step();
     [[nodiscard]] Tick advance(Tick limit);
+    // One bounded commit, possibly shorter than requested. Call again to
+    // continue. No internal command is consumed ahead of its tick. Use
+    // observe_each for observers requiring every intermediate boundary.
+    // Stop and pause are checked between commits. A nonzero request that
+    // cannot safely span several ticks uses the original single step.
+    static constexpr Tick max_window=256;
+    [[nodiscard]] WindowResult advance_window(Tick limit,bool observe_each=false);
     // Copies arguments. Duplicate keys, late commands and invalid batches are
     // rejected atomically. Keys are (tick, phase, source, sequence).
     [[nodiscard]] bool submit(std::span<const Command> batch);

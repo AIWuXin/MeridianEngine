@@ -98,8 +98,16 @@ struct StepScope {
     Id phase{};
     Count epoch{};
     Executor* executor{};
+    std::unique_ptr<Executor> serial;
     std::vector<Event> out;
     SystemStats stats{};
+    Runtime::Probe probe;
+    std::function<void(const StepView&)> batch;
+    Tick at{},until{};
+    WindowMode mode=WindowMode::ordered;
+    bool isolated=true,has_input=false,forward=true;
+    std::vector<const StepScope*> readers;
+    bool bulk() const noexcept {return mode==WindowMode::batch || mode==WindowMode::producer;}
     explicit StepScope(RuntimeState* owner,SystemSpec descriptor,std::function<void(const StepView&)> function)
         :world(owner),spec(std::move(descriptor)),run(std::move(function)) {}
     bool permits(Id key,bool write) const {
@@ -132,11 +140,11 @@ struct RuntimeState {
     std::vector<Command> inputs;
     std::vector<Event> published;
     std::function<void(const BoundaryView&)> restore_check;
-    Tick tick;
+    Tick tick,until{};
     RuntimeStats counters;
     std::binary_semaphore ready{0},done{0};
     bool closing=false;
-    struct Failure {Id phase=UINT32_MAX; std::exception_ptr error;};
+    struct Failure {Id phase=UINT32_MAX; std::exception_ptr error; Tick at=UINT64_MAX;};
     Failure remote;
     std::thread dispatcher;
 
@@ -162,9 +170,13 @@ struct RuntimeState {
         if (external) throw std::logic_error("use host channel archive");
     }
     void compile();
-    void create_workers();
+    void create_workers(const Executor::WorkerSetup& setup);
     Failure run(const std::vector<StepScope*>& group) noexcept;
-    void step();
+    Failure dispatch(std::span<StepScope* const> tasks) noexcept;
+    Failure invoke(StepScope& task,Tick at,Tick end,bool batch) noexcept;
+    void run_groups(bool launch);
+    void step(WindowResult* result=nullptr);
+    void range(Tick end,WindowResult& result);
 };
 
 static void normalize(std::vector<Id>& ids) {
@@ -256,6 +268,33 @@ void RuntimeState::compile() {
             }
         }
     }
+    // Interval execution can reorder work only across disjoint systems.
+    // A silent source can still feed readers of its unchanged state.
+    for (auto* a:plan) {
+        a->isolated=true;
+        a->has_input=false;
+        a->forward=true;
+        a->readers.clear();
+        const auto aid=a->spec.id;
+        for (const auto* b:plan) if (a!=b) {
+            const auto bid=b->spec.id;
+            if (edges[bid].contains(aid)) a->has_input=true;
+            const bool before=edges[aid].contains(bid);
+            if (before) {
+                a->isolated=false;
+                a->readers.push_back(b);
+            }
+            for (Id key:b->spec.writes) if (a->permits(key,false)) a->has_input=true;
+            for (Id key:a->spec.writes) if (b->permits(key,false)) {
+                a->isolated=false;
+                // A writer's outputs may be consumed only through an
+                // explicit, forward read-only edge. Shared writes and
+                // incoming reads also set has_input above.
+                if (!before || b->permits(key,true)) a->forward=false;
+            }
+        }
+        a->isolated&=!a->has_input;
+    }
     if (requested && reason.empty() && (config.lanes==1 || !config.independent_lanes))
         reason="single group budget";
     for (auto* task:plan) {
@@ -268,12 +307,16 @@ void RuntimeState::compile() {
     }
 }
 
-void RuntimeState::create_workers() {
+void RuntimeState::create_workers(const Executor::WorkerSetup& setup) {
     const Id lanes=second.empty()?0:(config.independent_lanes==UINT32_MAX?
         config.lanes/2:config.independent_lanes);
-    auto a=std::make_unique<Executor>(config.lanes-lanes);
+    const auto base=config.lanes-lanes;
+    auto a=std::make_unique<Executor>(base,setup);
     std::unique_ptr<Executor> b;
-    if (lanes) b=std::make_unique<Executor>(lanes);
+    if (lanes) {
+        if (setup) b=std::make_unique<Executor>(lanes,[&](Id i){setup(base+i);});
+        else b=std::make_unique<Executor>(lanes);
+    }
     counters.primary_lanes=a->lanes();
     counters.independent_lanes=lanes;
     for (auto* task:plan) {
@@ -281,7 +324,12 @@ void RuntimeState::create_workers() {
         task->executor=side?b.get():a.get();
         task->stats={task->spec.id,side?Partition::independent:Partition::primary};
     }
-    if (lanes) dispatcher=std::thread([this] {
+    if (lanes) dispatcher=std::thread([this,base,&setup,initialize=bool(setup)] {
+        if (initialize) {
+            try {setup(base);}
+            catch (...) {remote.error=std::current_exception();done.release();return;}
+            done.release();
+        }
         for (;;) {
             ready.acquire();
             if (closing) return;
@@ -289,42 +337,130 @@ void RuntimeState::create_workers() {
             done.release();
         }
     });
+    if (lanes && setup) {
+        done.acquire();
+        if (remote.error) {
+            dispatcher.join();
+            std::rethrow_exception(std::exchange(remote.error,{}));
+        }
+    }
     main=std::move(a);
     other=std::move(b);
 }
 
-RuntimeState::Failure RuntimeState::run(const std::vector<StepScope*>& group) noexcept {
-    for (auto* task:group) {
-        task->out.clear();
-        const auto& rule=task->spec.trigger;
-        if (rule.period) {
-            if (tick%rule.period!=rule.offset) continue;
-        } else if (std::none_of(inputs.begin(),inputs.end(),[&](const Command& c) {
-            return c.event.payload==rule.operation;
-        })) continue;
-        auto* previous=active;
-        active=task;
-        try {
-            if (task->epoch==UINT64_MAX) throw std::overflow_error("system view exhausted");
-            ++task->epoch;
-            const auto begin=config.profile?Steady::now():Steady::time_point{};
-            task->run(StepView{*task});
-            if (config.profile) {
-                const Count ns=elapsed(begin);
-                task->stats.nanoseconds+=ns;
-                task->stats.longest_ns=std::max(task->stats.longest_ns,ns);
-            }
-            ++task->stats.calls;
-        } catch (...) {
-            active=previous;
-            return {task->phase,std::current_exception()};
+RuntimeState::Failure RuntimeState::invoke(StepScope& task,Tick at,Tick end,bool batch) noexcept {
+    auto* previous=active;
+    active=&task;
+    task.at=at;
+    task.until=end;
+    try {
+        if (task.epoch==UINT64_MAX) throw std::overflow_error("system view exhausted");
+        ++task.epoch;
+        const auto begin=config.profile?Steady::now():Steady::time_point{};
+        (batch?task.batch:task.run)(StepView{task});
+        if (config.profile) {
+            const Count ns=elapsed(begin);
+            task.stats.nanoseconds+=ns;
+            task.stats.longest_ns=std::max(task.stats.longest_ns,ns);
         }
+        ++task.stats.calls;
+    } catch (...) {
         active=previous;
+        return {task.phase,std::current_exception(),at};
+    }
+    active=previous;
+    return {};
+}
+RuntimeState::Failure RuntimeState::run(const std::vector<StepScope*>& group) noexcept {
+    for (auto* task:group) task->out.clear();
+    if (until-tick==1 || group.size()<2 || group.front()->executor->lanes()==1 ||
+        std::none_of(group.begin(),group.end(),[](auto* s){return s->mode==WindowMode::parallel;}))
+        return dispatch(group);
+    // A partition owns its executor until the join. A parallel strand
+    // cannot share a writable resource or an ordering edge with any task.
+    // The residual chain still runs tick by tick with the available lanes.
+    try {
+        auto& pool=*group.front()->executor;
+        std::vector<StepScope*> chain,independent;
+        for (auto* s:group) {
+            (s->mode==WindowMode::parallel?independent:chain).push_back(s);
+            if (s->mode==WindowMode::parallel && !s->serial) s->serial=std::make_unique<Executor>(1);
+        }
+        const auto count=static_cast<Id>(independent.size()+(!chain.empty()?1:0));
+        std::vector<Failure> failures(count);
+        for (auto* s:independent) s->executor=s->serial.get();
+        struct Restore {
+            const std::vector<StepScope*>& group;
+            Executor& pool;
+            ~Restore() {for (auto* s:group) s->executor=&pool;}
+        } restore{independent,pool};
+        auto run_one=[&](Id i,Range) {failures[i]=dispatch({independent.data()+i,1});};
+        if (chain.empty()) pool.run(count,1,run_one);
+        else pool.alongside(count-1,run_one,[&]{failures.back()=dispatch(chain);});
+        return *std::min_element(failures.begin(),failures.end(),[](const auto& a,const auto& b) {
+            return std::tie(a.at,a.phase)<std::tie(b.at,b.phase);
+        });
+    } catch (...) {return {0,std::current_exception(),tick};}
+}
+RuntimeState::Failure RuntimeState::dispatch(std::span<StepScope* const> group) noexcept {
+    // Skip iteration completely on a silent or entirely batched partition.
+    // Producers fill their immutable streams in the first iteration,
+    // strictly before their consumers. Batches are entirely isolated.
+    const bool range=until-tick>1;
+    bool ordered=!range;
+    if (range) for (auto* task:group) ordered|=!task->bulk() && task->mode!=WindowMode::idle;
+    for (Tick at=tick;at<until;++at) {
+        for (auto* task:group) {
+            if (range && (task->bulk() || task->mode==WindowMode::idle)) {
+                if (at==tick && task->bulk()) {
+                    auto result=invoke(*task,at,until,true);
+                    if (result.error) return result;
+                }
+                continue;
+            }
+            const auto& rule=task->spec.trigger;
+            if (rule.period) {
+                if (at%rule.period!=rule.offset) continue;
+            } else if (std::none_of(inputs.begin(),inputs.end(),[&](const Command& c) {
+                return c.event.payload==rule.operation;
+            })) continue;
+            auto result=invoke(*task,at,at+1,false);
+            if (result.error) return result;
+        }
+        if (!ordered) break;
     }
     return {};
 }
+void RuntimeState::run_groups(bool launch) {
+    if (launch) ready.release();
+    auto failure=run(first);
+    if (launch) {
+        const auto wait=config.profile?Steady::now():Steady::time_point{};
+        if (config.lend_idle && until-tick>1 && !failure.error &&
+                std::all_of(second.begin(),second.end(),[](auto* s){return s->mode==WindowMode::batch;})) {
+            try {
+                if (other->available()) {
+                    std::atomic<Id> loans=0;
+                    main->run(main->lanes(),1,[&](Id,Range) {
+                        if (other->assist()) loans.fetch_add(1,std::memory_order_relaxed);
+                    });
+                    const auto used=loans.load(std::memory_order_relaxed);
+                    if (used) {
+                        ++counters.windows.assisted_ranges;
+                        counters.windows.loans+=used;
+                    }
+                }
+            } catch (...) {failure={0,std::current_exception(),tick};}
+        }
+        done.acquire();
+        if (config.profile) counters.wait_ns+=elapsed(wait);
+        ++counters.joins;
+        if (std::tie(remote.at,remote.phase)<std::tie(failure.at,failure.phase)) failure=remote;
+    }
+    if (failure.error) std::rethrow_exception(failure.error);
+}
 
-void RuntimeState::step() {
+void RuntimeState::step(WindowResult* result) {
     if (tick==UINT64_MAX) throw std::overflow_error("runtime tick exhausted");
     inputs.clear();
     auto end=agenda.queue.begin();
@@ -335,21 +471,14 @@ void RuntimeState::step() {
         ++end;
     }
     complete=false;
-    if (other) ready.release();
-    Failure failure=run(first);
-    if (other) {
-        const auto wait=config.profile?Steady::now():Steady::time_point{};
-        done.acquire();
-        if (config.profile) counters.wait_ns+=elapsed(wait);
-        ++counters.joins;
-        if (remote.phase<failure.phase) failure=remote;
-    }
-    if (failure.error) std::rethrow_exception(failure.error);
+    until=tick+1;
+    run_groups(other!=nullptr);
     published.clear();
     for (auto* task:plan) if (!task->out.empty()) {
         if (task->out.size()>max_commands-published.size()) throw std::length_error("event limit");
         published.insert(published.end(),task->out.begin(),task->out.end());
     }
+    if (result) result->events=published;
     inputs.clear();
     agenda.queue.erase(agenda.queue.begin(),end);
     agenda.words-=words;
@@ -357,6 +486,63 @@ void RuntimeState::step() {
     ++counters.completed;
     complete=true;
     boundary.store(++tick,std::memory_order_release);
+}
+// No commands inside a multi-tick window. Only the owner publishes, and
+// only after both partitions have completed. No task consults a peer's
+// cursor. Each event stream is already in timestamp and sequence order.
+void RuntimeState::range(Tick end,WindowResult& result) {
+    complete=false;
+    until=end;
+    inputs.clear();
+    const bool launch=std::any_of(second.begin(),second.end(),[](const auto* s) {
+        return s->mode!=WindowMode::idle;
+    });
+    if (!launch) for (auto* task:second) task->out.clear();
+    run_groups(launch);
+    published.clear();
+    std::size_t count=0;
+    for (const auto* task:plan) count+=task->out.size();
+    if (count) {
+        result.events.reserve(count);
+        std::array<std::size_t,max_systems> read{};
+        for (Tick at=tick;at<end;++at) {
+            const auto begin=result.events.size();
+            for (std::size_t i=0;i<plan.size();++i) {
+                const auto& out=plan[i]->out;
+                auto& pos=read[i];
+                while (pos<out.size() && out[pos].tick==at) {
+                    if (result.events.size()-begin>=max_commands) throw std::length_error("event limit");
+                    result.events.push_back(out[pos++]);
+                }
+            }
+            if (at==end-1) {
+                auto last=std::span{result.events}.subspan(begin);
+                published.assign(last.begin(),last.end());
+            }
+        }
+        if (result.events.size()!=count) throw std::logic_error("out-of-window event");
+    }
+    auto& stats=counters.windows;
+    bool parallel=false;
+    for (auto* task:plan) {
+        if (task->mode==WindowMode::parallel && task->executor->lanes()>1 &&
+            (task->executor==main.get()?first:second).size()>1) parallel=true;
+        if (task->mode==WindowMode::idle) stats.idle_ticks+=end-tick;
+        if (task->bulk()) {
+            ++task->stats.bulk_calls;
+            task->stats.batch_ticks+=end-tick;
+            ++stats.bulk_calls;
+            stats.batch_ticks+=end-tick;
+        }
+    }
+    if (parallel) {
+        ++stats.parallel_ranges;
+        stats.parallel_ticks+=end-tick;
+    }
+    counters.completed+=end-tick;
+    tick=end;
+    complete=true;
+    boundary.store(tick,std::memory_order_release);
 }
 } // namespace detail
 
@@ -391,11 +577,17 @@ StepScope& StepView::checked() const {
     if (!valid()) throw std::logic_error("expired or foreign system view");
     return *scope_;
 }
-Tick StepView::tick() const {return checked().world->tick;}
+Tick StepView::tick() const {return checked().at;}
+Tick StepView::end() const {return checked().until;}
+std::uint64_t StepView::sample_at(Tick at,std::uint64_t object,std::uint64_t occurrence) const {
+    const auto& task=checked();
+    if (at<task.at || at>=task.until) throw std::out_of_range("sample outside system interval");
+    return draw(task.world->config.seed,object,(std::uint64_t{task.spec.id}<<32)^mix64(at),occurrence);
+}
 SystemId StepView::system() const {return checked().spec.id;}
 std::uint64_t StepView::seed() const {return checked().world->config.seed;}
 std::uint64_t StepView::sample(std::uint64_t object,std::uint64_t occurrence) const {
-    return draw(seed(),object,(std::uint64_t{system()}<<32)^mix64(tick()),occurrence);
+    return sample_at(tick(),object,occurrence);
 }
 Executor& StepView::workers() const {return *checked().executor;}
 std::span<const Command> StepView::commands() const {return checked().world->inputs;}
@@ -412,9 +604,15 @@ void* StepView::data(Id id,std::type_index type,bool writable) const {
     return r.value.get();
 }
 void StepView::emit(Id payload) const {
+    emit_at(tick(),payload);
+}
+void StepView::emit_at(Tick at,Id payload) const {
     auto& s=checked();
-    if (s.out.size()>=detail::max_commands) throw std::length_error("system event limit");
-    s.out.push_back({s.world->tick,s.phase,s.spec.id,static_cast<Id>(s.out.size()),payload});
+    if (at<s.at || at>=s.until || (!s.out.empty() && at<s.out.back().tick))
+        throw std::out_of_range("invalid event time");
+    const Id sequence=!s.out.empty() && s.out.back().tick==at?s.out.back().sequence+1:0;
+    if (sequence>=detail::max_commands) throw std::length_error("system event limit");
+    s.out.push_back({at,s.phase,s.spec.id,sequence,payload});
 }
 
 Runtime::Runtime(RuntimeConfig config):p_(std::make_unique<RuntimeState>(config)) {}
@@ -451,11 +649,21 @@ void Runtime::system(SystemSpec spec,std::function<void(const StepView&)> run) {
     if (!p_->systems.try_emplace(id,p_.get(),std::move(spec),std::move(run)).second)
         throw std::invalid_argument("duplicate system "+std::to_string(id));
 }
-void Runtime::start() {
+void Runtime::declare_window(Id id,Probe probe,std::function<void(const StepView&)> batch) {
+    RuntimeState::Guard guard(*p_);
+    p_->open();
+    const auto it=p_->systems.find(id);
+    if (!probe || it==p_->systems.end() || it->second.probe)
+        throw std::invalid_argument("invalid window declaration for system "+std::to_string(id));
+    it->second.probe=std::move(probe);
+    it->second.batch=std::move(batch);
+}
+void Runtime::start() {start({});}
+void Runtime::start(const Executor::WorkerSetup& setup) {
     RuntimeState::Guard guard(*p_);
     p_->open();
     p_->compile();
-    p_->create_workers();
+    p_->create_workers(setup);
 }
 Tick Runtime::now() const noexcept {return p_->boundary.load(std::memory_order_acquire);}
 RuntimeStats Runtime::stats() const {
@@ -485,6 +693,81 @@ Tick Runtime::advance(Tick limit) {
         ++moved;
     }
     return moved;
+}
+WindowResult Runtime::advance_window(Tick limit,bool observe_each) {
+    RuntimeState::Guard guard(*p_);
+    p_->check();
+    WindowResult result;
+    if (!limit || paused() || p_->stop.load()) return result;
+    const auto now=p_->tick;
+    if (now==UINT64_MAX) throw std::overflow_error("runtime tick exhausted");
+    const auto length=std::min({limit,max_window,UINT64_MAX-now});
+    auto end=now+length;
+    if (length<limit) result.cut=WindowCut::bound;
+    const auto single=[&](WindowCut why) {
+        end=now+1;
+        result.cut=why;
+    };
+    if (observe_each) single(WindowCut::observation);
+    else if (!p_->counters.fallback.empty()) single(WindowCut::dependency);
+    else if (!p_->agenda.queue.empty()) {
+        const auto at=p_->agenda.queue.begin()->first.tick;
+        if (at<=now) single(WindowCut::command);
+        else if (at<end) {
+            end=at;
+            result.cut=WindowCut::command;
+        }
+    }
+    const BoundaryView::Data data{*p_,now,p_->config.seed,p_->agenda,p_->published};
+    const BoundaryView boundary{data};
+    for (auto* task:p_->plan) {
+        if (end==now+1) break;
+        if (!task->probe) {single(WindowCut::missing);break;}
+        const auto proof=task->probe(boundary,end);
+        if (proof.cut>=WindowCut::count || proof.end<now) {single(WindowCut::stale);break;}
+        if (proof.end==now) {single(proof.cut);break;}
+        if (proof.mode==WindowMode::batch) {
+            if (!task->batch) {single(WindowCut::missing);break;}
+            if (!task->isolated || task->spec.trigger.period!=1) {single(WindowCut::dependency);break;}
+        } else if (proof.mode==WindowMode::producer) {
+            if (!task->batch) {single(WindowCut::missing);break;}
+            if (task->has_input || !task->forward || task->spec.trigger.period!=1 || task->readers.empty()) {
+                single(WindowCut::dependency);break;
+            }
+        } else if (proof.mode==WindowMode::parallel) {
+            if (!task->isolated) {single(WindowCut::dependency);break;}
+        } else if (proof.mode==WindowMode::idle) {
+            if (task->has_input) {single(WindowCut::dependency);break;}
+        } else if (proof.mode!=WindowMode::ordered && proof.mode!=WindowMode::consumer) {
+            single(WindowCut::missing);break;
+        }
+        task->mode=proof.mode;
+        if (proof.end<end) {
+            end=proof.end;
+            result.cut=proof.cut;
+        }
+    }
+    // Check the handshake only when every callback supplied a proof.
+    // Do not accidentally reuse a peer's mode from a previous request.
+    if (end>now+1) for (const auto* task:p_->plan) if (task->mode==WindowMode::producer) {
+        if (!std::all_of(task->readers.begin(),task->readers.end(),[](const auto* reader) {
+            return reader->mode==WindowMode::consumer;
+        })) {single(WindowCut::dependency);break;}
+    }
+    if (paused() || p_->stop.load()) return result;
+    auto& stats=p_->counters.windows;
+    if (end==now+1) {
+        p_->step(&result);
+        ++stats.singles;
+    } else {
+        p_->range(end,result);
+        ++stats.ranges;
+        stats.range_ticks+=end-now;
+    }
+    result.steps=end-now;
+    ++stats.cuts[static_cast<std::size_t>(result.cut)];
+    stats.events+=result.events.size();
+    return result;
 }
 bool Runtime::submit(std::span<const Command> batch) {
     RuntimeState::Guard guard(*p_);

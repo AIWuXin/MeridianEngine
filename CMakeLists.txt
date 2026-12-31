@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.22)
 if(POLICY CMP0141)
     cmake_policy(SET CMP0141 NEW)
 endif()
-project(MeridianEngine VERSION 0.4.0 LANGUAGES CXX)
+project(MeridianEngine VERSION 0.5.0 LANGUAGES CXX)
 
 include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
@@ -124,6 +124,7 @@ meridian_headers(meridian_core
         include/meridian/meters.hpp
         include/meridian/executor.hpp
         include/meridian/runtime.hpp
+        include/meridian/window_stream.hpp
         include/meridian/periodic_meters.hpp
         include/meridian/renewal_wheel.hpp
         include/meridian/deadline.hpp
@@ -203,9 +204,12 @@ if(BUILD_TESTING)
     meridian_test(sorting Core)
     meridian_test(foundation Core)
     meridian_test(runtime Core)
+    meridian_test(periodic_stream Core)
+    meridian_test(windows Core)
+    meridian_test(renewal_windows Core)
     meridian_test(entities Core)
     meridian_test(road_network Core)
-    set_tests_properties(Core.runtime Core.entities PROPERTIES TIMEOUT 60)
+    set_tests_properties(Core.runtime Core.windows Core.entities PROPERTIES TIMEOUT 60)
     meridian_test(calendar Core)
     meridian_test(regions Core)
     meridian_test(paged_array Core)
@@ -320,6 +324,10 @@ if(MERIDIAN_BUILD_LABS)
         add_test(NAME Labs.competition_wide COMMAND meridian_competition 40000 4 2 1 1 3)
         add_test(NAME Labs.competition_packed COMMAND meridian_competition 40000 4 2 1 1 4)
         add_test(NAME Labs.competition_separate COMMAND meridian_competition 40000 4 2 1 1 5)
+        foreach(slice IN ITEMS 31 32 33 64 131072)
+            add_test(NAME Labs.decisions_${slice} COMMAND meridian_competition 80000 4 4 1 ${slice} 5)
+        endforeach()
+        add_test(NAME Labs.decisions_local COMMAND meridian_competition 40000 3 4 0 77 6)
         add_test(NAME Labs.competition_detached COMMAND meridian_competition 80000 4 3 1 1 6 2)
         add_test(NAME Labs.competition_recycle COMMAND meridian_competition 40000 4 3 1 1 5 2)
         add_test(NAME Labs.competition_recycle_local COMMAND meridian_competition 20000 3 3 0 1 4)
@@ -338,7 +346,21 @@ if(MERIDIAN_BUILD_LABS)
     meridian_lab(supply)
     meridian_lab(regions Meridian::Planet Meridian::Pixels)
     meridian_lab(combined Meridian::Planet Meridian::Pixels)
+    meridian_lab(temporal_probe Meridian::Planet Meridian::Pixels)
+    meridian_lab(temporal_parts Meridian::Planet Meridian::Pixels)
     meridian_lab(replay Meridian::Planet Meridian::Pixels)
+    set(meridian_replay_base "source-${PROJECT_VERSION}")
+    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/.git")
+        execute_process(COMMAND git rev-parse HEAD WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+            OUTPUT_VARIABLE meridian_head OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+        if(meridian_head MATCHES "^[0-9a-f]+$")
+            set(meridian_replay_base "${meridian_head}")
+        endif()
+    endif()
+    target_compile_definitions(meridian_replay PRIVATE MERIDIAN_REPLAY_BASE="${meridian_replay_base}")
+    meridian_lab(temporal_endpoints Meridian::Planet Meridian::Pixels)
+    meridian_lab(temporal_lifetime Meridian::Planet Meridian::Pixels)
+    target_compile_definitions(meridian_temporal_endpoints PRIVATE MERIDIAN_REPLAY_BASE="${meridian_replay_base}")
     meridian_lab(production Meridian::Planet Meridian::Pixels)
     meridian_lab(revisit Meridian::Planet Meridian::Pixels)
     meridian_lab(capital_case Meridian::Planet Meridian::Pixels)
@@ -403,6 +425,15 @@ if(MERIDIAN_BUILD_LABS)
                 -DREPLAY=$<TARGET_FILE:meridian_replay> -DRESTART_MODE=--runtime
                 -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/replay_restart.cmake ${optimized})
             add_test(NAME Labs.runtime_replay COMMAND meridian_replay 600000 4 1 2 260 8 37 2 --runtime-ss ${optimized})
+            add_test(NAME Labs.temporal_endpoints COMMAND meridian_temporal_endpoints 8167 ${optimized})
+            add_test(NAME Labs.temporal_lifetime COMMAND meridian_temporal_lifetime 8 ${optimized})
+            add_test(NAME Labs.temporal_negative COMMAND ${CMAKE_COMMAND}
+                -DREPLAY=$<TARGET_FILE:meridian_replay> -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/temporal_negative.cmake ${optimized})
+            add_test(NAME Labs.temporal_restart COMMAND ${CMAKE_COMMAND}
+                -DREPLAY=$<TARGET_FILE:meridian_replay> -DRESTART_MODE=--runtime -DWINDOW_TRIAL=1
+                -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/replay_restart.cmake ${optimized})
+            set_tests_properties(Labs.temporal_endpoints Labs.temporal_negative Labs.temporal_restart
+                PROPERTIES TIMEOUT 360 LABELS integration)
             set_tests_properties(Labs.replay Labs.replay_restart Labs.runtime_restart Labs.runtime_replay
                 PROPERTIES TIMEOUT 180 LABELS integration)
             add_test(NAME Labs.revisit COMMAND meridian_revisit 600000 0 2 1 2 1 6000 6100 11999 ${optimized})

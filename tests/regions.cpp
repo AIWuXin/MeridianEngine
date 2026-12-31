@@ -210,7 +210,37 @@ void background_versions() {
         }
     }
 }
+void reusable_transfers() {
+    MembershipScratch scratch;
+    for (auto n:{200u,12289u}) {
+        MembershipState start{19,{}};
+        for (U32 id=0;id<n;++id) start.slots.push_back({1,id/1000,1+id%29});
+        Accrual dense(start),reuse(start);
+        auto guard=reuse.membership().freeze();
+        for (U32 step=0;step<301;++step) {
+            std::vector<Move> moves;
+            const U32 count=step%3==0?1u:87u;
+            for (U32 j=0;j<count;++j) {
+                const auto id=((step*113u)+j)%n;
+                const auto old=dense.membership().at(id);
+                const auto to=static_cast<U32>(draw(317,id,0,step)%19);
+                moves.push_back({{id,old.generation},old.group,to,old.group==to?4u:0u});
+            }
+            std::reverse(moves.begin(),moves.end());
+            const std::array inc{Increment{step%19,73}};
+            if (step%7==0) {
+                moves.push_back(moves[0]);
+                CHECK(!reuse.apply(inc,moves,&scratch));
+                moves.pop_back();
+            }
+            CHECK(reuse.apply(inc,moves,&scratch) && dense.apply(inc,moves));
+            CHECK(reuse.membership().audit() && reuse.snapshot()==dense.snapshot());
+        }
+        CHECK(guard.snapshot()==start);
+    }
+}
 int main() {
+    reusable_transfers();
     background_versions();
     accumulation();
     ownership();
