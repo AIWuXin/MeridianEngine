@@ -288,6 +288,23 @@ function displays(entries,owners,mask) {
   }
   return pair;
 }
+// Compare an independent interactive configuration at the same load. The
+// elapsed times, working set, response and verdict remain separate.
+function interactive(input,key,standard,mask) {
+  const shortKey=key+'Short';
+  assert.equal(Object.hasOwn(input,shortKey),standard.limited.width>8,'shorter interactive '+key+' evidence');
+  if (!input[shortKey]) return;
+  const pair=displays(input[shortKey],key==='owners',mask);
+  for (const clock of ['limited','uncapped']) {
+    const a=standard[clock],b=pair[clock];
+    assert.equal(b.width,8);
+    assert.deepEqual([b.lanes,b.side,b.digest],[a.lanes,a.side,a.digest]);
+    assert.ok(b.commits>a.commits,'shorter intervals should commit more boundaries');
+  }
+  const args=(v)=>v.map(x=>x.info.args.replace(/ --temporal (\d+) \d+ /,' --temporal $1 ')).sort();
+  assert.deepEqual(args(input[shortKey]),args(input[key]),'only the window size may differ');
+  return pair;
+}
 function oldDisplay(entry,owners) {
   const {info,row,data}=measured(entry);
   assert.equal(info.revision,v040);
@@ -317,7 +334,7 @@ function longRun(entries,extended,horizon,configuration) {
 }
 const runs=['pairs','fixed','years','proof','endpoints','decisions','flight','owners','long','confirm','features'];
 const paired=['reserve','reserveProof'];
-const supplements=[...paired,'flightShort'];
+const supplements=[...paired,'flightShort','ownersShort'];
 const groups=[...runs,'original','originalFlight','originalOwners','extended','horizon'];
 function environment(entries,record,revision,active) {
   let hardware;
@@ -383,25 +400,16 @@ function summarize(input,env) {
   for (const e of input.endpoints) t.check(e);
   const competition=decisions(input.decisions);
   const flight=displays(input.flight,false,primary.mask);
-  let flightShort;
-  assert.equal(Object.hasOwn(input,'flightShort'),flight.limited.width>8,'shorter interactive flight evidence');
-  if (input.flightShort) {
-    flightShort=displays(input.flightShort,false,primary.mask);
-    for (const clock of ['limited','uncapped']) {
-      const a=flight[clock],b=flightShort[clock];
-      assert.equal(b.width,8);
-      assert.deepEqual([b.lanes,b.side,b.digest],[a.lanes,a.side,a.digest]);
-      assert.ok(b.commits>a.commits,'shorter intervals should publish more boundaries');
-    }
-  }
+  const flightShort=interactive(input,'flight',flight,primary.mask);
   const owners=displays(input.owners,true,primary.mask);
+  const ownersShort=interactive(input,'owners',owners,primary.mask);
   const tagFlight=oldDisplay(one(input.originalFlight,'original flight'),false);
   const tagOwners=oldDisplay(one(input.originalOwners,'original allocation'),true);
   assert.equal(flight.limited.digest,tagFlight.digest);
   assert.equal(owners.limited.digest,tagOwners.digest);
   const history=longRun(input.long,input.extended,input.horizon,primary);
   return {schema:1,revision,...host,original,pairs,controls,ablation,fixed,...sustained,reserve,endpoints,trials,competition,
-    tagFlight,tagOwners,flight,flightShort,owners,history};
+    tagFlight,tagOwners,flight,flightShort,owners,ownersShort,history};
 }
 function report(file) {
   const manifest=load(file),base=path.dirname(file);
@@ -418,4 +426,4 @@ function report(file) {
   }
   return summarize(input,env);
 }
-module.exports={report,groups,runs,confirmation,features,judge,repeated,year,baseline,shortPairs,proofs,decisions,displays,oldDisplay,longRun,executions,summarize};
+module.exports={report,groups,runs,confirmation,features,judge,repeated,year,baseline,shortPairs,proofs,decisions,displays,interactive,oldDisplay,longRun,executions,summarize};

@@ -15,8 +15,9 @@ const label=(v,n=0)=>f(v,n).replace(/\B(?=(\d{3})+(?!\d))/g,',');
 const lanes=r=>r.lanes+'/'+r.side;
 const yearly=r=>[['v0.4.0 · 8/6',r.original],['v0.5.0 · 8/6',r.fixed],
   ...[r,r.reserve].filter(Boolean).flatMap(g=>g.years.map((v,i)=>['v0.5.0 · '+lanes(v)+' · 第 '+(i+1)+' 次',v]))];
-const daily=r=>[['v0.4.0 · 限速',r.tagOwners],['v0.5.0 · 限速',r.owners.limited],
-  ['v0.5.0 · 不限速',r.owners.uncapped]];
+const daily=r=>[['v0.4.0 · 限速',r.tagOwners],
+  ...[r.owners,r.ownersShort].filter(Boolean).flatMap(({limited,uncapped})=>[
+    ['v0.5.0 · '+limited.width+' 步限速',limited],['v0.5.0 · '+uncapped.width+' 步不限速',uncapped]])];
 function plot(r,owners) {
   const series=(owners?daily(r):yearly(r)).map(([name,s],i)=>({
     name,points:owners?s.daysMeasured.map(x=>x.day_hz):s.windows,color:colors[i%colors.length]
@@ -147,9 +148,9 @@ function measures(r) {
         s.times.pacing_ms,s.publishMs,s.times.finish_seen_ms,s.drainMs,s.loadMs,s.auditMs,s.times.final_state_ms]
         .map(x=>x==null?'—':seconds(x)),f(s.wall,3),f(s.cpu,3),f(s.peakMiB,1)])),
     '下表区分确认选择和首次显示随后提交的世界。窗口边界尚未交付时可以用上一次完整投影处理选择。未观察到后继帧的样本单列，不按零延迟计入分位数。',
-    table(['组别','探针','已回显','待回显','等待中回显','新提交样本','待新提交','新提交 P95 ms','新提交 P99 ms','新提交最大 ms'],
+    table(['组别','探针','已回显','待回显','等待中回显','新提交样本','待新提交','未完成最长 ms','新提交 P95 ms','新提交 P99 ms','新提交最大 ms'],
       screens.map(([name,s])=>[name,s.times.issued,s.times.confirmed,s.times.pending,s.held??'—',s.committed?.n??'—',s.pending??'—',
-        ...['p95_ms','p99_ms','max_ms'].map(k=>s.committed?f(s.committed[k]):'—')])),
+        s.views?f(s.views.next_pending_max_ms):'—',...['p95_ms','p99_ms','max_ms'].map(k=>s.committed?f(s.committed[k]):'—')])),
     '## 分配专项',
     '每日重新构造 120,000,000 个志愿。每次求解核对 61,677,836 次申请和 20,827,595 次挤出，分配结果不写入城市。目标为 30 天每天都达到 2,000 步/秒。',
     '![全员分配逐日吞吐](daily.svg)',
@@ -214,7 +215,10 @@ function series(summary) {
     const waits=i?row.workerMeasured.map(v=>v.commit_ms):null;
     const mean=i?row.rate:row.hz;
     assert.equal(rates.length,i?30:12);
-    if (waits) assert.equal(waits.length,rates.length);
+    if (waits) {
+      assert.equal(waits.length,rates.length);
+      assert.ok(waits.every(x=>Number.isFinite(x) && x>=0));
+    }
     assert.ok([mean,...rates].every(x=>Number.isFinite(x) && x>0));
     return {name,mean,rates,waits};
   }));

@@ -17,6 +17,7 @@ if (Test-Path -LiteralPath $Results) {throw "Use a fresh results directory, got 
 if ($Pairs -lt 5 -or $YearRuns -lt 2 -or !$TownLanes -or $TownLanes -ge $Lanes) {
     throw 'All requires >=5 pairings, >=2 years and two partitions'
 }
+if ($GraphicWidth -lt 2) {throw 'All requires multi-step graphics. Use Flight for single-step trials.'}
 if (!$ServeSelection -or $JobMode -ne 13 -or $CandidateMask -ne 515815 -or $GraphicMask -ne $CandidateMask) {
     throw 'All measures the v0.5.0 candidate. Use individual suites for other methods.'
 }
@@ -88,7 +89,11 @@ try {
         Invoke-TemporalGroup Flight @{Label='Interactive';GraphicMask=$GraphicMask;GraphicWidth=8}
     }
     $gfx=if ($Placement) {@{Lanes=11;TownLanes=7}} else {@{Lanes=8;TownLanes=6}}
-    Invoke-TemporalGroup Owners ($display+$gfx+@{Placement=$Placement;ServeSelection=$true})
+    $allocation=$gfx+@{Placement=$Placement;ServeSelection=$true}
+    Invoke-TemporalGroup Owners ($display+$allocation)
+    if ($GraphicWidth -gt 8) {
+        Invoke-TemporalGroup Owners ($allocation+@{Label='Interactive';GraphicMask=$GraphicMask;GraphicWidth=8;JobMode=$JobMode})
+    }
     foreach ($suite in 'Baseline','OldSdk','Proof','Pairs','Years','Graphics','Extended','Allocation','Data') {
         Invoke-HistoricalGroup $suite
     }
@@ -108,7 +113,10 @@ try {
         extended='older/sdk-extended';horizon='older/sdk-horizon'
     }
     if ($hybrid) {$groups['reserve']='YearReserve';$groups['reserveProof']='ProofReserve'}
-    if ($GraphicWidth -gt 8) {$groups['flightShort']='FlightInteractive'}
+    if ($GraphicWidth -gt 8) {
+        $groups['flightShort']='FlightInteractive'
+        $groups['ownersShort']='OwnersInteractive'
+    }
     [ordered]@{schema=1;groups=$groups} | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath "$report/manifest.json" -Encoding utf8
     node tools/check-temporal.cjs --report "$report/manifest.json" > "$report/report.json"
     if ($LASTEXITCODE) {throw 'Temporal acceptance evidence'}

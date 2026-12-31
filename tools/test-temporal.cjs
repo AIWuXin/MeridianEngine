@@ -129,6 +129,20 @@ expectFailure(()=>report.displays(flights,false,32));
 for (const [test,value] of [[/finish_seen_ms=\S+/,'finish_seen_ms=999999'],[/capture_submit_ms=\S+/,'capture_submit_ms=0.001'],
     [/offline_ms=\S+/,'offline_ms=999999'],[/render_waits=\d+/,'render_waits=0'],[/recovery_ms=\S+/,'recovery_ms=0']])
   expectFailure(()=>report.displays([corrupt(flights[0],test,value),flights[1]],false,515815));
+expectFailure(()=>report.interactive({flight:flights},'flight',flight,515815));
+expectFailure(()=>report.interactive({flight:flights,flightShort:flights},'flight',flight,515815));
+const allocation=measurements('candidate-owners');
+const results=report.displays(allocation,true,515815);
+assert.equal(results.limited.stable2000,false);
+assert.deepEqual(results.limited.misses,[1]);
+assert.equal(results.uncapped.stable2000,true);
+assert.equal(results.uncapped.committed.n+results.uncapped.pending,results.uncapped.times.confirmed);
+const open=allocation.find(e=>e.info.name==='owners-uncapped');
+for (const [test,value] of [[/next_pending_max_ms=\S+/,'next_pending_max_ms=0'],[/next_pending=\d+/,'next_pending=0'],
+    [/input_to_committed_frame n=\d+/,'input_to_committed_frame n=0'],
+    [/(input_to_committed_frame .*p50_ms=)\S+/,'$1999999'],
+    [/concurrent_allocation n=\d+/,'concurrent_allocation n=1'],[/proposed=61677836/,'proposed=61500000']])
+  expectFailure(()=>report.displays([allocation.find(e=>e!==open),corrupt(open,test,value)],true,515815));
 const heritage=require('./check-temporal-legacy.cjs');
 const prior=readGroup(path.resolve(dir,'../../Runtime/raw/base-matrix.sslog'));
 const rerun=readGroup(path.resolve(dir,'../legacy/base-matrix.sslog'));

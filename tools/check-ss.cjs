@@ -488,4 +488,4 @@ function main(argv) {
   }
 }
 if (require.main===module) main(process.argv.slice(2));
-module.exports={parse,timeline,check,readGroup,checkGroup,pack,report,equalRun,replay,observe};
+module.exports={parse,samples,timeline,check,readGroup,checkGroup,pack,report,equalRun,replay,observe};

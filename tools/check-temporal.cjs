@@ -151,9 +151,12 @@ function observation(data,info,result,mask=0,width=1) {
     const count=integer(echo.confirmed)-integer(held.next_pending);
     assert.ok(count>=0 && +held.held_rendered<=+echo.confirmed && +held.next_pending<=+held.held_rendered);
     assert.ok(number(held.echo_ms)>=0 && positive(held.stage_ms,'stage')<+t.advance_ms);
+    assert.equal(+held.next_pending>0,number(held.next_pending_max_ms)>0,'pending frame latency');
+    assert.ok(+held.next_pending_max_ms>=0 && +held.next_pending_max_ms<=+p.elapsed_s*1000+.001);
+    assert.equal(data.all('input_to_committed_frame ').length,Number(count>0));
     if (count) {
       const strict=one(data,'input_to_committed_frame ');
-      match(strict,{n:count});
+      ss.samples(strict,count);
       sum.committedP99=positive(strict.p99_ms,'commit tail');
     }
     sum.held=+held.held_rendered;
@@ -163,7 +166,7 @@ function observation(data,info,result,mask=0,width=1) {
     assert.equal(jobs.length,days);
     const durations=jobs.map(x=>number(x.commit_ms));
     if (+a[0]===30000000 && +a[6]>=4 && +a[22]===131072)
-      match(one(data,'concurrent_allocation '),{n:471*days});
+      ss.samples(one(data,'concurrent_allocation '),471*days);
     for (const [i,row] of jobs.entries()) {
       assert.ok(+row.worker_ms>=+row.compute_ms && +row.compute_ms>0 && +row.commit_ms>=0);
       assert.equal(+row.commit_tick,(i+1)*6000);
