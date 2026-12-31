@@ -1,6 +1,6 @@
 # Meridian Engine 0.4.0
 
-**Runtime & SDK** 将系统调度、动态实体和路网编辑纳入 Core。下载 [v0.4.0 发布包](https://github.com/AIWuXin/MeridianEngine/releases/tag/v0.4.0) 后，可直接运行 Review 包里的 `bin/rivergate_view.exe`，或只用 SDK 包在仓库外编译双岸粮运示例。
+**Runtime & SDK** 将系统调度、动态实体和路网编辑纳入 Core。下载 v0.4.0 发布包后，可直接运行 Review 包里的 `bin/rivergate_view.exe`，或只用 SDK 包在仓库外编译双岸粮运示例。
 
 [SDK 快速入门与迁移](docs/RUNTIME.md) · [双岸粮运沙盒](examples/runtime_sandbox/README.md) · [本轮验收](docs/RUNTIME-REPORT.md) · [复现实验](docs/benchmarks/Runtime/README.md)
 
