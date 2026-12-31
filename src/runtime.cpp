@@ -600,12 +600,12 @@ StepScope& StepView::checked() const {
 std::uint64_t StepView::dispatch_id() const {return checked().world->dispatch_id;}
 bool StepView::consumes(SystemId producer) const {
     const auto& s=checked();
-    // An ordinary step cannot see the future. For a range the same
-    // explicit direct edge must have authorized both sides of the stream.
-    if (s.world->until-s.world->tick==1) return true;
-    return s.mode==WindowMode::consumer &&
+    // A single step does not require window declarations, but an
+    // undeclared reader has no ordering guarantee even for one tick.
+    const bool single=s.world->until-s.world->tick==1;
+    return (single || s.mode==WindowMode::consumer) &&
         std::any_of(s.predecessors.begin(),s.predecessors.end(),[&](const auto* p) {
-            return p->spec.id==producer && p->mode==WindowMode::producer;
+            return p->spec.id==producer && (single || p->mode==WindowMode::producer);
         });
 }
 Tick StepView::tick() const {return checked().at;}

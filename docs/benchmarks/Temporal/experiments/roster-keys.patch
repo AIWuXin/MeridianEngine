@@ -1,0 +1,299 @@
+--- a/include/meridian/time.hpp
++++ b/include/meridian/time.hpp
+@@ -64,4 +64,15 @@
+-    const auto key = mix64(seed + 0x9e3779b97f4a7c15ULL) ^ mix64(id + 0xd1b54a32d192ed03ULL);
+-    return mix64(mix64(key + stream) + occurrence);
+-}
+-} // namespace meridian
++    const auto key = mix64(seed + 0x9e3779b97f4a7c15ULL) ^ mix64(id + 0xd1b54a32d192ed03ULL);
++    return mix64(mix64(key + stream) + occurrence);
++}
++// Immutable prefix for repeated calls to draw with the same identity,
++// seed and stream. No cursor. Each occurrence still evaluates separately.
++class DrawSeries {
++    std::uint64_t prefix_;
++public:
++    constexpr DrawSeries(std::uint64_t seed,std::uint64_t id,std::uint64_t stream) noexcept
++        :prefix_(mix64((mix64(seed+0x9e3779b97f4a7c15ULL)^mix64(id+0xd1b54a32d192ed03ULL))+stream)) {}
++    [[nodiscard]] constexpr std::uint64_t operator()(std::uint64_t occurrence) const noexcept {
++        return mix64(prefix_+occurrence);
++    }
++};
++} // namespace meridian
+--- a/labs/population.hpp
++++ b/labs/population.hpp
+@@ -64,36 +64,45 @@
+-    }
+-
+-    bool contiguous=false;
+-    // One closed write set per family. No other family reads these
+-    // balances or signals. Acquire ALL page writers before the first
+-    // store so a COW allocation failure cannot expose a partial batch.
+-    void contiguous_step(Tick tick,Range work) {
+-        if (!work.size()) return;
+-        struct Target {Groups::View<true> group;Rows::View<true> members;};
+-        const auto first=work.begin/block,last=(work.end-1)/block;
+-        std::vector<Target> pages;
+-        pages.reserve(last-first+1);
+-        for (auto p=first;p<=last;++p) pages.push_back({groups.edit(p),rows.edit(p)});
+-        const auto day=tick/period;
+-        for (auto [g,r]:pages) {
+-            const auto begin=std::max(g.first(),work.begin)-g.first();
+-            const auto end=std::min(g.first()+g.size(),work.end)-g.first();
+-            auto balances=g.column<0>();
+-            auto totals=g.column<1>();
+-            auto signals=g.column<2>();
+-            auto visits=g.column<4>();
+-            auto at=g.column<5>();
+-            auto level=r.column<7>();
+-            const auto identity=r.column<0>();
+-            const auto address=r.column<2>();
+-            const auto influence=r.column<6>();
+-            for (U32 j=begin;j<end;++j) {
+-                const U32 start=4*j;
+-                U64 signal=signals[j];
+-                U32 transfer=0;
+-                for (U32 k=0;k<4;++k) {
+-                    const U32 i=start+k;
+-                    const auto noise=draw(seed,identity[i],2,day);
+-                    const auto y=(3u*level[i]+static_cast<U32>(noise&1023u)+influence[i])/4;
+-                    level[i]=static_cast<U16>(y);
+-                    signal=mix64(signal+y+address[i]);
++    }
++
++    bool contiguous=false;
++    std::vector<DrawSeries> sampling;
++    void series() {
++        sampling.clear();
++        sampling.reserve(rows.size());
++        for (U32 p=0;p<rows.page_count();++p) {
++            const auto ids=rows.page(p).column<0>();
++            for (const auto id:ids) sampling.emplace_back(seed,id,2);
++        }
++    }
++    // One closed write set per family. No other family reads these
++    // balances or signals. Acquire ALL page writers before the first
++    // store so a COW allocation failure cannot expose a partial batch.
++    void contiguous_step(Tick tick,Range work) {
++        if (!work.size()) return;
++        struct Target {Groups::View<true> group;Rows::View<true> members;};
++        const auto first=work.begin/block,last=(work.end-1)/block;
++        std::vector<Target> pages;
++        pages.reserve(last-first+1);
++        for (auto p=first;p<=last;++p) pages.push_back({groups.edit(p),rows.edit(p)});
++        const auto day=tick/period;
++        for (auto [g,r]:pages) {
++            const auto begin=std::max(g.first(),work.begin)-g.first();
++            const auto end=std::min(g.first()+g.size(),work.end)-g.first();
++            auto balances=g.column<0>();
++            auto totals=g.column<1>();
++            auto signals=g.column<2>();
++            auto visits=g.column<4>();
++            auto at=g.column<5>();
++            auto level=r.column<7>();
++            const auto identity=r.column<0>();
++            const auto address=r.column<2>();
++            const auto influence=r.column<6>();
++            for (U32 j=begin;j<end;++j) {
++                const U32 start=4*j;
++                U64 signal=signals[j];
++                U32 transfer=0;
++                for (U32 k=0;k<4;++k) {
++                    const U32 i=start+k;
++                    const auto noise=sampling.empty()?draw(seed,identity[i],2,day):sampling[r.first()+i](day);
++                    const auto y=(3u*level[i]+static_cast<U32>(noise&1023u)+influence[i])/4;
++                    level[i]=static_cast<U16>(y);
++                    signal=mix64(signal+y+address[i]);
+--- a/labs/temporal.hpp
++++ b/labs/temporal.hpp
+@@ -7,47 +7,49 @@
+-// No option, trace or cached proof belongs to the host archive.
+-struct Temporal {
+-    static constexpr U32 pages=1,stream=2,route=4,streets=8,transfers=16,windows=32,split=64,gates=128,cohorts=256,flows=512,lending=1024,arrivals=2048;
+-    static constexpr U32 queues=4096,packs=8192,converge=16384,early=32768,splice=65536,indexed=131072,directions=262144;
+-    static constexpr U32 supported=pages|stream|route|streets|transfers|windows|split|gates|cohorts|flows|lending|arrivals|queues|packs|converge|early|splice|indexed|directions;
+-    U32 flags{},width=1;
+-    bool enabled(U32 bit) const noexcept {return (flags&bit)!=0;}
+-    WorkerLending policy() const noexcept {
+-        if (enabled(early)) return WorkerLending::after_chain;
+-        return enabled(lending)?WorkerLending::after_partition:WorkerLending::disabled;
+-    }
+-    static Temporal parse(int& argc,char** argv) {
+-        if (argc<4 || std::string_view(argv[argc-3])!="--temporal") return {};
+-        Temporal result{number(argv[argc-2],0,supported),number(argv[argc-1],1,256)};
+-        require(!(result.flags&~supported) && ((result.width==1 && !result.enabled(split|lending)) || result.enabled(windows)),"invalid temporal options");
+-        require(!result.enabled(flows) || result.enabled(split),"city streams require disjoint ownership");
+-        require(!result.enabled(splice) || result.enabled(converge),"combined groups require a converging frontier");
+-        argc-=3;
+-        require(!result.enabled(early) || (result.enabled(split) && result.enabled(lending)),
+-                "chain lending requires a parallel window and lending");
+-        return result;
+-    }
+-    void apply(Scenario& s) const {
+-        s.population.contiguous=enabled(pages);
+-        if (s.workshops) s.workshops->stream_cycles=enabled(stream);
+-        if (enabled(route) && s.districts) static_cast<void>(s.districts->prepare_hubs());
+-        if (enabled(streets)) for (auto& city:s.cities) city.prepare_alternative();
+-        if (s.districts) s.districts->reuse_transfers(enabled(transfers|indexed),enabled(indexed));
+-        if (s.settlements) s.settlements->active_mask(enabled(gates),enabled(arrivals));
+-        // Sharing adjacent choices helps clustered origins. The broader
+-        // frontier map can also find converging trips on a grid.
+-        for (auto& city:s.cities) {
+-            city.transport.prefer_shared_decisions(city.back && enabled(cohorts));
+-            using Packing=Transit::MovePacking;
+-            auto mode=Packing::disabled;
+-            if (city.back && enabled(packs)) mode=Packing::departures;
+-            if (enabled(converge)) mode=enabled(splice)?Packing::combine:Packing::converge;
+-            city.transport.prefer_packed_moves(mode);
+-            city.transport.prefer_batched_directions(enabled(directions));
+-            city.transport.prefer_ordered_queues(!city.back && enabled(queues));
+-        }
+-    }
+-    void report(const Scenario& s) const {
+-        if (!flags || !s.districts) return;
+-        const auto rs=s.districts->route_stats();
+-        if (enabled(indexed)) std::cout<<"indexed_transfers="<<s.districts->indexed_transfers()<<'\n';
+-        U64 saved=0,releases=0,packed=0,batched=0;
++// No option, trace or cached proof belongs to the host archive.
++struct Temporal {
++    static constexpr U32 pages=1,stream=2,route=4,streets=8,transfers=16,windows=32,split=64,gates=128,cohorts=256,flows=512,lending=1024,arrivals=2048;
++    static constexpr U32 queues=4096,packs=8192,converge=16384,early=32768,splice=65536,indexed=131072,directions=262144,keys=524288;
++    static constexpr U32 supported=pages|stream|route|streets|transfers|windows|split|gates|cohorts|flows|lending|arrivals|queues|packs|converge|early|splice|indexed|directions|keys;
++    U32 flags{},width=1;
++    bool enabled(U32 bit) const noexcept {return (flags&bit)!=0;}
++    WorkerLending policy() const noexcept {
++        if (enabled(early)) return WorkerLending::after_chain;
++        return enabled(lending)?WorkerLending::after_partition:WorkerLending::disabled;
++    }
++    static Temporal parse(int& argc,char** argv) {
++        if (argc<4 || std::string_view(argv[argc-3])!="--temporal") return {};
++        Temporal result{number(argv[argc-2],0,supported),number(argv[argc-1],1,256)};
++        require(!(result.flags&~supported) && ((result.width==1 && !result.enabled(split|lending)) || result.enabled(windows)),"invalid temporal options");
++        require(!result.enabled(flows) || result.enabled(split),"city streams require disjoint ownership");
++        require(!result.enabled(splice) || result.enabled(converge),"combined groups require a converging frontier");
++        argc-=3;
++        require(!result.enabled(early) || (result.enabled(split) && result.enabled(lending)),
++                "chain lending requires a parallel window and lending");
++        return result;
++    }
++    void apply(Scenario& s) const {
++        s.population.contiguous=enabled(pages);
++        if (enabled(keys)) s.population.series();
++        if (s.workshops) s.workshops->stream_cycles=enabled(stream);
++        if (enabled(route) && s.districts) static_cast<void>(s.districts->prepare_hubs());
++        if (enabled(streets)) for (auto& city:s.cities) city.prepare_alternative();
++        if (s.districts) s.districts->reuse_transfers(enabled(transfers|indexed),enabled(indexed));
++        if (s.settlements) s.settlements->active_mask(enabled(gates),enabled(arrivals));
++        // Sharing adjacent choices helps clustered origins. The broader
++        // frontier map can also find converging trips on a grid.
++        for (auto& city:s.cities) {
++            city.transport.prefer_shared_decisions(city.back && enabled(cohorts));
++            using Packing=Transit::MovePacking;
++            auto mode=Packing::disabled;
++            if (city.back && enabled(packs)) mode=Packing::departures;
++            if (enabled(converge)) mode=enabled(splice)?Packing::combine:Packing::converge;
++            city.transport.prefer_packed_moves(mode);
++            city.transport.prefer_batched_directions(enabled(directions));
++            city.transport.prefer_ordered_queues(!city.back && enabled(queues));
++        }
++    }
++    void report(const Scenario& s) const {
++        if (!flags || !s.districts) return;
++        if (enabled(keys)) std::cout<<"cached_keys="<<s.population.sampling.size()<<'\n';
++        const auto rs=s.districts->route_stats();
++        if (enabled(indexed)) std::cout<<"indexed_transfers="<<s.districts->indexed_transfers()<<'\n';
++        U64 saved=0,releases=0,packed=0,batched=0;
+--- a/tools/check-temporal.cjs
++++ b/tools/check-temporal.cjs
+@@ -207,43 +207,48 @@
+-function part(data,info) {
+-  const [kind,lanes,days,width,repeats,...methods]=info.args.split(' ').map(x=>integer(x));
+-  const row=one(data,'micro='),runs=data.all('run=');
+-  assert.ok(kind<=3 && width>=1 && width<=256 && methods.length>=2 && repeats>0 && days>0);
+-  match(row,{micro:kind,lanes,days,width,repeats,methods:methods.length});
+-  match(data.last,{isolated:1,comparisons:runs.length-1,differences:0,result:'PASS'});
+-  assert.equal(runs.length,repeats*methods.length);
+-  const {visits,releases,digest,objects,batches}=runs[0];
+-  assert.ok(integer(visits)>0 && integer(releases)>0 && integer(objects)>0);
+-  assert.match(digest,/^\d+$/);
+-  if (kind) {
+-    assert.equal(lanes,1);
+-    match(runs[0],{visits:6000*days,batches:6000*days,objects:kind===3?10720*days:40000*days*(kind===1?2:1)});
+-  } else assert.equal(+batches,Math.ceil(days*6000/width));
+-  const values={},phase=data.all('dep_ms=');
+-  if (kind===3) assert.equal(phase.length,runs.length);
+-  for (const [index,r] of runs.entries()) {
+-    const run=Math.floor(index/methods.length),slot=index%methods.length;
+-    const method=methods[run%2?methods.length-1-slot:slot];
+-    match(r,{run,method,visits,releases,digest,objects,batches});
+-    const wall=positive(r.wall_ms,'wall');
+-    assert.ok(number(r.cpu_ms)>=0);
+-    if (kind===3) {
+-      const x=phase[index];
+-      for (const field of ['dep_ms','traffic_ms','integral_ms','ownership_ms']) positive(x[field],field);
+-      assert.ok(+x.integral_ms>=+x.ownership_ms && +x.dep_ms+ +x.traffic_ms+ +x.integral_ms<=wall+0.1);
+-      assert.equal(integer(x.indexed_transfers)>0,!!(method&4));
+-    }
+-    (values[method]??=[]).push(wall);
+-  }
+-  return {label:info.name,isolated:true,kind,lanes,days,width,repeats,visits,releases,digest,values};
+-}
+-function windowRun(data,info,mask,width) {
+-  assert.match(data.lines.at(-1),/ result=PASS$/);
+-  const h=one(data,'combined '),days=integer(h.days),lanes=integer(h.lanes),side=integer(h.town_lanes),n=days*6000;
+-  assert.ok(days>0 && days<=96000 && lanes>side && lanes<=32);
+-  const checkpoint=h.checkpoint_tick?' '+h.checkpoint_tick:'';
+-  const tune=info.name.startsWith('tune-');
+-  const physical=info.args.includes(' --physical-primary --temporal ');
+-  const oldLayout=mask>>>19;
+-  if (physical || oldLayout) {
+-    assert.ok(side && (!oldLayout || (tune && !physical && oldLayout<=4)),'unknown placement');
+-    const layout=one(data,'layout=');
++function part(data,info) {
++  const [kind,lanes,days,width,repeats,...methods]=info.args.split(' ').map(x=>integer(x));
++  const row=one(data,'micro='),runs=data.all('run=');
++  assert.ok(kind<=4 && width>=1 && width<=256 && methods.length>=2 && repeats>0 && days>0);
++  match(row,{micro:kind,lanes,days,width,repeats,methods:methods.length});
++  match(data.last,{isolated:1,comparisons:runs.length-1,differences:0,result:'PASS'});
++  assert.equal(runs.length,repeats*methods.length);
++  const {visits,releases,digest,objects,batches}=runs[0];
++  assert.ok(integer(visits)>0 && integer(releases)>0 && integer(objects)>0);
++  assert.match(digest,/^\d+$/);
++  if (kind) {
++    assert.equal(lanes,1);
++    match(runs[0],{visits:6000*days,batches:6000*days,objects:kind===4?30000000*days:kind===3?10720*days:40000*days*(kind===1?2:1)});
++  } else assert.equal(+batches,Math.ceil(days*6000/width));
++  const values={},phase=data.all('dep_ms=');
++  if (kind===3) assert.equal(phase.length,runs.length);
++  for (const [index,r] of runs.entries()) {
++    const run=Math.floor(index/methods.length),slot=index%methods.length;
++    const method=methods[run%2?methods.length-1-slot:slot];
++    match(r,{run,method,visits,releases,digest,objects,batches});
++    const wall=positive(r.wall_ms,'wall');
++    assert.ok(number(r.cpu_ms)>=0);
++    if (kind===3) {
++      const x=phase[index];
++      for (const field of ['dep_ms','traffic_ms','integral_ms','ownership_ms']) positive(x[field],field);
++      assert.ok(+x.integral_ms>=+x.ownership_ms && +x.dep_ms+ +x.traffic_ms+ +x.integral_ms<=wall+0.1);
++      assert.equal(integer(x.indexed_transfers)>0,!!(method&4));
++    }
++    (values[method]??=[]).push(wall);
++  }
++  return {label:info.name,isolated:true,kind,lanes,days,width,repeats,visits,releases,digest,values};
++}
++function windowRun(data,info,mask,width) {
++  assert.match(data.lines.at(-1),/ result=PASS$/);
++  const h=one(data,'combined '),days=integer(h.days),lanes=integer(h.lanes),side=integer(h.town_lanes),n=days*6000;
++  assert.ok(days>0 && days<=96000 && lanes>side && lanes<=32);
++  const checkpoint=h.checkpoint_tick?' '+h.checkpoint_tick:'';
++  const tune=info.name.startsWith('tune-');
++  const physical=info.args.includes(' --physical-primary --temporal ');
++  const prefixes=data.all('cached_keys=');
++  if (prefixes.length) {
++    assert.ok((mask>>>19)===1 && (mask&1));
++    match(one(data,'cached_keys='),{cached_keys:30000000});
++  }
++  const oldLayout=prefixes.length?0:mask>>>19;
++  if (physical || oldLayout) {
++    assert.ok(side && (!oldLayout || (tune && !physical && oldLayout<=4)),'unknown placement');
++    const layout=one(data,'layout=');

@@ -268,7 +268,9 @@ void guards() {
         sim.start();
         auto result=sim.advance_window(99);
         CHECK(result.steps==1 && result.cut==cut && sim.now()==9);
-        CHECK(sim.stats().windows.cuts[static_cast<std::size_t>(cut)]==1);
+        const auto stats=sim.stats().windows;
+        CHECK(stats.cuts_for(cut)==1 && !window_cut_name(cut).empty());
+        THROWS_AS(std::out_of_range,stats.cuts_for(WindowCut::count));
     }
     for (bool edge:{false,true}) {
         Runtime sim({10,12,4,2});
@@ -384,6 +386,9 @@ void lend_idle(WorkerLending lending) {
     });
 }
 void streams() {
+    static_assert(window_cut_name(WindowCut::request)=="request");
+    static_assert(window_cut_name(WindowCut::feedback)=="feedback");
+    static_assert(window_cut_name(static_cast<WindowCut>(UINT32_MAX))=="unknown");
     WindowStream<Value> buffer;
     THROWS_AS(std::logic_error,buffer.begin(StepView{}));
     THROWS_AS(std::logic_error,buffer.append(0));
@@ -410,10 +415,13 @@ void streams() {
         repeated.system({1,{},{1}},[&](const StepView& v) {
             if (publish) {
                 buffer.begin(v);
-                THROWS_AS(std::logic_error,buffer.read(v));
                 buffer.append(v.tick());
-                CHECK(buffer.read(v).empty());
-            } else THROWS_AS(std::logic_error,buffer.read(v));
+                THROWS_AS(std::logic_error,buffer.read(v)); // no self edge
+            }
+        });
+        repeated.system({2,{1},{},{1}},[&](const StepView& v) {
+            if (publish) CHECK(buffer.read(v).empty());
+            else THROWS_AS(std::logic_error,buffer.read(v));
         });
         repeated.start();
         const auto start=repeated.freeze();
@@ -421,6 +429,27 @@ void streams() {
         repeated.restore(start);
         publish=false;
         CHECK(repeated.step());
+    }
+    {
+        Runtime sim;
+        auto incomplete=[&](const StepView& v) {
+            buffer.begin(v);
+            // Even the completed prefix may not escape before the last slice.
+            for (Tick at=v.tick();at+1<v.end();++at) buffer.append(at);
+        };
+        sim.system({1},incomplete);
+        sim.system({2,{},{},{1}},[&](const StepView& v) {
+            THROWS_AS(std::logic_error,buffer.read(v));
+        });
+        sim.declare_window(1,[](const BoundaryView&,Tick end) {
+            return WindowHint{end,WindowMode::producer};
+        },incomplete);
+        sim.declare_window(2,[](const BoundaryView&,Tick end) {
+            return WindowHint{end,WindowMode::consumer};
+        });
+        sim.start();
+        CHECK(sim.step());
+        CHECK(sim.advance_window(19).steps==19);
     }
     for (Id variant=0;variant<6;++variant) {
         // Missing consent, missing edge, shared write, feedback or
@@ -452,6 +481,10 @@ void streams() {
             if (variant==5) return;
             if (ranged) THROWS_AS(std::logic_error,v.read<Value>(1));
             else CHECK(v.read<Value>(1)==(v.tick()+1)*(v.tick()+2)/2);
+            if (variant==2) {
+                THROWS_AS(std::logic_error,buffer.read(v));
+                return; // Ordinary resource read above still works.
+            }
             const auto records=buffer.read(v);
             auto& value=v.write<Value>(2);
             if (!(v.tick()%3)) CHECK(records.empty());
@@ -463,7 +496,7 @@ void streams() {
         });
         // A third system with no declared edge cannot borrow a stream.
         sim.system({30,{},{},{20}},[&](const StepView& v) {
-            if (ranged) THROWS_AS(std::logic_error,buffer.read(v));
+            THROWS_AS(std::logic_error,buffer.read(v));
         });
         sim.declare_window(30,[](const BoundaryView&,Tick end){
             return WindowHint{end,WindowMode::consumer};

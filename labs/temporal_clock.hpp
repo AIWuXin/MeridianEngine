@@ -144,10 +144,8 @@ struct TemporalClock {
                  <<" parallel_ranges="<<w.parallel_ranges<<" parallel_ticks="<<w.parallel_ticks
                  <<" assisted_ranges="<<w.assisted_ranges<<" loans="<<w.loans<<'\n';
         std::cout<<"window_cuts=1";
-        constexpr std::string_view keys[]={"request","bound","command","action","external","observation",
-            "save","migration","feedback","missing","dependency","stale"};
-        static_assert(std::size(keys)==static_cast<std::size_t>(WindowCut::count));
-        for (std::size_t i=0;i<w.cuts.size();++i) std::cout<<' '<<keys[i]<<'='<<w.cuts[i];
+        for (std::size_t i=0;i<w.cuts.size();++i)
+            std::cout<<' '<<window_cut_name(static_cast<WindowCut>(i))<<'='<<w.cuts[i];
         std::cout<<'\n';
         std::cout<<"releases="<<releases<<" arrivals="<<arrivals<<" completions="<<completed
                  <<" events_per_s="<<static_cast<double>(releases+arrivals+completed)*1000./last<<'\n';

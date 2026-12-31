@@ -1,0 +1,467 @@
+--- a/include/meridian/time.hpp
++++ b/include/meridian/time.hpp
+@@ -64,4 +64,15 @@
+-    const auto key = mix64(seed + 0x9e3779b97f4a7c15ULL) ^ mix64(id + 0xd1b54a32d192ed03ULL);
+-    return mix64(mix64(key + stream) + occurrence);
+-}
+-} // namespace meridian
++    const auto key = mix64(seed + 0x9e3779b97f4a7c15ULL) ^ mix64(id + 0xd1b54a32d192ed03ULL);
++    return mix64(mix64(key + stream) + occurrence);
++}
++// Immutable prefix for repeated calls to draw with the same identity,
++// seed and stream. No cursor. Each occurrence still evaluates separately.
++class DrawSeries {
++    std::uint64_t prefix_;
++public:
++    constexpr DrawSeries(std::uint64_t seed,std::uint64_t id,std::uint64_t stream) noexcept
++        :prefix_(mix64((mix64(seed+0x9e3779b97f4a7c15ULL)^mix64(id+0xd1b54a32d192ed03ULL))+stream)) {}
++    [[nodiscard]] constexpr std::uint64_t operator()(std::uint64_t occurrence) const noexcept {
++        return mix64(prefix_+occurrence);
++    }
++};
++} // namespace meridian
+--- a/labs/population.hpp
++++ b/labs/population.hpp
+@@ -64,36 +64,73 @@
+-    }
+-
+-    bool contiguous=false;
+-    // One closed write set per family. No other family reads these
+-    // balances or signals. Acquire ALL page writers before the first
+-    // store so a COW allocation failure cannot expose a partial batch.
+-    void contiguous_step(Tick tick,Range work) {
+-        if (!work.size()) return;
+-        struct Target {Groups::View<true> group;Rows::View<true> members;};
+-        const auto first=work.begin/block,last=(work.end-1)/block;
+-        std::vector<Target> pages;
+-        pages.reserve(last-first+1);
+-        for (auto p=first;p<=last;++p) pages.push_back({groups.edit(p),rows.edit(p)});
+-        const auto day=tick/period;
+-        for (auto [g,r]:pages) {
+-            const auto begin=std::max(g.first(),work.begin)-g.first();
+-            const auto end=std::min(g.first()+g.size(),work.end)-g.first();
+-            auto balances=g.column<0>();
+-            auto totals=g.column<1>();
+-            auto signals=g.column<2>();
+-            auto visits=g.column<4>();
+-            auto at=g.column<5>();
+-            auto level=r.column<7>();
+-            const auto identity=r.column<0>();
+-            const auto address=r.column<2>();
+-            const auto influence=r.column<6>();
+-            for (U32 j=begin;j<end;++j) {
+-                const U32 start=4*j;
+-                U64 signal=signals[j];
+-                U32 transfer=0;
+-                for (U32 k=0;k<4;++k) {
+-                    const U32 i=start+k;
+-                    const auto noise=draw(seed,identity[i],2,day);
+-                    const auto y=(3u*level[i]+static_cast<U32>(noise&1023u)+influence[i])/4;
+-                    level[i]=static_cast<U16>(y);
+-                    signal=mix64(signal+y+address[i]);
++    }
++
++    bool contiguous=false;
++    U32 stripe=1;
++    std::vector<DrawSeries> sampling;
++    void series() {
++        sampling.clear();
++        sampling.reserve(rows.size());
++        for (U32 p=0;p<rows.page_count();++p) {
++            const auto ids=rows.page(p).column<0>();
++            for (const auto id:ids) sampling.emplace_back(seed,id,2);
++        }
++    }
++    // One closed write set per family. No other family reads these
++    // balances or signals. Acquire ALL page writers before the first
++    // store so a COW allocation failure cannot expose a partial batch.
++    void contiguous_step(Tick tick,Range work) {
++        if (!work.size()) return;
++        struct Target {Groups::View<true> group;Rows::View<true> members;};
++        const auto first=work.begin/block,last=(work.end-1)/block;
++        std::vector<Target> pages;
++        pages.reserve(last-first+1);
++        for (auto p=first;p<=last;++p) pages.push_back({groups.edit(p),rows.edit(p)});
++        const auto day=tick/period;
++        for (auto [g,r]:pages) {
++            const auto begin=std::max(g.first(),work.begin)-g.first();
++            const auto end=std::min(g.first()+g.size(),work.end)-g.first();
++            auto balances=g.column<0>();
++            auto totals=g.column<1>();
++            auto signals=g.column<2>();
++            auto visits=g.column<4>();
++            auto at=g.column<5>();
++            auto level=r.column<7>();
++            const auto identity=r.column<0>();
++            const auto address=r.column<2>();
++            const auto influence=r.column<6>();
++            U32 j=begin;
++            auto update=[&]<std::size_t N>() {
++                while (j+N<=end) {
++                    std::array<U64,N> sig;
++                    std::array<U32,N> paid{};
++                    for (U32 h=0;h<N;++h) sig[h]=signals[j+h];
++                    for (U32 k=0;k<4;++k) for (U32 h=0;h<N;++h) {
++                        const auto i=4*(j+h)+k;
++                        const auto noise=sampling.empty()?draw(seed,identity[i],2,day):sampling[r.first()+i](day);
++                        const auto y=(3u*level[i]+static_cast<U32>(noise&1023u)+influence[i])/4;
++                        level[i]=static_cast<U16>(y);
++                        sig[h]=mix64(sig[h]+y+address[i]);
++                        paid[h]+=1+y%8;
++                    }
++                    for (U32 h=0;h<N;++h) {
++                        const auto amount=std::min<U64>(paid[h],balances[j+h]);
++                        balances[j+h]-=amount;
++                        totals[j+h]+=amount;
++                        signals[j+h]=sig[h];
++                        ++visits[j+h];
++                        at[j+h]=tick;
++                    }
++                    j+=static_cast<U32>(N);
++                }
++            };
++            if (stripe==4) update.template operator()<4>();
++            if (stripe==2) update.template operator()<2>();
++            for (;j<end;++j) {
++                const U32 start=4*j;
++                U64 signal=signals[j];
++                U32 transfer=0;
++                for (U32 k=0;k<4;++k) {
++                    const U32 i=start+k;
++                    const auto noise=sampling.empty()?draw(seed,identity[i],2,day):sampling[r.first()+i](day);
++                    const auto y=(3u*level[i]+static_cast<U32>(noise&1023u)+influence[i])/4;
++                    level[i]=static_cast<U16>(y);
++                    signal=mix64(signal+y+address[i]);
+--- a/labs/temporal_parts.cpp
++++ b/labs/temporal_parts.cpp
+@@ -15,127 +15,151 @@
+-             <<" releases="<<trial.events<<" visits="<<trial.visits<<" batches="<<trial.batches
+-             <<" objects="<<trial.objects<<std::endl;
+-}
+-Trial cities(U32 type,U32 days,U32 method,U32 run) {
+-    auto c=type==1?city::Capital::reference()->create():Crossing{43};
+-    Shipments goods;
+-    if (method&1) c.prepare_alternative();
+-    c.transport.prefer_batched_directions((method&64)!=0);
+-    if (method&2) c.transport.prefer_shared_decisions(true);
+-    if (method&4) c.transport.prefer_ordered_queues(true);
+-    using Packing=Transit::MovePacking;
+-    if (method&24) c.transport.prefer_packed_moves((method&16)?
+-        ((method&32)?Packing::combine:Packing::converge):Packing::departures);
+-    Trial t;
+-    const auto cpu=bench::cpu_ms();
+-    const auto start=ThreadWork::sample();
+-    Stopwatch watch;
+-    for (U32 d=0;d<days;++d) {
+-        if (d) c.edit(false);
+-        for (Tick i=0;i<Crossing::cycle;++i) {
+-            if (i==Crossing::close_at) c.edit(true);
+-            const auto from=c.sent;
+-            auto receipts=c.step(false);
+-            goods.step(c,from,receipts);
+-        }
+-        require(c.sent==c.delivered && c.sent==Crossing::requests && !c.transport.counts().total() &&
+-                (!c.back || c.back->arrived==c.sent),"missing city trip");
+-    }
+-    const auto ms=watch.ms();
+-    const auto work=ThreadWork::since(start);
+-    const auto used=bench::cpu_ms()-cpu;
+-    t.visits=Tick{days}*Crossing::cycle;
+-    t.batches=t.visits;
+-    t.objects=Tick{days}*Crossing::requests*(c.back?2u:1u);
+-    t.events=c.hops+(c.back?c.back->hops:0);
+-    t.digest=mix64(c.digest+c.wait_total+goods.audit()+(c.back?c.back->digest+c.back->wait:0));
+-    std::cout<<"avoided_queries="<<c.transport.shared_decisions()<<" ordered_releases="<<c.transport.ordered_releases()<<" packed_moves="<<c.transport.packed_moves()
+-             <<" batched_directions="<<c.transport.batched_directions()<<'\n';
+-    result(run,method,t,ms,used,work);
+-    return t;
+-}
+-// Same migrations, ledger, traffic, ownership and final census as Year.
+-// No roster work: these transfers use handles, never the row payload.
+-Trial regional(const Population& residents,Executor& pool,U32 days,U32 method,U32 run) {
+-    const auto bands=Scenario::residence(30'000'000,4,true);
+-    regions::Fabric f(30'000'000,4,true,true,true,bands.offsets);
+-    f.initialize(residents);
+-    if (method&1) require(f.prepare_hubs(),"route index unavailable");
+-    f.reuse_transfers((method&6)!=0,(method&4)!=0);
+-    Trial t;
+-    t.batches=t.visits=Tick{days}*Population::period;
+-    regions::Fabric::Timing sum;
+-    const auto cpu=bench::cpu_ms();
+-    const auto start=ThreadWork::sample();
+-    Stopwatch watch;
+-    for (Tick at=1;at<=t.visits;++at) {
+-        regions::Fabric::Timing sample;
+-        f.step(at,pool,nullptr,&sample);
+-        sum.departure+=sample.departure;
+-        sum.traffic+=sample.traffic;
+-        sum.integral+=sample.integral;
+-        sum.ownership+=sample.ownership;
+-    }
+-    const auto ms=watch.ms();
+-    const auto work=ThreadWork::since(start);
+-    const auto used=bench::cpu_ms()-cpu;
+-    t.digest=f.audit(residents,f.signature());
+-    t.events=f.delivered_hops();
+-    t.objects=f.unloaded();
+-    std::cout<<"dep_ms="<<sum.departure<<" traffic_ms="<<sum.traffic
+-             <<" integral_ms="<<sum.integral<<" ownership_ms="<<sum.ownership
+-             <<" indexed_transfers="<<f.indexed_transfers()<<'\n';
+-    result(run,method,t,ms,used,work);
+-    return t;
+-}
+-Trial local(Executor& pool,U32 width,U32 days,U32 method,U32 run) {
+-    using namespace daily;
+-    Settlements towns(basin_bands({30'000'000,30'000,4,40,solar_spread}));
+-    Methods{8,37}.apply(towns);
+-    towns.active_mask((method&1)!=0,(method&16)!=0);
+-    if (method&2) towns.reuse_networks(true);
+-    if (method&4) towns.plan_method(PlanMethod::attributes);
+-    if (method&8) towns.plan_method(PlanMethod::departures);
+-    Trial t;
+-    const auto cpu=bench::cpu_ms();
+-    const auto start=ThreadWork::sample();
+-    Stopwatch watch;
+-    const auto end=Tick{days}*Population::period;
+-    while (towns.now()<end) {
+-        ++t.batches;
+-        const auto portion=towns.window(pool,std::min(towns.now()+width,end));
+-        t.visits+=portion.wakes;
+-        t.objects+=portion.owners;
+-    }
+-    const auto ms=watch.ms();
+-    const auto work=ThreadWork::since(start);
+-    const auto used=bench::cpu_ms()-cpu;
+-    require(towns.now()==end && t.visits==towns.visited(),"town visits");
+-    t.digest=towns.audit();
+-    t.events=towns.admissions();
+-    result(run,method,t,ms,used,work);
+-    return t;
+-}
+-}
+-int main(int argc,char** argv) try {
+-    using namespace lab;
+-    require(argc>=8,"usage: temporal_parts kind lanes days width repeats reference method...");
+-    const auto kind=number(argv[1],0,3),lanes=number(argv[2],1,32),days=number(argv[3],1,360);
+-    const auto width=number(argv[4],1,256),repeats=number(argv[5],1,100);
+-    require(!kind || lanes==1,"individual city needs one lane");
+-    Executor pool(lanes);
+-    std::vector<U32> methods;
+-    for (int i=6;i<argc;++i) {
+-        const auto option=number(argv[i],0,kind==3?7:kind?127:27);
+-        methods.push_back(option);
+-    }
+-    std::cout<<"micro="<<kind<<" lanes="<<lanes<<" days="<<days<<" width="<<width
+-             <<" repeats="<<repeats<<" methods="<<methods.size()<<std::endl;
+-    Population residents;
+-    if (kind==3) residents.rows.append(30'000'000);
+-    std::optional<Trial> reference;
+-    for (U32 i=0;i<repeats;++i) {
+-        for (auto m:methods) {
+-            const auto trial=kind==3?regional(residents,pool,days,m,i):
+-                kind?cities(kind,days,m,i):local(pool,width,days,m,i);
+-            require(!reference || *reference==trial,"independent component divergence");
+-            reference=trial;
++             <<" releases="<<trial.events<<" visits="<<trial.visits<<" batches="<<trial.batches
++             <<" objects="<<trial.objects<<std::endl;
++}
++Trial roster(Population& source,Executor& pool,U32 days,U32 method,U32 run) {
++    Population copy=source;
++    copy.contiguous=true;
++    copy.stripe=1u<<(method>>1);
++    const auto cpu=bench::cpu_ms();
++    const auto start=ThreadWork::sample();
++    Stopwatch watch;
++    if (method&1) copy.series();
++    const auto keys=watch.ms();
++    for (U32 tick=0;tick<days*Population::period;++tick) copy.step(tick,pool);
++    const auto ms=watch.ms();
++    const auto work=ThreadWork::since(start);
++    const auto used=bench::cpu_ms()-cpu;
++    Trial t;
++    t.visits=Tick{days}*Population::period;
++    t.batches=t.visits;
++    t.objects=Tick{days}*source.rows.size();
++    t.events=Tick{days}*source.groups.size();
++    t.digest=copy.audit(days);
++    std::cout<<"setup_keys_ms="<<keys<<" bytes="<<copy.sampling.size()*sizeof(DrawSeries)<<'\n';
++    result(run,method,t,ms,used,work);
++    return t;
++}
++Trial cities(U32 type,U32 days,U32 method,U32 run) {
++    auto c=type==1?city::Capital::reference()->create():Crossing{43};
++    Shipments goods;
++    if (method&1) c.prepare_alternative();
++    c.transport.prefer_batched_directions((method&64)!=0);
++    if (method&2) c.transport.prefer_shared_decisions(true);
++    if (method&4) c.transport.prefer_ordered_queues(true);
++    using Packing=Transit::MovePacking;
++    if (method&24) c.transport.prefer_packed_moves((method&16)?
++        ((method&32)?Packing::combine:Packing::converge):Packing::departures);
++    Trial t;
++    const auto cpu=bench::cpu_ms();
++    const auto start=ThreadWork::sample();
++    Stopwatch watch;
++    for (U32 d=0;d<days;++d) {
++        if (d) c.edit(false);
++        for (Tick i=0;i<Crossing::cycle;++i) {
++            if (i==Crossing::close_at) c.edit(true);
++            const auto from=c.sent;
++            auto receipts=c.step(false);
++            goods.step(c,from,receipts);
++        }
++        require(c.sent==c.delivered && c.sent==Crossing::requests && !c.transport.counts().total() &&
++                (!c.back || c.back->arrived==c.sent),"missing city trip");
++    }
++    const auto ms=watch.ms();
++    const auto work=ThreadWork::since(start);
++    const auto used=bench::cpu_ms()-cpu;
++    t.visits=Tick{days}*Crossing::cycle;
++    t.batches=t.visits;
++    t.objects=Tick{days}*Crossing::requests*(c.back?2u:1u);
++    t.events=c.hops+(c.back?c.back->hops:0);
++    t.digest=mix64(c.digest+c.wait_total+goods.audit()+(c.back?c.back->digest+c.back->wait:0));
++    std::cout<<"avoided_queries="<<c.transport.shared_decisions()<<" ordered_releases="<<c.transport.ordered_releases()<<" packed_moves="<<c.transport.packed_moves()
++             <<" batched_directions="<<c.transport.batched_directions()<<'\n';
++    result(run,method,t,ms,used,work);
++    return t;
++}
++// Same migrations, ledger, traffic, ownership and final census as Year.
++// No roster work: these transfers use handles, never the row payload.
++Trial regional(const Population& residents,Executor& pool,U32 days,U32 method,U32 run) {
++    const auto bands=Scenario::residence(30'000'000,4,true);
++    regions::Fabric f(30'000'000,4,true,true,true,bands.offsets);
++    f.initialize(residents);
++    if (method&1) require(f.prepare_hubs(),"route index unavailable");
++    f.reuse_transfers((method&6)!=0,(method&4)!=0);
++    Trial t;
++    t.batches=t.visits=Tick{days}*Population::period;
++    regions::Fabric::Timing sum;
++    const auto cpu=bench::cpu_ms();
++    const auto start=ThreadWork::sample();
++    Stopwatch watch;
++    for (Tick at=1;at<=t.visits;++at) {
++        regions::Fabric::Timing sample;
++        f.step(at,pool,nullptr,&sample);
++        sum.departure+=sample.departure;
++        sum.traffic+=sample.traffic;
++        sum.integral+=sample.integral;
++        sum.ownership+=sample.ownership;
++    }
++    const auto ms=watch.ms();
++    const auto work=ThreadWork::since(start);
++    const auto used=bench::cpu_ms()-cpu;
++    t.digest=f.audit(residents,f.signature());
++    t.events=f.delivered_hops();
++    t.objects=f.unloaded();
++    std::cout<<"dep_ms="<<sum.departure<<" traffic_ms="<<sum.traffic
++             <<" integral_ms="<<sum.integral<<" ownership_ms="<<sum.ownership
++             <<" indexed_transfers="<<f.indexed_transfers()<<'\n';
++    result(run,method,t,ms,used,work);
++    return t;
++}
++Trial local(Executor& pool,U32 width,U32 days,U32 method,U32 run) {
++    using namespace daily;
++    Settlements towns(basin_bands({30'000'000,30'000,4,40,solar_spread}));
++    Methods{8,37}.apply(towns);
++    towns.active_mask((method&1)!=0,(method&16)!=0);
++    if (method&2) towns.reuse_networks(true);
++    if (method&4) towns.plan_method(PlanMethod::attributes);
++    if (method&8) towns.plan_method(PlanMethod::departures);
++    Trial t;
++    const auto cpu=bench::cpu_ms();
++    const auto start=ThreadWork::sample();
++    Stopwatch watch;
++    const auto end=Tick{days}*Population::period;
++    while (towns.now()<end) {
++        ++t.batches;
++        const auto portion=towns.window(pool,std::min(towns.now()+width,end));
++        t.visits+=portion.wakes;
++        t.objects+=portion.owners;
++    }
++    const auto ms=watch.ms();
++    const auto work=ThreadWork::since(start);
++    const auto used=bench::cpu_ms()-cpu;
++    require(towns.now()==end && t.visits==towns.visited(),"town visits");
++    t.digest=towns.audit();
++    t.events=towns.admissions();
++    result(run,method,t,ms,used,work);
++    return t;
++}
++}
++int main(int argc,char** argv) try {
++    using namespace lab;
++    require(argc>=8,"usage: temporal_parts kind lanes days width repeats reference method...");
++    const auto kind=number(argv[1],0,4),lanes=number(argv[2],1,32),days=number(argv[3],1,360);
++    const auto width=number(argv[4],1,256),repeats=number(argv[5],1,100);
++    require(!kind || lanes==1,"individual city needs one lane");
++    Executor pool(lanes);
++    std::vector<U32> methods;
++    for (int i=6;i<argc;++i) {
++        const auto option=number(argv[i],0,kind==4?5:kind==3?7:kind?127:27);
++        methods.push_back(option);
++    }
++    std::cout<<"micro="<<kind<<" lanes="<<lanes<<" days="<<days<<" width="<<width
++             <<" repeats="<<repeats<<" methods="<<methods.size()<<std::endl;
++    Population residents;
++    if (kind==3) residents.rows.append(30'000'000);
++    if (kind==4) residents.initialize(30'000'000,pool);
++    std::optional<Trial> reference;
++    for (U32 i=0;i<repeats;++i) {
++        for (auto m:methods) {
++            const auto trial=kind==4?roster(residents,pool,days,m,i):kind==3?regional(residents,pool,days,m,i):
++                kind?cities(kind,days,m,i):local(pool,width,days,m,i);
++            require(!reference || *reference==trial,"independent component divergence");
++            reference=trial;
+--- a/tools/check-temporal.cjs
++++ b/tools/check-temporal.cjs
+@@ -207,16 +207,16 @@
+-function part(data,info) {
+-  const [kind,lanes,days,width,repeats,...methods]=info.args.split(' ').map(x=>integer(x));
+-  const row=one(data,'micro='),runs=data.all('run=');
+-  assert.ok(kind<=3 && width>=1 && width<=256 && methods.length>=2 && repeats>0 && days>0);
+-  match(row,{micro:kind,lanes,days,width,repeats,methods:methods.length});
+-  match(data.last,{isolated:1,comparisons:runs.length-1,differences:0,result:'PASS'});
+-  assert.equal(runs.length,repeats*methods.length);
+-  const {visits,releases,digest,objects,batches}=runs[0];
+-  assert.ok(integer(visits)>0 && integer(releases)>0 && integer(objects)>0);
+-  assert.match(digest,/^\d+$/);
+-  if (kind) {
+-    assert.equal(lanes,1);
+-    match(runs[0],{visits:6000*days,batches:6000*days,objects:kind===3?10720*days:40000*days*(kind===1?2:1)});
+-  } else assert.equal(+batches,Math.ceil(days*6000/width));
+-  const values={},phase=data.all('dep_ms=');
+-  if (kind===3) assert.equal(phase.length,runs.length);
++function part(data,info) {
++  const [kind,lanes,days,width,repeats,...methods]=info.args.split(' ').map(x=>integer(x));
++  const row=one(data,'micro='),runs=data.all('run=');
++  assert.ok(kind<=4 && width>=1 && width<=256 && methods.length>=2 && repeats>0 && days>0);
++  match(row,{micro:kind,lanes,days,width,repeats,methods:methods.length});
++  match(data.last,{isolated:1,comparisons:runs.length-1,differences:0,result:'PASS'});
++  assert.equal(runs.length,repeats*methods.length);
++  const {visits,releases,digest,objects,batches}=runs[0];
++  assert.ok(integer(visits)>0 && integer(releases)>0 && integer(objects)>0);
++  assert.match(digest,/^\d+$/);
++  if (kind) {
++    assert.equal(lanes,1);
++    match(runs[0],{visits:6000*days,batches:6000*days,objects:kind===4?30000000*days:kind===3?10720*days:40000*days*(kind===1?2:1)});
++  } else assert.equal(+batches,Math.ceil(days*6000/width));
++  const values={},phase=data.all('dep_ms=');
++  if (kind===3) assert.equal(phase.length,runs.length);
+--- a/tools/temporal.ps1
++++ b/tools/temporal.ps1
+@@ -14,7 +14,7 @@
+-    [ValidateRange(1,524287)][int]$CandidateMask=515815,
+-    [ValidateRange(2,256)][int]$CandidateWidth=256,
+-    [int[]]$Masks=@(0,1,2,3),
+-    [ValidateRange(0,3)][int]$Component=0,
+-    [int[]]$Widths=@(1,8,32,64,128,256),
+-    [ValidateRange(0,524287)][int]$GraphicMask=515815,
+-    [ValidateRange(1,256)][int]$GraphicWidth=48,
++    [ValidateRange(1,524287)][int]$CandidateMask=515815,
++    [ValidateRange(2,256)][int]$CandidateWidth=256,
++    [int[]]$Masks=@(0,1,2,3),
++    [ValidateRange(0,4)][int]$Component=0,
++    [int[]]$Widths=@(1,8,32,64,128,256),
++    [ValidateRange(0,524287)][int]$GraphicMask=515815,
++    [ValidateRange(1,256)][int]$GraphicWidth=48,

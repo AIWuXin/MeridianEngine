@@ -9,6 +9,7 @@
 namespace meridian {
 // Scratch storage for a forward-only producer -> consumer edge. One
 // writer, any number of readers after the producer's synchronous return.
+// Declare a direct after/before edge on both ordinary and windowed paths.
 // Append one possibly empty slice per logical tick. Copies the records,
 // so borrowing a solver's transient results never extends their lifetime.
 // Refill after every resume. No cursor or capacity is authoritative.

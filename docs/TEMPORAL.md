@@ -84,7 +84,7 @@ sim.declare_window(10, [](const BoundaryView& world, Tick end) {
 | `producer` | 为每个步产生完整、只读的输出切片 | 无入边、每步触发、独占写入，读者全部显式声明直接依赖及 `consumer` |
 | `consumer` | 只使用当步的流切片和自身可读资源 | 依原触发执行。禁止通过 `read<T>` 读取已前推的托管生产者资源 |
 
-有写冲突、缺声明、缺批回调、边方向不符、预测过期或有逐步观察时，检查 `result.cut` 和 `stats().windows.cuts`。批回调没有取代原回调。单步、命令和回退路径仍须正确。
+有写冲突、缺声明、缺批回调、边方向不符、预测过期或有逐步观察时，可通过 `window_cut_name(result.cut)` 输出原因，用 `stats().windows.cuts_for(result.cut)` 读取累计次数。批回调没有取代原回调。单步、命令和回退路径仍须正确。
 引擎检查声明的读写集合。裸指针、外部捕获、宿主管理的 `channel` 需要应用自行证明所有权。
 
 ### 事件、随机和流
@@ -93,14 +93,14 @@ sim.declare_window(10, [](const BoundaryView& world, Tick end) {
 
 `<meridian/window_stream.hpp>` 提供 `WindowStream<T>`。每个流只能有一个写者，读者通过系统的 `after` 或生产者的 `before` 声明直接依赖。
 在生产者的派发线程调用 `stream.begin(view)`，之后按时间顺序为**每个**步调用 `stream.append(t,records)`，空步调用 `append(t)`。记录会被复制，建议使用值类型。多个线程可以分别填充不同流。
-读者在生产者返回后调用 `stream.read(view)`。未写完、错时间、跨实例、跨提交、回滚复用的读取都会被拒绝。不要保存返回的 span。普通单步同样需要生产和消费当步数据。
+读者在生产者返回后调用 `stream.read(view)`。未写完、错时间、跨实例、跨提交、回滚复用的读取都会被拒绝。不要保存返回的 span。普通单步同样需要生产和消费当步数据。两种路径都会拒绝没有直接依赖边的读者，生产者也不能读取自己正在写入的流。
 生产者有即时反馈、共享写入、读者需要可变对象引用或跨分区依赖时，保留逐步执行。
 
 ### 线程、暂停和恢复
 
 * `RuntimeConfig::lanes` 包含所有者和独立组的派发线程。`independent_lanes` 指定其中分给独立组的数量。`WorkerLending::disabled` 为默认。纯批处理的独立组可选 `after_partition`，主组全部完成后借用空闲通道。选 `after_chain` 可在主链完成、隔离系统尚在执行时开始借用。总线程预算不变。
 * 用块号写入独立输出，按固定键归并。借用时同一执行器的并发任务数可能超过常驻线程数。禁止按线程编号分配固定大小的任务状态。工作线程不得捕获 `StepView`，请先在派发线程取得资源，再分发互不重叠的区间。
-* `sim.start(setup)` 和 `Executor(lanes,setup)` 接受 `void(std::uint32_t)` 的启动回调。索引 0 是调用者，其他常驻线程各一次。回调可能并行，不得互相等待。可设置线程名或本地分析器，不可据此分配业务身份。初始化失败时收回已启动线程并传播异常。
+* `sim.start(setup)` 和 `Executor(lanes,setup)` 接受 `void(std::uint32_t)` 的启动回调。调用者占用索引 0，**不运行**启动回调。索引 1 到 `lanes-1` 的常驻线程（含独立组派发线程）各运行一次。回调可能并行，不得互相等待。可设置线程名或本地分析器，不可据此分配业务身份。初始化失败时收回已启动线程并传播异常。
 * 推进中其他线程只用 `now()`、`pause()`、`paused()`、`request_stop()` 和 `stop_requested()`。无部分可见提交。暂停和停止在提交之间生效，256 步是步数上限，耗时还取决于回调。交互宿主可用较小的 `limit` 控制等待。暂停时显式 `step()` 仍可执行。
 * 系统异常会等待活动分支汇合，拒绝继续运行或导出半成品。用上一份完整的 `RuntimeImage` 恢复。解码或 `check_restore` 失败保留原状态。成功恢复会清除停止请求，暂停由宿主管理。外部副作用需要应用自行隔离。探针在写入之前运行，探针自身抛错不会推进时钟。
 
@@ -112,6 +112,7 @@ sim.declare_window(10, [](const BoundaryView& world, Tick end) {
 
 ## 可以单独采用的组件
 
+* `<meridian/time.hpp>` 中的 `DrawSeries sample(seed,id,stream)` 适合多次使用同一组固定键。任意顺序调用 `sample(k)` 与 `draw(seed,id,stream,k)` 逐位一致。无可变游标，键变化时重新构造。它不适合直接替代 `StepView::sample_at`，后者会按系统和逻辑步改变流。每份前缀占 8 字节，建议只缓存有复用收益的键。
 * `RenewalWheel<MaxDelay>::due_until(b)` 给出 `[now,b)` 内每个独立 ID 的首次预约，按时刻和 ID 排序。跨度最多 `MaxDelay+1`。该 ID 在窗口内的后续预约由调用者按原顺序处理，直至首次未处理的时刻。按返回顺序填入绝对时间 `next`，调用 `renew_until(b,next)`。要求 `next >= b`、`next-b < MaxDelay` 且小于 `UINT64_MAX`。批次校验失败保留轮内成员和时钟。相互依赖时用 `due/renew`，需要取消或无界时刻时用 `Calendar`。
 * `PeriodicMeters::visit_due(end,visitor)` 以原顺序交付 `(const MeterHit&, bool fixed)`。固定项已自动重启。启用固定计划后一次推进一格，修改固定项会退回显式计量。访问者不能修改调度器或借用输出，抛错前计量时钟已经推进。
 * `MembershipScratch` 可传给 `Membership::apply` 或 `Accrual::apply` 重用一次合并的暂存空间。每个并发调用独占一份。`MembershipScratch(limit)` 允许在总组数不超过 `limit` 时按原归属检查每个成员。遇到新入组成员或超出上限就退回整批排序。`indexed_batches()` 记录成功使用分组索引的批数。路由的 `prepare_hubs(bytes)` 有内存上限，准备失败仍可走通用查询。

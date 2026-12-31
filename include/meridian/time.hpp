@@ -64,4 +64,18 @@ constexpr std::uint64_t draw(std::uint64_t seed, std::uint64_t id,
     const auto key = mix64(seed + 0x9e3779b97f4a7c15ULL) ^ mix64(id + 0xd1b54a32d192ed03ULL);
     return mix64(mix64(key + stream) + occurrence);
 }
+
+// Immutable prefix for repeated calls to draw with the same identity,
+// seed and stream. No cursor. Each occurrence still evaluates separately.
+class DrawSeries {
+    std::uint64_t prefix_;
+
+public:
+    constexpr DrawSeries(std::uint64_t seed, std::uint64_t id, std::uint64_t stream) noexcept
+        : prefix_(mix64((mix64(seed + 0x9e3779b97f4a7c15ULL) ^
+                         mix64(id + 0xd1b54a32d192ed03ULL)) + stream)) {}
+    [[nodiscard]] constexpr std::uint64_t operator()(std::uint64_t occurrence) const noexcept {
+        return mix64(prefix_ + occurrence);
+    }
+};
 } // namespace meridian

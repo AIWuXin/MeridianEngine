@@ -5,9 +5,11 @@
 #include <array>
 #include <cstdint>
 #include <functional>
+#include <iterator>
 #include <memory>
 #include <span>
 #include <string>
+#include <string_view>
 #include <typeindex>
 #include <utility>
 #include <vector>
@@ -50,6 +52,13 @@ enum class WindowCut : std::uint32_t {
     request, bound, command, action, external, observation, save, migration,
     feedback, missing, dependency, stale, count
 };
+// Stable English identifiers for telemetry and diagnostics.
+[[nodiscard]] constexpr std::string_view window_cut_name(WindowCut cut) noexcept {
+    constexpr std::string_view names[]={"request","bound","command","action","external","observation",
+        "save","migration","feedback","missing","dependency","stale"};
+    static_assert(std::size(names)==static_cast<std::size_t>(WindowCut::count));
+    return cut<WindowCut::count?names[static_cast<std::size_t>(cut)]:"unknown";
+}
 struct WindowHint {
     Tick end;
     WindowMode mode=WindowMode::ordered;
@@ -75,6 +84,9 @@ struct WindowStats {
     std::uint64_t ranges{},range_ticks{},singles{},idle_ticks{},bulk_calls{},batch_ticks{},events{};
     std::uint64_t parallel_ranges{},parallel_ticks{},assisted_ranges{},loans{};
     std::array<std::uint64_t,static_cast<std::size_t>(WindowCut::count)> cuts{};
+    [[nodiscard]] std::uint64_t cuts_for(WindowCut cut) const {
+        return cuts.at(static_cast<std::size_t>(cut));
+    }
 };
 
 enum class WorkerLending {

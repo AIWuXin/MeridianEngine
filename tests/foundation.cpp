@@ -110,6 +110,17 @@ void calendar_test() {
 
 void time_test() {
     using namespace std::chrono_literals;
+    constexpr DrawSeries fixed(7, 27, 93);
+    static_assert(fixed(42) == draw(7, 27, 93, 42));
+    constexpr std::array<std::uint64_t, 6> keys{0, 1, UINT32_MAX, 1ULL << 63, UINT64_MAX - 1, UINT64_MAX};
+    for (auto seed : keys) for (auto id : keys) for (auto stream : keys) {
+        const DrawSeries series(seed, id, stream);
+        for (auto at : keys) {
+            CHECK(series(at) == draw(seed, id, stream, at));
+            CHECK(series(~at) == draw(seed, id, stream, ~at));
+            CHECK(series(at) == draw(seed, id, stream, at));
+        }
+    }
     FixedClock clock(10);
     clock.accrue(1250ms, 8);
     CHECK(clock.due() == 100);

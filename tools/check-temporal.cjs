@@ -207,7 +207,7 @@ const archive=name=>ss.parse(ss.readGroup(path.join(__dirname,'../docs/benchmark
 function part(data,info) {
   const [kind,lanes,days,width,repeats,...methods]=info.args.split(' ').map(x=>integer(x));
   const row=one(data,'micro='),runs=data.all('run=');
-  assert.ok(kind<=3 && width>=1 && width<=256 && methods.length>=2 && repeats>0 && days>0);
+  assert.ok(kind<=4 && width>=1 && width<=256 && methods.length>=2 && repeats>0 && days>0);
   match(row,{micro:kind,lanes,days,width,repeats,methods:methods.length});
   match(data.last,{isolated:1,comparisons:runs.length-1,differences:0,result:'PASS'});
   assert.equal(runs.length,repeats*methods.length);
@@ -216,9 +216,14 @@ function part(data,info) {
   assert.match(digest,/^\d+$/);
   if (kind) {
     assert.equal(lanes,1);
-    match(runs[0],{visits:6000*days,batches:6000*days,objects:kind===3?10720*days:40000*days*(kind===1?2:1)});
+    match(runs[0],{visits:6000*days,batches:6000*days,objects:kind===4?30000000*days:kind===3?10720*days:40000*days*(kind===1?2:1)});
   } else assert.equal(+batches,Math.ceil(days*6000/width));
   const values={},phase=data.all('dep_ms=');
+  const setup=data.all('setup_keys_ms=');
+  if (kind===4) {
+    assert.equal(setup.length,runs.length);
+    assert.equal(+releases,7500000*days);
+  }
   if (kind===3) assert.equal(phase.length,runs.length);
   for (const [index,r] of runs.entries()) {
     const run=Math.floor(index/methods.length),slot=index%methods.length;
@@ -226,6 +231,10 @@ function part(data,info) {
     match(r,{run,method,visits,releases,digest,objects,batches});
     const wall=positive(r.wall_ms,'wall');
     assert.ok(number(r.cpu_ms)>=0);
+    if (kind===4) {
+      assert.ok(method<=5 && number(setup[index].setup_keys_ms)>=0 && +setup[index].setup_keys_ms<=wall);
+      match(setup[index],{bytes:method&1?240000000:0});
+    }
     if (kind===3) {
       const x=phase[index];
       for (const field of ['dep_ms','traffic_ms','integral_ms','ownership_ms']) positive(x[field],field);
@@ -243,7 +252,12 @@ function windowRun(data,info,mask,width) {
   const checkpoint=h.checkpoint_tick?' '+h.checkpoint_tick:'';
   const tune=info.name.startsWith('tune-');
   const physical=info.args.includes(' --physical-primary --temporal ');
-  const oldLayout=mask>>>19;
+  const prefixes=data.all('cached_keys=');
+  if (prefixes.length) {
+    assert.ok((mask>>>19)===1 && (mask&1));
+    match(one(data,'cached_keys='),{cached_keys:30000000});
+  }
+  const oldLayout=prefixes.length?0:mask>>>19;
   if (physical || oldLayout) {
     assert.ok(side && (!oldLayout || (tune && !physical && oldLayout<=4)),'unknown placement');
     const layout=one(data,'layout=');
