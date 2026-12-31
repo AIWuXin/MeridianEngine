@@ -14,7 +14,7 @@ const colors=['#546578','#cc562c','#007a71','#4a49af','#82530b','#913367'];
 const label=(v,n=0)=>f(v,n).replace(/\B(?=(\d{3})+(?!\d))/g,',');
 const lanes=r=>r.lanes+'/'+r.side;
 const yearly=r=>[['v0.4.0 · 8/6',r.original],['v0.5.0 · 8/6',r.fixed],
-  ...r.years.map((v,i)=>['v0.5.0 · '+lanes(v)+' · 第 '+(i+1)+' 次',v])];
+  ...[r,r.reserve].filter(Boolean).flatMap(g=>g.years.map((v,i)=>['v0.5.0 · '+lanes(v)+' · 第 '+(i+1)+' 次',v]))];
 const daily=r=>[['v0.4.0 · 限速',r.tagOwners],['v0.5.0 · 限速',r.owners.limited],
   ['v0.5.0 · 不限速',r.owners.uncapped]];
 function plot(r,owners) {
@@ -80,10 +80,14 @@ const rates=xs=>xs.map(x=>f(x));
 const seconds=x=>f(x/1000,3);
 const avg=(data,name)=>data.reduce((sum,r)=>sum+r[name],0)/data.length;
 const percent=n=>f(100*n,3)+'%';
-const targets=(r)=>r.tiers.map(t=>[t.target,t.average?'达到':'未达到',t.misses.length,
+const targets=(r)=>r.tiers.map(t=>[lanes(r.years[0]),t.target,t.average?'达到':'未达到',t.misses.length,
   t.sustained?'通过':'未通过',f(t.requiredSpeedup,3)+'×']);
 function measures(r) {
-  const year=yearly(r),owners=daily(r),{pairs}=r;
+  const year=yearly(r),owners=daily(r),{pairs,controls}=r;
+  const configs=[r,r.reserve].filter(Boolean);
+  const omissions={0:'完整组合',1:'连续页',2:'周期交付',4:'枢纽索引',128:'活动边位集',512:'到达流',
+    2048:'到达位集',4096:'有序前缀',32768:'提前借用',65536:'小组汇入',131072:'成员索引',
+    262144:'方向表批量绑定',33792:'全部借用',34368:'主组并行与依赖项',344064:'合并行程与绑定'};
   const screens=[['原飞行',r.tagFlight],['飞行限速',r.flight.limited],['飞行不限速',r.flight.uncapped],
     ...owners.map(([n,v])=>['分配 '+n,v])];
   const groups=[['原标签',pairs.v040],['关闭',pairs.off],['窗口',pairs.candidate]];
@@ -96,13 +100,23 @@ function measures(r) {
       groups.map(([name,row])=>[name,...rates(row.hz),...rates([row.median,row.low,row.high])])),
     '窗口 / 原标签为 '+f(pairs.ratio,3)+'×，关闭 / 原标签为 '+f(pairs.oldRatio,3)+'×。'+
       (pairs.investigate?'关闭路径触及 5% 调查线，详见验收结论。':'关闭路径未触及 5% 调查线。'),
+    '补测保持原标签和关闭路径两方交替。合计每方 '+controls.off.count+' 次，原标签中位 '+f(controls.v040.median)+
+      '，关闭路径中位 '+f(controls.off.median)+' 步/秒，比值 '+f(controls.ratio,3)+'×。'+
+      (controls.investigate?'触及 5% 调查线。':'未触及 5% 调查线。'),
+    table(['补测',...controls.controls.v040.hz.map((_,i)=>'第 '+(i+1)+' 轮'),'中位','最小','最大'],
+      [['原标签',controls.controls.v040],['关闭',controls.controls.off]].map(([name,row])=>[name,...rates(row.hz),...rates([row.median,row.low,row.high])])),
     '## 持续吞吐',
-    '每次 216 万逻辑步。固定 8/6 仅作单次对照，档位取其余 '+r.years.length+' 次候选运行的平均和全部连续窗口。最低速度为 '+f(r.floor)+' 步/秒。所需倍数以最慢窗口为基准。',
-    table(['目标步/秒','每次平均','不足窗口数','持续判定','至少还需'],targets(r)),
+    '每次 216 万逻辑步。固定 8/6 仅作单次对照。各布局独立判定，每次平均和每次全部连续窗口都须达标。所需倍数以该布局最慢值为基准。'+
+      configs.map(c=>lanes(c.years[0])+' 共 '+c.years.length+' 次，最低 '+f(c.floor)+' 步/秒。').join(''),
+    table(['布局','目标步/秒','每次平均','不足窗口数','持续判定','至少还需'],configs.flatMap(targets)),
     '![360 日每 30 日窗口](year.svg)',
     table(['结束日',...year.map(([name])=>name)],
       [...Array.from({length:12},(_,i)=>[30*(i+1),...year.map(([,s])=>f(s.windows[i]))]),
        ...[['平均','hz'],['最慢','worst']].map(([label,key])=>[label,...year.map(([,s])=>f(s[key]))])]),
+    '## 单项开关',
+    '每次运行 10 日，不含同步存档。第一轮按下表顺序，第二轮逆序。第二列是实际启用掩码。比值为移除功能后的中位吞吐除以完整组合中位吞吐。大于 1 说明这两次短测关闭更快。连带移除依赖项时不能拆分收益。此表不用来判定持续档位。',
+    table(['移除项','掩码','第 1 轮','第 2 轮','中位步/秒','比值'],
+      r.ablation.map(d=>[omissions[d.omitted],d.mask,...rates(d.hz),f(d.median),f(d.ratio,3)])),
     '## 无画面时间账',
     '下表单位为秒，峰值为 MiB。推进含必需的等待和提交。同步检查点单列在推进之外，含写出、重建、挂接和核对。CPU 为进程累计，不能与墙钟相加。',
     table(['运行','初始化','推进','推进 CPU','检查点','保存','读回','终审','程序内','进程墙钟','进程 CPU','峰值'],

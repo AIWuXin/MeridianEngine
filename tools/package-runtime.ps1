@@ -126,7 +126,11 @@ foreach ($key in 'A','B') {
     }
 }
 Add-ReviewTree $prefix "$review/sdk" '^(include/meridian/[\w/]+\.hpp|lib/meridian_(core|pixels|planet|d3d11)d?\.lib|lib/cmake/MeridianEngine/[\w-]+\.cmake)$'
-Add-ReviewFile "$engine/tools/verify-rule.ps1" "$review/verify-rule.ps1"
+foreach ($tool in 'verify-rule.ps1','verify-windows.ps1') {
+    Add-ReviewFile "$engine/tools/$tool" "$review/$tool"
+}
+node "$review/source/tools/sdk-manual.cjs" $review
+if ($LASTEXITCODE) {throw 'The standalone SDK manual has a missing link'}
 foreach ($exe in 'rivergate','rivergate_view','river_checks','registration') {
     Add-ReviewFile "$work/relocated/Release/$exe.exe" "$review/bin/$exe.exe"
 }
@@ -212,7 +216,7 @@ Meridian Engine 0.5.0 · Windows x64
    if ($LASTEXITCODE) { throw "verification" }
    node source/tools/temporal-charts.cjs --check source/docs/benchmarks/Temporal
    if ($LASTEXITCODE) { throw "temporal validation" }
-5. 在 exact_windows/README.md 按步骤构建两个不带图形的 C++20 示例。
+5. 运行 ./verify-windows.ps1，或在 exact_windows/README.md 按步骤构建两个无图形的 C++20 示例。
    第一个例子演示命令截断，第二个验证逐步事件和不同线程数下的存档恢复。
 
 Rivergate/README.md 说明操作与 CLI。source/docs/RUNTIME.md 说明公共接口。
@@ -256,7 +260,7 @@ function Write-ReviewZip([string]$Name,[string]$Pattern,[string]$Tree=$review,[s
     "$((Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash)  $Name" | Add-Content -LiteralPath "$release/SHA256SUMS.txt" -Encoding utf8
     "zip=$Name entries=$($digest.Count) bytes=$((Get-Item -LiteralPath $path).Length) verified=1"
 }
-Write-ReviewZip "Meridian-SDK-$version-MSVC-x64.zip" '^(sdk/|Rivergate/|exact_windows/|verify-rule\.ps1$)'
+Write-ReviewZip "Meridian-SDK-$version-MSVC-x64.zip" '^(sdk/|Rivergate/|exact_windows/|api/|README\.md$|verify-(rule|windows)\.ps1$)'
 Write-ReviewZip "Meridian-Review-$version-Win64.zip" '^'
 if ($ViewerDirectory) {
     $standalone=Join-Path $release 'viewer'

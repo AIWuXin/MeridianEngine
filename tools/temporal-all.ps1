@@ -59,6 +59,7 @@ try {
     Invoke-TemporalGroup ReferenceOwners @{Placement=$Placement}
     Invoke-TemporalGroup Probe
     Invoke-TemporalGroup Pairs ($variant+@{Pairs=$Pairs})
+    Invoke-TemporalGroup Off @{Label='Confirm';Pairs=$Pairs}
     Invoke-TemporalGroup Ablation @{Pairs=$Pairs;Masks=@(0,1,2,4,8,16)}
     Invoke-TemporalGroup Overlap @{Pairs=$Pairs;Masks=@(7)}
     Invoke-TemporalGroup Tune ($parallel+@{Label='Windows';Pairs=2;Days=5;Masks=@(32,96,608,515815);Widths=@(16,64,256)})
@@ -75,6 +76,12 @@ try {
     Invoke-TemporalGroup Seats @{Pairs=$Pairs}
     Invoke-TemporalGroup Year ($variant+@{Label='Fixed';YearRuns=1})
     Invoke-TemporalGroup Year ($parallel+$variant+@{YearRuns=$YearRuns;PhysicalPrimary=[bool]$PhysicalPrimary})
+    $hybrid=$PhysicalPrimary -and $Lanes -eq 20 -and $TownLanes -eq 14
+    if ($hybrid) {
+        $reserve=$variant+@{Label='Reserve';Lanes=18;TownLanes=12}
+        Invoke-TemporalGroup Year ($reserve+@{YearRuns=$YearRuns;PhysicalPrimary=$true})
+        Invoke-TemporalGroup Proof $reserve
+    }
     Invoke-TemporalGroup Long ($parallel+$variant)
     Invoke-TemporalGroup Flight $display
     $gfx=if ($Placement) {@{Lanes=11;TownLanes=7}} else {@{Lanes=8;TownLanes=6}}
@@ -90,12 +97,15 @@ try {
     if (!$? -or $LASTEXITCODE) {throw 'Old SDK 0.4.0'}
     & "$PSScriptRoot/ss.ps1" -Suite Legacy -Original "$Baseline/build-v040" -Build $Build -Results "$report/legacy040" *> "$report/legacy040.log"
     if (!$? -or $LASTEXITCODE) {throw '0.4.0 interchange'}
-    [ordered]@{schema=1;groups=[ordered]@{
+    $groups=[ordered]@{
         original='Baseline';originalFlight='ReferenceFlight';originalOwners='ReferenceOwners'
         pairs='Pairs';fixed='YearFixed';years='Year';proof='Proof';endpoints='Endpoints'
         decisions='Decisions';flight='Flight';owners='Owners';long='Long'
+        confirm='OffConfirm';features='TuneFeatures'
         extended='older/sdk-extended';horizon='older/sdk-horizon'
-    }} | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath "$report/manifest.json" -Encoding utf8
+    }
+    if ($hybrid) {$groups['reserve']='YearReserve';$groups['reserveProof']='ProofReserve'}
+    [ordered]@{schema=1;groups=$groups} | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath "$report/manifest.json" -Encoding utf8
     node tools/check-temporal.cjs --report "$report/manifest.json" > "$report/report.json"
     if ($LASTEXITCODE) {throw 'Temporal acceptance evidence'}
     Write-Host "Validated $report/report.json"

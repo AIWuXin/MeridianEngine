@@ -86,6 +86,42 @@ function shortPairs(entries,reference) {
   assert.match(consistent(ordered.filter(e=>e.info.name.startsWith('v040-')),'binary'),sha);
   return {...fast,off:off.off,oldRatio:off.ratio,investigate:off.ratio<.95};
 }
+function confirmation(entries,pairs,reference,first) {
+  const sortedRows=sorted(entries);
+  assert.ok(sortedRows.length>=10 && !(sortedRows.length%2));
+  const controls=t.validatePairs(sortedRows,'v040','off',sortedRows.length/2);
+  const initial=pairs.filter(e=>e.info.name.startsWith('v040-'));
+  const original=consistent(initial,'binary');
+  for (const {info} of entries) {
+    const tag=info.name.startsWith('v040-');
+    assert.equal(info.args,'30000000 4 8 1 1 2 2 1 0 1 1 1 8 37 6 --runtime');
+    assert.equal(info.revision,tag?v040:reference.info.revision);
+    assert.equal(info.dirty,false);
+    assert.equal(info.binary,tag?original:reference.info.binary);
+  }
+  const merged=name=>t.describe([...first[name].hz,...controls[name].hz].map(hz=>({hz})));
+  const v=merged('v040'),off=merged('off'),ratio=off.median/v.median;
+  return {controls,v040:v,off,ratio,investigate:ratio<.95};
+}
+// These short runs do not have save/load. They explain component trade-offs,
+// never vote on the sustained thresholds.
+function features(entries,configuration) {
+  const {mask,width,lanes,side,physical}=configuration;
+  const omit=[0,1,2,4,128,512,2048,4096,32768,65536,131072,262144,33792,34368,344064];
+  const options=omit.map(bits=>mask&~bits);
+  assert.equal(mask,515815);
+  count(entries,options.length*2,'paired feature controls');
+  const rows=t.verify(sorted(entries));
+  const order=[...options,...options.slice().reverse()];
+  for (const [i,row] of rows.entries()) {
+    assert.ok(row.program==='combined' && row.runtime && row.tune && row.steps===60000);
+    assert.equal(row.label,'tune-w'+width+'-m'+order[i]+'-'+(i<options.length?1:2));
+    assert.deepEqual([row.mask,row.width,row.lanes,row.side,row.physical],[order[i],width,lanes,side,physical]);
+    assert.equal(row.digest,rows[0].digest);
+  }
+  const data=options.map((m,i)=>({mask:m,omitted:omit[i],...t.describe(rows.filter(row=>row.mask===m))}));
+  return data.map(d=>({...d,ratio:d.median/data[0].median}));
+}
 function hostWindows(data) {
   return data.all('temporal_day=').map(r=>{
     const h=numbers(r,'cpu_ms wall_ms commits capacity_ms busy_incl_save_ms process_incl_save_ms other_pct');
@@ -115,7 +151,8 @@ function year(entry,original) {
   const excluded=host.reduce((sum,h)=>sum+h.process_incl_save_ms-h.cpu_ms,0);
   assert.ok(Math.abs(excluded-time.checkpoint_cpu_ms)<.001,'checkpoint CPU');
   assert.equal(row.batches,row.joins,'expected two partitions');
-  return {...row,work,time,phase,cuts,host,binary:info.binary,utc:info.utc,
+  const layout=row.physical?numbers(data.row('layout='),'primary_mask town_mask owner_mask'):null;
+  return {...row,work,time,phase,cuts,host,layout,binary:info.binary,utc:info.utc,
     singleFraction:row.singles/row.steps,
     fallbackFraction:(+cuts.missing+ +cuts.dependency+ +cuts.stale)/row.batches};
 }
@@ -148,6 +185,7 @@ function repeated(entries,original) {
     evidence.add(raw.trim());
     return year(entry,original);
   });
+  for (const run of years) assert.deepEqual(run.layout,years[0].layout,'mixed placement');
   return {years,...judge(years)};
 }
 function proofs(entries,configuration) {
@@ -259,12 +297,13 @@ function longRun(entries,extended,horizon,configuration) {
   return {planet:planet.row,segments:history.segments.length,restart:history.restart,
     planetReference:ref.row,town:town.row,townBoundaries:cuts.length,townReference:local.row};
 }
-const runs=['pairs','fixed','years','proof','endpoints','decisions','flight','owners','long'];
+const runs=['pairs','fixed','years','proof','endpoints','decisions','flight','owners','long','confirm','features'];
+const paired=['reserve','reserveProof'];
 const groups=[...runs,'original','originalFlight','originalOwners','extended','horizon'];
-function environment(entries,record,revision) {
+function environment(entries,record,revision,active) {
   let hardware;
   const samples={};
-  for (const group of runs) {
+  for (const group of active) {
     const env=record[group];
     assert.ok(env && env.base===revision && env.dirty===false,'unexpected source state '+group);
     assert.ok(env.configuration.startsWith('Release x64') && env.compiler && env.flags.length>=2);
@@ -281,14 +320,15 @@ function environment(entries,record,revision) {
 function summarize(input,env) {
   const orig=one(input.original.filter(e=>e.info.program==='combined' && e.info.args.split(' ')[3]==='360'),'original year');
   const original=baseline(orig);
-  const sources=runs.flatMap(k=>input[k]).filter(e=>e.info.revision!==v040);
+  const active=[...runs,...paired.filter(k=>Object.hasOwn(input,k))];
+  const sources=active.flatMap(k=>input[k]).filter(e=>e.info.revision!==v040);
   const revision=executions(sources);
   assert.ok(revision!==v040);
-  for (const key of runs) for (const {info} of input[key]) {
-    if (key==='pairs' && info.name.startsWith('v040-')) continue;
+  for (const key of active) for (const {info} of input[key]) {
+    if ((key==='pairs' || key==='confirm') && info.name.startsWith('v040-')) continue;
     assert.equal(info.revision,revision,'mixed engine sources in '+key);
   }
-  const host=environment(input,env,revision);
+  const host=environment(input,env,revision,active);
   const fixedEntry=one(input.fixed,'fixed 8/6 run');
   const fixed=year(fixedEntry,orig);
   assert.equal(fixed.lanes,8);
@@ -299,7 +339,20 @@ function summarize(input,env) {
   const primary=sustained.years[0];
   assert.equal(primary.mask,fixed.mask);
   assert.equal(primary.width,fixed.width);
+  const controls=confirmation(input.confirm,input.pairs,fixedEntry,pairs);
+  const ablation=features(input.features,primary);
   const trials=proofs(input.proof,primary);
+  const hybrid=primary.physical && primary.lanes===20 && primary.side===14;
+  for (const key of paired) assert.equal(Object.hasOwn(input,key),hybrid,'expected matching secondary layout evidence for '+key);
+  let reserve;
+  if (hybrid) {
+    reserve=repeated(input.reserve,orig);
+    const alternative=reserve.years[0];
+    assert.deepEqual([alternative.lanes,alternative.side,alternative.mask,alternative.width,alternative.layout],
+                     [18,12,primary.mask,primary.width,primary.layout]);
+    assert.equal(reserve.years.length,sustained.years.length);
+    reserve.trials=proofs(input.reserveProof,alternative);
+  }
   const ends=one(input.endpoints.filter(e=>e.info.program==='temporal_endpoints'),'endpoints');
   const endpoints=measured(ends).row;
   assert.equal(endpoints.mask,primary.mask);
@@ -312,7 +365,7 @@ function summarize(input,env) {
   assert.equal(flight.limited.digest,tagFlight.digest);
   assert.equal(owners.limited.digest,tagOwners.digest);
   const history=longRun(input.long,input.extended,input.horizon,primary);
-  return {schema:1,revision,...host,original,pairs,fixed,...sustained,endpoints,trials,competition,
+  return {schema:1,revision,...host,original,pairs,controls,ablation,fixed,...sustained,reserve,endpoints,trials,competition,
     tagFlight,tagOwners,flight,owners,history};
 }
 function report(file) {
@@ -323,11 +376,11 @@ function report(file) {
     return path.resolve(base,relative);
   };
   const input={},env=manifest.environments?load(resolve(manifest.environments)):{};
-  for (const key of groups) {
+  for (const key of [...groups,...paired.filter(k=>Object.hasOwn(manifest.groups,k))]) {
     const source=resolve(manifest.groups[key]);
     input[key]=ss.readGroup(source);
-    if (!manifest.environments && runs.includes(key)) env[key]=load(path.join(source,'environment.json'));
+    if (!manifest.environments && (runs.includes(key) || paired.includes(key))) env[key]=load(path.join(source,'environment.json'));
   }
   return summarize(input,env);
 }
-module.exports={report,groups,runs,judge,repeated,year,baseline,shortPairs,proofs,decisions,displays,oldDisplay,longRun,executions,summarize};
+module.exports={report,groups,runs,confirmation,features,judge,repeated,year,baseline,shortPairs,proofs,decisions,displays,oldDisplay,longRun,executions,summarize};

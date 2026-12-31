@@ -64,12 +64,13 @@ if (!$? -or $LASTEXITCODE) { throw "hybrid acceptance" }
 | Baseline | 分离的 v0.4.0 和原 main 工作树，五对单日及一次标签 360 日 |
 | ReferenceFlight、ReferenceOwners | 原标签的限速 1080p 飞行和全员分配 |
 | Probe | 空、稀疏、稠密和原场景，观察可跳区间与阶段成本，不计入档位 |
-| Pairs | 同一 8/6、原标志 37、块长 8。v0.4.0、关闭、候选依次正向和反向交替 |
+| Pairs、OffConfirm | 同一 8/6、原标志 37、块长 8。v0.4.0、关闭、候选正反向交替。原标签和关闭路径再独立交替至少五对 |
 | Ablation、Overlap、Tune | 单项对照、区域与工坊重叠、窗口宽度与功能组合。Tune 无同步检查点，禁止计入档位 |
 | Endpoints | 枚举所有短请求终点，比较逐步与窗口化世界，同时检查计数边界 |
 | Proof | 30,000,000 行 × 6,000 步。两条独立参考各测宽度 1 和 256，比较有序事件、13 个存档边界与两次恢复 |
 | Decisions、Seats | 按人核对志愿、申请和挤出，再单列构造、求解与核账时间 |
 | YearFixed、Year | 全年原配置一次，候选布局两次。每次 2,160,000 步，按 12 个连续 30 日窗口复算 |
+| YearReserve、ProofReserve | 20/14 且指定 PhysicalPrimary 时，另测 18/12 完整两轮及四组逐事件对照。两种布局各自判定 |
 | Long | 单镇 96,000 日和三千万人 513 日，和保留路径的模块记录及续跑结果对照 |
 | Flight、Owners | 同场景分别限速与不限速，10 日飞行、30 日每日重建分配。每次均绘制、保存并检验恢复 |
 | older、old040、legacy040 | v0.3.0 参考程序、原 SS 和运行时矩阵、旧版本 SDK 拒绝、存档互读和数据测试 |
@@ -84,10 +85,16 @@ $run = Join-Path $env:TEMP ("meridian-parts-" + [guid]::NewGuid())
 $params = @{ Build = "out/temporal"; Results = $run; Baseline = "$run/reference" }
 ./tools/temporal.ps1 -Suite Build @params
 ./tools/temporal.ps1 -Suite Pairs @params -Pairs 5
+./tools/temporal.ps1 -Suite Off @params -Label Confirm -Pairs 5
 ./tools/temporal.ps1 -Suite Year @params -YearRuns 1 -Label Fixed
 ./tools/temporal.ps1 -Suite Year @params -Lanes 20 -TownLanes 14 -PhysicalPrimary -YearRuns 2
 ./tools/temporal.ps1 -Suite Endpoints @params
 ./tools/temporal.ps1 -Suite Proof @params -Lanes 20 -TownLanes 14
+./tools/temporal.ps1 -Suite Year @params -Label Reserve -Lanes 18 -TownLanes 12 -PhysicalPrimary -YearRuns 2
+./tools/temporal.ps1 -Suite Proof @params -Label Reserve -Lanes 18 -TownLanes 12
+$masks = 515815,515814,515813,515811,515687,515303,513767,511719,483047,450279,384743,253671,482023,481447,171751
+./tools/temporal.ps1 -Suite Tune @params -Label Features -Lanes 20 -TownLanes 14 -PhysicalPrimary `
+    -Pairs 2 -Days 10 -Widths 256 -Masks $masks
 ./tools/temporal.ps1 -Suite Long @params -Lanes 20 -TownLanes 14
 ./tools/temporal.ps1 -Suite Decisions @params
 ./tools/temporal.ps1 -Suite Flight @params

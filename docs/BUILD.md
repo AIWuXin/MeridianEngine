@@ -75,6 +75,8 @@ int main() {
 
 ### 验证已安装开发包
 
+已下载 Windows SDK 包的用户可在解压目录中运行 `./verify-windows.ps1`。脚本将 SDK 和示例复制到新的临时目录，再核对 Release 和 Debug 的命令边界、回调数、全部事件和存档。包内 `README.md` 提供入口，`api` 目录可离线查阅接口说明。
+
 需要验证时间推进时，先用 [exact_windows](../examples/exact_windows/README.md) 检查外部命令和按步事件，再接入自己的系统。示例包含独立的逐步对照。完整验证和长跑命令见[复现实验](benchmarks/Temporal/README.md)。
 
 以下从引擎源码根目录编译 [独立示例](../examples/consumer)。也可将该示例复制到其他目录，或直接用上面的两个文件替换示例工程。`MeridianEngine_DIR` 指向包含 `MeridianEngineConfig.cmake` 的目录。
