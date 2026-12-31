@@ -220,6 +220,24 @@ assert.equal(report.proofs(boundProof,bound.years[0]).length,4);
 expectFailure(()=>report.proofs(replay20,bound.years[0]));
 expectFailure(()=>report.proofs(boundProof,config20));
 expectFailure(()=>report.proofs([corrupt(boundProof[0],/lane_masks=1,4,/,'lane_masks=1,2,'),...boundProof.slice(1)],bound.years[0]));
+const classYears=measurements('candidate-classes');
+const classes=report.repeated(classYears,base);
+assert.ok(classes.years.every(v=>v.classes && !v.pinned));
+assert.equal(classes.years.length,2);
+assert.deepEqual(classes.tiers.map(v=>v.sustained),[true,true,false]);
+assert.equal(classes.tiers[2].misses.length,24);
+assert.ok(classes.years.every(v=>v.joins===11880 && v.work.skipped_city_ticks===6702813));
+expectFailure(()=>report.repeated([classYears[0],boundYears[1]],base));
+for (const [pattern,replacement] of [[/lane_masks=1365,1365,/,'lane_masks=1365,4,'],
+     [/owner_mask=1365 /,'owner_mask=1 '],[/efficient_mask=1044480 /,'efficient_mask=1044481 '],
+     [/1044480,2730/,'1044480,1044480'],[/^layout=classes .*\n/m,'']])
+  expectFailure(()=>report.repeated([classYears[0],corrupt(classYears[1],pattern,replacement)],base));
+const classProof=measurements('candidate-classesProof');
+assert.equal(report.proofs(classProof,classes.years[0]).length,4);
+expectFailure(()=>report.proofs(replay20,classes.years[0]));
+expectFailure(()=>report.proofs(classProof,bound.years[0]));
+expectFailure(()=>report.proofs(boundProof,classes.years[0]));
+expectFailure(()=>report.proofs([corrupt(classProof[0],/lane_masks=1365,/,'lane_masks=4,'),...classProof.slice(1)],classes.years[0]));
 const diagnostic=require('./temporal-tail.cjs');
 const [tail,pinned]=readGroup(path.resolve(dir,'../experiments/tail.txt'));
 assert.equal(diagnostic.analyze(tail).days.length,12);
