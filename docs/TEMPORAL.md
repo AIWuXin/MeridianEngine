@@ -1,7 +1,7 @@
 # 精确时间窗口 · Runtime API 2
 
 适用于 Meridian Engine 0.5.0，C++20，目标 `Meridian::Core`。
-[运行时与存读](RUNTIME.md) · [独立示例](../examples/exact_windows/) · [SS 时序](SS-CONTRACT.md) · [测量结果](TEMPORAL-REPORT.md)
+[运行时与存读](RUNTIME.md) · [独立示例](../examples/exact_windows/README.md) · [SS 时序](SS-CONTRACT.md) · [测量结果](TEMPORAL-REPORT.md)
 
 ## 先跑一个不依赖引擎源码的程序
 

@@ -1,10 +1,12 @@
 #Requires -Version 7.2
-# Build two new, offline, local deliverables from a successful Windows run.
+# Build offline Review and SDK archives. Supplying the separate Release
+# viewer also produces the standalone viewer and source archives.
 # No publishing, checkout, download or change to the SDK under test.
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$Acceptance,
-    [Parameter(Mandatory)][string]$Destination
+    [Parameter(Mandatory)][string]$Destination,
+    [string]$ViewerDirectory=''
 )
 Set-StrictMode -Version Latest
 $ErrorActionPreference='Stop'
@@ -35,12 +37,35 @@ if (!(Select-String -Path "$work/proof/consumer.log" -SimpleMatch 'configuration
     !(Select-String -Path "$work/proof/consumer.log" -SimpleMatch 'configuration=Release')) {throw 'Include -WithDebug and the original examples'}
 if (!(Select-String -Path "$parent/tests.txt" -SimpleMatch '100% tests passed, 0 tests failed out of') -or
     !(Select-String -Path "$parent/node.txt" -Pattern '^# fail 0$')) {throw 'Missing the full Windows regression'}
+if ($ViewerDirectory) {
+    $viewer=(Resolve-Path -LiteralPath $ViewerDirectory).Path
+    $info=[Diagnostics.FileVersionInfo]::GetVersionInfo((Join-Path $viewer 'meridian_viewer.exe'))
+    if ($info.ProductName -cne 'Meridian Engine' -or $info.ProductVersion -cne $version -or
+        $info.FileVersion -cne $version -or $info.IsDebug) {throw 'Mismatched viewer version or configuration'}
+    if ((Get-FileHash "$viewer/coast.atlas").Hash -ne (Get-FileHash "$engine/labs/fixtures/coast.atlas").Hash) {
+        throw 'Viewer atlas differs from the source'
+    }
+    node "$engine/tools/check-atlas.cjs" "$viewer/coast.atlas"
+    if ($LASTEXITCODE) {throw 'Viewer atlas'}
+}
 $release=(New-Item -ItemType Directory -Path $destinationPath).FullName
 $review=(New-Item -ItemType Directory -Path "$release/Review").FullName
 $evidence=Join-Path $review 'evidence'
 $cmakePath=(Get-Command cmake.exe -CommandType Application | Select-Object -First 1).Source
 $buildAlias=if (Test-Path -LiteralPath "$work/proof/cmake-build.txt") {
     (Get-Content -Raw -LiteralPath "$work/proof/cmake-build.txt").Trim().Replace('\','/')
+}
+# The measured binaries can be built in a clean detached worktree.
+$buildLine=Select-String -LiteralPath "$parent/configure.txt" -Pattern '^-- Build files have been written to: (.+)$' |
+    Select-Object -Last 1
+$aliases=[ordered]@{}
+if ($buildLine) {
+    $measuredBuild=$buildLine.Matches[0].Groups[1].Value
+    $aliases[$measuredBuild]='@binary'
+    if (Test-Path -LiteralPath "$measuredBuild/CMakeCache.txt") {
+        $src=Select-String -LiteralPath "$measuredBuild/CMakeCache.txt" -Pattern '^CMAKE_HOME_DIRECTORY:INTERNAL=(.+)$'
+        if ($src) {$aliases[$src.Matches[0].Groups[1].Value]='@engine'}
+    }
 }
 function Add-ReviewFile([string]$Origin,[string]$To) {
     $from=Get-Item -LiteralPath $Origin -Force
@@ -62,6 +87,9 @@ function Export-ReviewLog([string]$Origin,[string]$To) {
     if ($buildAlias) {
         $content=$content.Replace($buildAlias,'@build',[StringComparison]::OrdinalIgnoreCase)
     }
+    foreach ($key in $aliases.Keys) {
+        $content=$content.Replace($key.Replace('\','/'),$aliases[$key],[StringComparison]::OrdinalIgnoreCase)
+    }
     $paths=[ordered]@{
         $cmakePath='@cmake'
         $work='@acceptance'
@@ -81,6 +109,9 @@ function Export-ReviewLog([string]$Origin,[string]$To) {
 }
 foreach($relative in $files) {
     Add-ReviewFile "$engine/$relative" "$review/source/$relative"
+    if ($relative.StartsWith('examples/exact_windows/')) {
+        Add-ReviewFile "$engine/$relative" "$review/exact_windows/$($relative.Substring('examples/exact_windows/'.Length))"
+    }
     if ($relative.StartsWith('examples/runtime_sandbox/')) {
         $appFile=$relative.Substring('examples/runtime_sandbox/'.Length)
         if ((Get-FileHash -LiteralPath "$work/Rivergate/$appFile").Hash -ne
@@ -90,7 +121,7 @@ foreach($relative in $files) {
 }
 foreach ($key in 'A','B') {
     if ([IO.File]::ReadAllText("$work/relocated/evidence/$key.jsonl").ReplaceLineEndings() -cne
-        [IO.File]::ReadAllText("$engine/docs/benchmarks/Runtime/trace-$key.txt").ReplaceLineEndings()) {
+        [IO.File]::ReadAllText("$engine/docs/benchmarks/Temporal/trace-$key.txt").ReplaceLineEndings()) {
         throw "Documented $key trace differs from the tested external example"
     }
 }
@@ -128,6 +159,8 @@ foreach ($name in 'ctest-Release','ctest-Debug') {
 function Test-ReviewContents([string]$Folder) {
     node "$Folder/source/tools/check-boundaries.cjs" "$Folder/sdk"
     if ($LASTEXITCODE) {throw 'Package boundaries'}
+    node "$Folder/source/tools/temporal-charts.cjs" --check "$Folder/source/docs/benchmarks/Temporal"
+    if ($LASTEXITCODE) {throw 'Temporal report, measurements or charts differ from the packaged logs'}
     node "$Folder/source/tools/check-runtime.cjs" "$Folder/evidence" --window --rule --diagnostics > "$release/offline.json"
     if ($LASTEXITCODE) {throw 'Packaged trace check'}
     $record=Get-Content "$release/offline.json" -Raw | ConvertFrom-Json
@@ -177,21 +210,25 @@ Meridian Engine 0.5.0 · Windows x64
 4. 有 Node.js 时，可离线重新核对录制数据。
    node source/tools/check-runtime.cjs evidence --window --rule --diagnostics
    if ($LASTEXITCODE) { throw "verification" }
+   node source/tools/temporal-charts.cjs --check source/docs/benchmarks/Temporal
+   if ($LASTEXITCODE) { throw "temporal validation" }
+5. 在 exact_windows/README.md 按步骤构建两个不带图形的 C++20 示例。
+   第一个例子演示命令截断，第二个验证逐步事件和不同线程数下的存档恢复。
 
 Rivergate/README.md 说明操作与 CLI。source/docs/RUNTIME.md 说明公共接口。
-source/docs/RUNTIME-REPORT.md 分项报告结果和局限。source/docs/benchmarks/Runtime
+source/docs/TEMPORAL-REPORT.md 分项报告结果和局限。source/docs/benchmarks/Temporal
 保存大规模联动证据。evidence 存放独立沙盒的录制数据。proof 下的构建和链接文本用
 @acceptance、@run、@engine、@home 等代替机器目录，@cmake 代表 CMake 程序。归档、事件流、输入和图像未改动。
 '@ | Set-Content -LiteralPath "$review/README.txt" -Encoding utf8
-function Write-ReviewZip([string]$Name,[bool]$KitOnly) {
+function Write-ReviewZip([string]$Name,[string]$Pattern,[string]$Tree=$review,[string]$Prefix='') {
     $path=Join-Path $release $Name
     $digest=[Collections.Generic.Dictionary[string,string]]::new([StringComparer]::Ordinal)
     $names=[Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
     $archive=[IO.Compression.ZipFile]::Open($path,[IO.Compression.ZipArchiveMode]::Create)
     try {
-        foreach ($entry in Get-ChildItem -LiteralPath $review -File -Recurse -Force | Sort-Object FullName) {
-            $relative=[IO.Path]::GetRelativePath($review,$entry.FullName).Replace('\','/')
-            if ($KitOnly -and $relative -cnotmatch '^(sdk/|Rivergate/|verify-rule\.ps1$)') {continue}
+        foreach ($entry in Get-ChildItem -LiteralPath $Tree -File -Recurse -Force | Sort-Object FullName) {
+            $relative=$Prefix+[IO.Path]::GetRelativePath($Tree,$entry.FullName).Replace('\','/')
+            if ($relative -cnotmatch $Pattern) {continue}
             if ($relative -notmatch '^[\w .+/-]+$' -or $relative -match '(^|/)\.{1,2}(/|$)' -or
                 !$names.Add($relative) -or ($entry.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
                 throw "Non-portable package entry $relative"
@@ -200,6 +237,7 @@ function Write-ReviewZip([string]$Name,[bool]$KitOnly) {
             $null=[IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive,$entry.FullName,$relative,[IO.Compression.CompressionLevel]::Optimal)
         }
     } finally {$archive.Dispose()}
+    if (!$digest.Count) {throw "Empty $Name"}
     $seen=[Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
     $archive=[IO.Compression.ZipFile]::OpenRead($path)
     try {
@@ -218,6 +256,16 @@ function Write-ReviewZip([string]$Name,[bool]$KitOnly) {
     "$((Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash)  $Name" | Add-Content -LiteralPath "$release/SHA256SUMS.txt" -Encoding utf8
     "zip=$Name entries=$($digest.Count) bytes=$((Get-Item -LiteralPath $path).Length) verified=1"
 }
-Write-ReviewZip "Meridian-SDK-$version-MSVC-x64.zip" $true
-Write-ReviewZip "Meridian-Review-$version-Win64.zip" $false
+Write-ReviewZip "Meridian-SDK-$version-MSVC-x64.zip" '^(sdk/|Rivergate/|exact_windows/|verify-rule\.ps1$)'
+Write-ReviewZip "Meridian-Review-$version-Win64.zip" '^'
+if ($ViewerDirectory) {
+    $standalone=Join-Path $release 'viewer'
+    foreach ($name in 'meridian_viewer.exe','coast.atlas') {
+        Add-ReviewFile "$viewer/$name" "$standalone/$name"
+    }
+    $intro=Get-Content -LiteralPath "$engine/tools/web/viewer.md" -Raw -Encoding utf8
+    Set-Content -LiteralPath "$standalone/README.txt" -Value ($intro.Replace('@@VERSION@@',$version)) -Encoding utf8BOM
+    Write-ReviewZip "Meridian-Source-$version.zip" '^source/'
+    Write-ReviewZip "Meridian-Viewer-$version-Win64.zip" '^viewer/' $standalone 'viewer/'
+}
 "folder=$release result=PASS"

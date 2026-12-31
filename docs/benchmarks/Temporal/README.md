@@ -1,0 +1,145 @@
+# 复现时间推进与 SDK 验收
+
+[结果与边界](../../TEMPORAL-REPORT.md) · [关键路径剖析](PROFILE.md) · [逐日时间账](MEASUREMENTS.md) · [SDK 指南](../../TEMPORAL.md) · [SS 契约](../../SS-CONTRACT.md)
+
+## 只核对已有结果
+
+在源码根目录运行，使用 Node.js 22，无外部依赖。报告脚本重新读取进程输出，不从已写好的表格或图中提取数字。
+
+```powershell
+node tools/check-temporal.cjs --report docs/benchmarks/Temporal/manifest.json
+if ($LASTEXITCODE) { throw "incomplete or invalid measurements" }
+node tools/temporal-charts.cjs --check docs/benchmarks/Temporal
+if ($LASTEXITCODE) { throw "summary, chart or table differs" }
+node tools/test-temporal.cjs
+if ($LASTEXITCODE) { throw "negative controls" }
+```
+
+[清单](manifest.json)引用未折叠的进程记录和环境样本。[机器可读汇总](summary.json)包含每一窗的墙钟和 CPU、逐日分配、输入样本数、判定及不足窗口。
+对照脚本会检查负载、顺序、独立进程、引擎版本、可执行文件指纹、已提交边界、窗口覆盖、档位、双参考、分配核账、限速和存读。性能低于目标时仍会输出可用报告。证据缺失或内部不一致会以非零状态退出。
+
+也可以用 `node tools/check-temporal.cjs docs/benchmarks/Temporal/raw/v040-year.sslog` 核对单个原始包。
+`node tools/temporal-charts.cjs --emit docs/benchmarks/Temporal out/tables` 在新目录产生四个文件。程序不会覆盖已有图表。
+
+## 小规模快速检查
+
+本机使用 Windows 11 x64、PowerShell 7.2 以上、Visual Studio 2022 x64 C++、Windows SDK、CMake 3.22 以上、Git 和 Node.js 22。请从含 Git 历史的引擎源码根目录执行。每次用新结果目录，既有归档不参与写入。
+
+```powershell
+$run = Join-Path $env:TEMP ("meridian-" + [guid]::NewGuid())
+./tools/temporal.ps1 -Suite Quick -Build out/temporal -Results $run
+if (!$? -or $LASTEXITCODE) { throw "Quick" }
+./tools/temporal-sdk.ps1 -Build out/temporal -Destination "$run/consumer" -WithDebug
+if (!$? -or $LASTEXITCODE) { throw "SDK" }
+```
+
+`Quick` 自动构建所需 Release 目标，运行窗口、预约、调度、成员迁移、交通、分配、错误注入和恢复等测试。
+随后在 60 万行上分别用一路和分组执行回放，另用 8 万人核对申请与分配。第二条脚本安装并搬迁 SDK，在引擎仓库外编译[两个独立客户端](../../../examples/exact_windows/README.md)。
+已有安装包则可以直接用示例目录的 CMake 命令，不需要实验程序和 Git 历史。
+
+## 一次运行完整矩阵
+
+建议使用独立的干净检出和足够的磁盘空间。旧档对照使用本地标签 `v0.3.0`、`v0.4.0` 和审查提交 `1e535d5`，需完整历史。原始日志、存档、工作树和构建文件均留在本机。程序串行运行重负载，需能打开真实窗口的 Windows 桌面、D3D11 和充足的可用内存。不要在同时进行的其他性能试验中使用结果。
+
+```powershell
+$run = Join-Path $env:TEMP ("meridian-full-" + [guid]::NewGuid())
+./tools/temporal.ps1 -Suite All -Build out/temporal-full -Results $run
+if (!$? -or $LASTEXITCODE) { throw "acceptance" }
+node tools/check-temporal.cjs --report "$run/manifest.json"
+```
+
+此命令采用 8 路模拟，其中 6 路乡镇，不调整亲和性。在具备 6 个高性能物理核和 8 个能效核、总计 20 个逻辑处理器的本次 Windows 机器上，复现主测和分配布局使用下列参数。不要把不同机器的窗口拼成一次运行。
+
+```powershell
+$run = Join-Path $env:TEMP ("meridian-hybrid-" + [guid]::NewGuid())
+./tools/temporal.ps1 -Suite All -Build out/temporal-hybrid -Results $run `
+    -Lanes 20 -TownLanes 14 -PhysicalPrimary -Placement 5 -ServeSelection
+if (!$? -or $LASTEXITCODE) { throw "hybrid acceptance" }
+```
+
+[完整脚本](../../../tools/temporal-all.ps1)调用原有 SDK、兼容、数据、绘制和长程套件，并运行以下新增组。宿主不改变电源方案。拓扑选项只适用于受支持的 Windows 布局。旧版分核专项只在指定布局时运行。其他平台可用下文的独立命令进行正确性测试。
+
+| 组 | 负载与说明 |
+| --- | --- |
+| Baseline | 分离的 v0.4.0 和原 main 工作树，五对单日及一次标签 360 日 |
+| ReferenceFlight、ReferenceOwners | 原标签的限速 1080p 飞行和全员分配 |
+| Probe | 空、稀疏、稠密和原场景，观察可跳区间与阶段成本，不计入档位 |
+| Pairs | 同一 8/6、原标志 37、块长 8。v0.4.0、关闭、候选依次正向和反向交替 |
+| Ablation、Overlap、Tune | 单项对照、区域与工坊重叠、窗口宽度与功能组合。Tune 无同步检查点，禁止计入档位 |
+| Endpoints | 枚举所有短请求终点，比较逐步与窗口化世界，同时检查计数边界 |
+| Proof | 30,000,000 行 × 6,000 步。两条独立参考各测宽度 1 和 256，比较有序事件、13 个存档边界与两次恢复 |
+| Decisions、Seats | 按人核对志愿、申请和挤出，再单列构造、求解与核账时间 |
+| YearFixed、Year | 全年原配置一次，候选布局两次。每次 2,160,000 步，按 12 个连续 30 日窗口复算 |
+| Long | 单镇 96,000 日和三千万人 513 日，和保留路径的模块记录及续跑结果对照 |
+| Flight、Owners | 同场景分别限速与不限速，10 日飞行、30 日每日重建分配。每次均绘制、保存并检验恢复 |
+| older、old040、legacy040 | v0.3.0 参考程序、原 SS 和运行时矩阵、旧版本 SDK 拒绝、存档互读和数据测试 |
+
+## 分段运行
+
+单独执行组时，先用 `-Suite Build` 构建完整实验目标，或由 `tools/runtime.ps1` 完成严格构建。Quick 只构建快速检查所需目标。
+以下示例与单独的探索数据隔离。每次都在同一干净候选版本和编译选项下运行。
+
+```powershell
+$run = Join-Path $env:TEMP ("meridian-parts-" + [guid]::NewGuid())
+$params = @{ Build = "out/temporal"; Results = $run; Baseline = "$run/reference" }
+./tools/temporal.ps1 -Suite Build @params
+./tools/temporal.ps1 -Suite Pairs @params -Pairs 5
+./tools/temporal.ps1 -Suite Year @params -YearRuns 1 -Label Fixed
+./tools/temporal.ps1 -Suite Year @params -Lanes 20 -TownLanes 14 -PhysicalPrimary -YearRuns 2
+./tools/temporal.ps1 -Suite Endpoints @params
+./tools/temporal.ps1 -Suite Proof @params -Lanes 20 -TownLanes 14
+./tools/temporal.ps1 -Suite Long @params -Lanes 20 -TownLanes 14
+./tools/temporal.ps1 -Suite Decisions @params
+./tools/temporal.ps1 -Suite Flight @params
+./tools/temporal.ps1 -Suite Owners @params -Lanes 11 -TownLanes 7 -Placement 5 -ServeSelection
+```
+
+每个目录写入环境记录、标准输出、标准错误和进程统计。组名与 `-Label` 合成目录名。
+重新测量要用新标签或新目录。打包示例为 `node tools/check-temporal.cjs --pack "$run/years.sslog" "$run/Year"`。
+`.sslog` 在每个进程的原始输出前增加 `@@run` 和一行 JSON，包括程序、参数、起止口径、UTC 结束时刻、CPU 时间和峰值工作集。新套件还记录提交号、工作树状态和二进制 SHA-256。探索程序的 `dirty=true` 表示测量了尚未提交的改动，正式候选的判定拒绝这种记录。
+
+## 配置、约束与回退
+
+`--temporal MASK WIDTH` 在末尾的 `--runtime` 或 `--runtime-ss` 之前。旧有候选标志保持 37。删除 `--temporal` 可恢复原调用方式。宽度为最大请求步数，允许 1 到 256，实际提交由探针、命令与宿主观察点截短。宽度 1 不执行跨步批次。由宿主发起的单步与因缺少证明导致的回退分别记录。
+
+| 位 | 本轮用途 |
+| ---: | --- |
+| 1 | 名册连续页写入，保留家庭内顺序、可见步、抽样键和写时复制 |
+| 2 | 顺序访问到期量表 |
+| 4 | 为区域路由预建有内存上限的枢纽索引 |
+| 8 | 另一路街道查询实验，未选入组合 |
+| 16 | 成员变更临时缓冲复用，单独用时仍排序 |
+| 32 | 启用时间窗口和乡镇局部批处理 |
+| 64 | 名册和区域在所有权允许时并行，保留原步内触发 |
+| 128 | 小路网活动路段位集 |
+| 256 | 相邻同向决策复用，独立于完整行程合并 |
+| 512 | 城市按步写单向到达流，依赖 64，工坊先到期再接人 |
+| 1024 | 主组完成后协助独立批处理 |
+| 2048 | 小路网按到达 ID 位集交付 |
+| 4096 | 保留已经有序的队列前缀 |
+| 8192 | 只合并同时同向出发行程 |
+| 16384 | 允许途中汇入，覆盖仅出发的合并模式 |
+| 32768 | 主链结束即可开始协助，依赖 64 和 1024 |
+| 65536 | 允许小组合并，依赖 16384 |
+| 131072 | 成员变更索引与缓冲复用，超出上限或新增成员时回到排序 |
+| 262144 | 已合并行程的一批查询复用方向表绑定，修改道路后重选 |
+
+正式组合为 515815。旧入口和通用回退可分别验证。删去前置位时也要删去依赖项。完整组合的消融列表见 `tools/temporal-all.ps1`。各系统回调、可观测事件、线程所有权和计时边界见[SDK 指南](../../TEMPORAL.md)。
+位值仅是本仓库的实验参数，不是 SDK 存档格式。
+
+* `-PhysicalPrimary` 仅用于无画面布局试验。主组及调用线程可在每个高性能核的第一个逻辑处理器间调度，乡镇组使用其余逻辑处理器。借出的线程保持原亲和性。总模拟路数包含调用线程。
+* 分配 `-Placement 5` 把模拟所有者和分配工作者分别放在第 2、3 个高性能核，各自的同核逻辑线程不分给其他测试线程。其余工作者、绘制与存档可在剩余处理器间调度。构造和并行核账各用 4 路，含分配工作者，二者分时使用。分配仍在原日界交付。选择回显只能从最后完成的投影中取值。
+* `-Limiter limited` 测定速体验，`-Limiter uncapped` 解开模拟限速。默认依次运行两者。绘制和显示探针仍按 60 Hz 墙钟工作。不将限速结果当作产能上限，也不把图形速度混入无画面档位。
+
+## Linux 移植性和检测器
+
+在 Linux 源码根目录运行。需要 GCC 或 Clang、CMake、Ninja、Bash 和检测器运行库。
+末尾的 Windows 证据目录可省略。给出时将额外比较 Windows、GCC 和 Clang 的沙盒事件与存档。
+
+```sh
+JOBS=8 bash tools/runtime-posix.sh both /path/to/acceptance/relocated/evidence
+JOBS=8 bash tools/runtime-sanitizers.sh address
+JOBS=8 bash tools/runtime-sanitizers.sh thread
+```
+
+WSL2 中若 ThreadSanitizer 在程序进入主函数之前因保留地址冲突无法启动，可安装 GDB 并设 `MERIDIAN_TSAN_GDB=1`。脚本仅对明确的运行库映射冲突或经启动栈确认的同类故障重试。竞态报告、一般信号或断言失败会直接终止。检测器数据不计入性能。

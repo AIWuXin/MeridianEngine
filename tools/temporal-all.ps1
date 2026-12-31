@@ -68,7 +68,7 @@ try {
     foreach ($omit in 1,2,4,128,512,2048,4096,32768,65536,131072,262144,33792,34368,344064) {
         $masks+=($CandidateMask -band (-bnot $omit))
     }
-    Invoke-TemporalGroup Tune ($parallel+@{Label='Features';Pairs=2;Days=10;Masks=$masks;Widths=@($CandidateWidth)})
+    Invoke-TemporalGroup Tune ($parallel+@{Label='Features';Pairs=2;Days=10;Masks=$masks;PhysicalPrimary=[bool]$PhysicalPrimary;Widths=@($CandidateWidth)})
     Invoke-TemporalGroup Endpoints $variant
     Invoke-TemporalGroup Proof ($parallel+$variant)
     Invoke-TemporalGroup Decisions

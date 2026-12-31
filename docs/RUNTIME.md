@@ -2,7 +2,7 @@
 
 **Meridian Engine 0.5.0** 延续 0.4.0 的逐步调度，新增可选的[精确时间窗口](TEMPORAL.md)。引擎提供系统顺序、时钟、实体、路网、计量、账本与存档。人口、职业、资源含义、地图和配方属于应用。
 
-[独立沙盒](../examples/runtime_sandbox/README.md) · [0.5 时间推进验收](TEMPORAL-REPORT.md) · [0.4 验收结果](RUNTIME-REPORT.md) · [测量复现](benchmarks/Runtime/README.md) · [原 SS 时序](SS-CONTRACT.md)
+[独立沙盒](../examples/runtime_sandbox/README.md) · [0.5 时间推进验收](TEMPORAL-REPORT.md) · [0.4 验收结果](RUNTIME-REPORT.md) · [测量复现](benchmarks/Temporal/README.md) · [原 SS 时序](SS-CONTRACT.md)
 
 ## 从空目录接入
 

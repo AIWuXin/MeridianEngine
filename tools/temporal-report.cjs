@@ -14,7 +14,10 @@ const num=x=>{
   assert.ok(x!=null && x!=='' && Number.isFinite(+x),'invalid measurement '+x);
   return +x;
 };
-const numbers=(row,fields)=>Object.fromEntries(fields.split(' ').map(k=>[k,num(row[k])]));
+const numbers=(row,fields)=>Object.fromEntries(fields.split(' ').map(k=>{
+  assert.ok(Object.hasOwn(row,k),'missing measurement '+k);
+  return [k,num(row[k])];
+}));
 const count=(array,len,why)=>assert.equal(array.length,len,why);
 function one(list,why) {
   count(list,1,why);

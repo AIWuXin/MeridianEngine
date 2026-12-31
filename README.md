@@ -1,8 +1,10 @@
-# Meridian Engine 0.4.0
+# Meridian Engine 0.5.0
 
-**Runtime & SDK** 将系统调度、动态实体和路网编辑纳入 Core。下载 v0.4.0 发布包后，可直接运行 Review 包里的 `bin/rivergate_view.exe`，或只用 SDK 包在仓库外编译双岸粮运示例。
+**精确时间推进与 C++20 SDK**。系统可以声明下次有动作的时刻，也可以一次处理多个逻辑步。运行时在命令、到期、交互和观察边界截断，交付区间内的全部有序事件。未提供窗口声明的系统继续逐步运行。
 
-[SDK 快速入门与迁移](docs/RUNTIME.md) · [双岸粮运沙盒](examples/runtime_sandbox/README.md) · [本轮验收](docs/RUNTIME-REPORT.md) · [复现实验](docs/benchmarks/Runtime/README.md)
+[时间窗口 API](docs/TEMPORAL.md) · [两个独立示例](examples/exact_windows/README.md) · [安装与迁移](docs/RUNTIME.md) · [三千万人验收](docs/TEMPORAL-REPORT.md) · [复现实验](docs/benchmarks/Temporal/README.md)
+
+Windows 用户可在 Review 包中打开 `index.html` 查看实验记录，或运行 `bin/rivergate_view.exe` 体验[双岸粮运](examples/runtime_sandbox/README.md)。SDK 包带有 `exact_windows` 和 `Rivergate`，两者均可在仓库外编译。下方的全球查看器单独提供 Viewer 包。
 
 第 310 步，双岸城的一位居民正在北桥排队。如果主桥一直开放，他这时已经到了工坊。按一个键就能在同一颗星球上重跑这两个早晨，跟随他走完上工和返家的路。
 
@@ -72,6 +74,7 @@ Meridian 是为大规模离线城建模拟开发的独立 C++20 引擎。模拟�
 
 | 目标 | 可单独使用的能力 | 文档 |
 | --- | --- | --- |
+| `Meridian::Core` | 运行时、半开时间窗口、按步事件、跨线程数恢复 | [系统注册](docs/RUNTIME.md) · [时间窗口](docs/TEMPORAL.md) |
 | `Meridian::Core` | 固定时钟、事件顺序、持久表、任务与原因记录 | [架构](ARCHITECTURE.md) · [状态和存档](docs/STATE.md) · [追溯](docs/HISTORY.md) |
 | `Meridian::Core` | 整数配额、资格与名额、计量、路由、班次、容量与账本 | [分配](docs/MATCHING.md) · [计量](docs/METERS.md) · [运输](docs/ROUTING.md) · [时刻表](docs/SERVICES.md) |
 | `Meridian::Planet` | 球面位置、相机、分层地表、球面选区与标绘、地理索引、步行、排队、水位与通道 | [从地格到星球](docs/PLANET.md) · [服务流](docs/ACCESS_FLOW.md) |
@@ -84,12 +87,12 @@ Meridian 是为大规模离线城建模拟开发的独立 C++20 引擎。模拟�
 cmake -S . -B out/win64 -G "Visual Studio 17 2022" -A x64 -DMERIDIAN_STRICT=ON
 cmake --build out/win64 --config Release --parallel 6
 ctest --test-dir out/win64 -C Release --output-on-failure --no-tests=error
-cmake --install out/win64 --config Release --prefix "$PWD/out/installed-0.4.0"
+cmake --install out/win64 --config Release --prefix "$PWD/out/installed-0.5.0"
 .\out\win64\Release\meridian_viewer.exe
 ```
 
 ```cmake
-find_package(MeridianEngine 0.4.0 EXACT CONFIG REQUIRED COMPONENTS Core Planet)
+find_package(MeridianEngine 0.5.0 EXACT CONFIG REQUIRED COMPONENTS Core Planet)
 target_link_libraries(my_application PRIVATE Meridian::Core Meridian::Planet)
 ```
 

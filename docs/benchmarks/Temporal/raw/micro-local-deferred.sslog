@@ -1,0 +1,24 @@
+@@run {"name":"part-0","program":"temporal_parts","args":"0 12 4 256 5 17 49 81 113","exit":0,"wall":29.2274407,"cpu":305.28125,"peakBytes":156278784,"utc":"2026-12-31T18:51:30.2437803Z","revision":"274cafa653cdd8edbfce41f9faac4b1c915dd120","dirty":true,"binary":"FBD7BDB57D0532E69768033641614B58832DD3D6BAE2BCEFCCF073DD9E8CB0D7"}
+micro=0 lanes=12 days=4 width=256 repeats=5 methods=4
+run=0 method=17 wall_ms=1451.660000 cpu_ms=15484.375000 thread_work=4819270369 unit=cycles digest=13294601555066260569 releases=290355566 visits=20167994 batches=94 objects=318557
+run=0 method=49 wall_ms=1324.759700 cpu_ms=14828.125000 thread_work=4478170358 unit=cycles digest=13294601555066260569 releases=290355566 visits=20167994 batches=94 objects=318557
+run=0 method=81 wall_ms=1304.949600 cpu_ms=15203.125000 thread_work=4377499798 unit=cycles digest=13294601555066260569 releases=290355566 visits=20167994 batches=94 objects=318557
+run=0 method=113 wall_ms=1300.512000 cpu_ms=15046.875000 thread_work=4382940340 unit=cycles digest=13294601555066260569 releases=290355566 visits=20167994 batches=94 objects=318557
+run=1 method=113 wall_ms=1314.650900 cpu_ms=14828.125000 thread_work=4446584591 unit=cycles digest=13294601555066260569 releases=290355566 visits=20167994 batches=94 objects=318557
+run=1 method=81 wall_ms=1322.904700 cpu_ms=15156.250000 thread_work=4474091783 unit=cycles digest=13294601555066260569 releases=290355566 visits=20167994 batches=94 objects=318557
+run=1 method=49 wall_ms=1311.112300 cpu_ms=14921.875000 thread_work=4420481953 unit=cycles digest=13294601555066260569 releases=290355566 visits=20167994 batches=94 objects=318557
+run=1 method=17 wall_ms=1299.735100 cpu_ms=14812.500000 thread_work=4385022065 unit=cycles digest=13294601555066260569 releases=290355566 visits=20167994 batches=94 objects=318557
+run=2 method=17 wall_ms=1317.890700 cpu_ms=15468.750000 thread_work=4473899657 unit=cycles digest=13294601555066260569 releases=290355566 visits=20167994 batches=94 objects=318557
+run=2 method=49 wall_ms=1342.496900 cpu_ms=15625.000000 thread_work=4530820075 unit=cycles digest=13294601555066260569 releases=290355566 visits=20167994 batches=94 objects=318557
+run=2 method=81 wall_ms=1310.239200 cpu_ms=14734.375000 thread_work=4407825340 unit=cycles digest=13294601555066260569 releases=290355566 visits=20167994 batches=94 objects=318557
+run=2 method=113 wall_ms=1303.763300 cpu_ms=14828.125000 thread_work=4369630997 unit=cycles digest=13294601555066260569 releases=290355566 visits=20167994 batches=94 objects=318557
+run=3 method=113 wall_ms=1314.145700 cpu_ms=15250.000000 thread_work=4420221678 unit=cycles digest=13294601555066260569 releases=290355566 visits=20167994 batches=94 objects=318557
+run=3 method=81 wall_ms=1323.348300 cpu_ms=15062.500000 thread_work=4486913726 unit=cycles digest=13294601555066260569 releases=290355566 visits=20167994 batches=94 objects=318557
+run=3 method=49 wall_ms=1361.753300 cpu_ms=16031.250000 thread_work=4620270319 unit=cycles digest=13294601555066260569 releases=290355566 visits=20167994 batches=94 objects=318557
+run=3 method=17 wall_ms=1321.237500 cpu_ms=15500.000000 thread_work=4467323230 unit=cycles digest=13294601555066260569 releases=290355566 visits=20167994 batches=94 objects=318557
+run=4 method=17 wall_ms=1302.392400 cpu_ms=14078.125000 thread_work=4395160641 unit=cycles digest=13294601555066260569 releases=290355566 visits=20167994 batches=94 objects=318557
+run=4 method=49 wall_ms=1317.611100 cpu_ms=14734.375000 thread_work=4390577154 unit=cycles digest=13294601555066260569 releases=290355566 visits=20167994 batches=94 objects=318557
+run=4 method=81 wall_ms=1395.147400 cpu_ms=16156.250000 thread_work=4733030757 unit=cycles digest=13294601555066260569 releases=290355566 visits=20167994 batches=94 objects=318557
+run=4 method=113 wall_ms=1350.846200 cpu_ms=15078.125000 thread_work=4537931015 unit=cycles digest=13294601555066260569 releases=290355566 visits=20167994 batches=94 objects=318557
+process working_set_bytes=27635712 peak_working_set_bytes=156278784 private_bytes=33198080
+isolated=1 comparisons=19 differences=0 result=PASS

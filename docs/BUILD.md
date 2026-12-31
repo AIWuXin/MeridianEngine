@@ -1,12 +1,14 @@
 # 构建、接入和版本管理
 
-外部系统注册、动态实体和双岸粮运示例见 [0.4.0 的安装与迁移流程](RUNTIME.md)。下文另列查看器与完整离线包的构建流程。
+外部系统注册、动态实体和双岸粮运示例见 [0.5.0 的安装与迁移流程](RUNTIME.md)。下文另列查看器与完整离线包的构建流程。
 
 运行环境为小端、64 位，C++20 和 CMake 3.22 以上。Windows 图形后端使用 Windows SDK 的 D3D11、DXGI、D3DCompiler。无窗口部分只需要标准库、线程库与平台文件接口。正常构建和运行均无需网络、模型服务、脚本运行时或引擎编辑器。
 
-## 从 0.2.0 或 0.3.0 升级
+## 从 0.2.0 至 0.4.0 升级
 
-将调用方的 `find_package` 版本改为 `0.4.0 EXACT`，选用新的安装目录和构建目录，重新编译并链接应用。0.4.0 在 Core 中提供运行时、动态实体与路网编辑，保留 0.3.0 引入的 `LocalTransit::prefer_two_queues`、`LocalTransit::restart_empty` 和 `MeterState::write`。原有调用默认沿用通用队列。[SS 实验](benchmarks/SS/README.md)显式启用优化组合，查看器的运行倍速保持不变。
+将调用方的 `find_package` 版本改为 `0.5.0 EXACT`，选用新的安装目录和构建目录，重新编译并链接应用。使用[时间窗口](TEMPORAL.md)需要 Core Runtime API 2，示例项目会检查导出属性 `MERIDIAN_RUNTIME_API`。逐步接口继续可用。
+
+0.4.0 在 Core 中提供运行时、动态实体与路网编辑，保留 0.3.0 引入的 `LocalTransit::prefer_two_queues`、`LocalTransit::restart_empty` 和 `MeterState::write`。原有调用默认沿用通用队列。[SS 实验](benchmarks/SS/README.md)显式启用优化组合，查看器的运行倍速保持不变。
 
 新版能读回旧版联动存档。新建的长期实验使用滚动日历，旧程序无法读取这种新格式。需要在两版之间切换时请另存一份旧档。时间上限和跨版本测试范围见[存档说明](SS-CONTRACT.md)。
 
@@ -18,7 +20,7 @@
 cmake -S . -B out/win64 -G "Visual Studio 17 2022" -A x64 -DMERIDIAN_STRICT=ON
 cmake --build out/win64 --config Release --parallel 6
 ctest --test-dir out/win64 -C Release --output-on-failure --no-tests=error
-cmake --install out/win64 --config Release --prefix "$PWD/out/installed-0.4.0"
+cmake --install out/win64 --config Release --prefix "$PWD/out/installed-0.5.0"
 .\out\win64\Release\meridian_viewer.exe
 ```
 
@@ -50,7 +52,7 @@ cmake --install out/linux --prefix "$PWD/out/linux-sdk"
 ```cmake
 cmake_minimum_required(VERSION 3.22)
 project(MySimulation LANGUAGES CXX)
-find_package(MeridianEngine 0.4.0 EXACT CONFIG REQUIRED COMPONENTS Core)
+find_package(MeridianEngine 0.5.0 EXACT CONFIG REQUIRED COMPONENTS Core)
 add_executable(sim main.cpp)
 target_link_libraries(sim PRIVATE Meridian::Core)
 ```
@@ -73,10 +75,12 @@ int main() {
 
 ### 验证已安装开发包
 
+需要验证时间推进时，先用 [exact_windows](../examples/exact_windows/README.md) 检查外部命令和按步事件，再接入自己的系统。示例包含独立的逐步对照。完整验证和长跑命令见[复现实验](benchmarks/Temporal/README.md)。
+
 以下从引擎源码根目录编译 [独立示例](../examples/consumer)。也可将该示例复制到其他目录，或直接用上面的两个文件替换示例工程。`MeridianEngine_DIR` 指向包含 `MeridianEngineConfig.cmake` 的目录。
 
 ```powershell
-$sdk = "$PWD/out/installed-0.4.0"
+$sdk = "$PWD/out/installed-0.5.0"
 cmake -S examples/consumer -B out/consumer -G "Visual Studio 17 2022" -A x64 "-DMeridianEngine_DIR=$sdk/lib/cmake/MeridianEngine" -DCHECK_PUBLIC_HEADERS=ON -DWITH_D3D11=ON
 cmake --build out/consumer --config Release --parallel 6
 ctest --test-dir out/consumer -C Release --output-on-failure --no-tests=error
@@ -137,7 +141,40 @@ Windows 开发包是静态库，仍需匹配架构、编译器 ABI、配置及 C
 
 安装步骤只复制库、公开头文件和 CMake 配置。示例、合成负载、图集、查看器和参考存档不属于 SDK。安装后的 CMake 目标通过自身路径相对定位头文件和库。若存在多个 ABI 或版本的开发包，请为它们使用各自的安装根和独立的 CMake 缓存。
 
-### 直接使用本地发行目录
+### 使用 0.5.0 的四份发布包
+
+| 压缩包 | 解压后从哪里开始 |
+| --- | --- |
+| Review · Windows x64 | 打开 `index.html` 查看离线手册和实测图表，或运行 `bin/rivergate_view.exe`。此包包含 SDK、源码、示例和证据 |
+| SDK · MSVC x64 | 在 `exact_windows` 和 `Rivergate` 中分别构建时间推进和双岸粮运。头文件、两套静态库及 CMake 目标位于 `sdk` |
+| Source | 在 `source` 目录用 CMake 构建。旧版工作树对照需要含相应标签和历史提交的 Git 仓库 |
+| Viewer · Windows x64 | 运行 `viewer/meridian_viewer.exe`，保留同目录的 `coast.atlas` |
+
+四个 ZIP 都在 `SHA256SUMS.txt` 中列出。下载后，可在同一目录用 PowerShell 检查拿到的 ZIP。只下载部分附件时，脚本仅验证本地存在的附件。
+
+```powershell
+$checked = 0
+foreach ($line in Get-Content -LiteralPath SHA256SUMS.txt) {
+    if ($line -notmatch '^([0-9a-fA-F]{64})  (Meridian-[\w.-]+\.zip)$') { throw 'invalid checksum line' }
+    $hash, $zip = $Matches[1], $Matches[2]
+    if (Test-Path -LiteralPath $zip -PathType Leaf) {
+        if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -ne $hash) { throw $zip }
+        ++$checked
+        "Verified $zip"
+    }
+}
+if (!$checked) { throw 'no listed ZIP found' }
+```
+
+若要重新生成这些发布包，先按[验收说明](benchmarks/Temporal/README.md)运行 `runtime.ps1 -WithDebug -Window -RuleChange`，取得成功的 `acceptance` 目录。用下方静态运行库配置生成独立查看器。再执行以下命令，将路径换成本次构建目录。该流程不依赖影片。
+
+```powershell
+./tools/package-runtime.ps1 -Acceptance ../validation/acceptance -ViewerDirectory out/viewer-ship/Release -Destination ../kits-0.5.0
+```
+
+脚本核对安装树、系统接口、外部运行结果和时间推进报告，重放分支，并逐个读回 ZIP 成员验证内容。省略 `-ViewerDirectory` 仅生成 SDK 和 Review。每次都要使用新输出目录。
+
+### 另行构建的带影片离线目录
 
 `index.html` 是离线入口。`viewer` 已含可执行文件和图集。`sdk` 只含开发文件。`source` 内含测试、实验、未编译的示例与原始记录。三个同名 ZIP 各自包含一棵完整目录，影片与导览单独放在发布根目录。只用查看器时完整解开 Viewer ZIP 即可。要编译接入示例，解压 Source 和 SDK 到同一级，再在它们的上级目录执行下面的命令。
 
@@ -149,7 +186,7 @@ ctest --test-dir out/example -C Release --output-on-failure --no-tests=error
 
 以上命令会在当前路径下写入 `out/example`，建议在发行目录之外的新目录里操作。完整发行目录的清单会检查额外文件。若要从原目录直接编译，请把构建路径改到目录外。SDK 使用静态库，链接更新后需要重新构建使用它的应用。
 
-### 复核本地交付
+### 复核带影片的本地交付
 
 以下从完整发行目录的根执行。第一个命令使用 Node.js 比较文件清单和 SHA-256，检查本地链接、脚本模板和图集，忽略已知名称的查看器存档。第二个用 PowerShell 7.2 或以上检查三个压缩包中的每一项并解压到外部新目录。若只核对内容，可省略 `-ExtractTo` 选项。第三个命令可选，需 `ffprobe` 和 `ffmpeg` 在搜索路径上。它解码影片全部帧并比对章节、色彩标记和字幕文件。
 
@@ -183,7 +220,7 @@ node tools/check-figures.cjs out/stills
 
 [图像检查](../tools/check-figures.cjs)调用[采集实验](../labs/gpu.cpp)的六组固定镜头，包括联动、独立街道、双岸、乡镇、服务点和全球场景。以手册里的 1280×720 PNG 为基准，按 RGB 三通道逐像素比较从显卡直接读回的图像。检查不覆盖影片编码。不同驱动、设备或系统字体可能改变少量像素，所以只要有差别就列出图名、变化像素数、最大单通道偏差及首个位置，并以非零状态退出。请先核对差异原因。脚本不会重写基准图。
 
-### 重新打包
+### 构建静态查看器与带影片的离线目录
 
 请将源码复制到独立的工作目录，把实录影片放在该目录的上一级，避免改动原始交付。下面从源码根构建查看器的静态运行库配置和两种 SDK 配置。静态查看器与 SDK 在不同构建树，避免混合链接运行库。
 

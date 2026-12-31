@@ -1,0 +1,262 @@
+{
+  "default": {
+    "work_ticks": 4,
+    "branches": [
+      {
+        "branch": "A",
+        "route": [
+          1,
+          2,
+          3
+        ],
+        "arrived": 13,
+        "started": 14,
+        "completed": 18,
+        "queued": 5,
+        "records": 118,
+        "sha256": "877035537857fd9cdb443be000ace87425f675ad2fb0d5fcfd4895cb8858bdb8"
+      },
+      {
+        "branch": "B",
+        "route": [
+          1,
+          4,
+          5,
+          6,
+          3
+        ],
+        "arrived": 23,
+        "started": 26,
+        "completed": 30,
+        "queued": 6,
+        "records": 131,
+        "sha256": "1588c92471dc727352e57977c302caa1513c96f4b0d1770a447bc7c748cddd98"
+      }
+    ],
+    "resumed_records": 103
+  },
+  "windows": {
+    "A": {
+      "version": "0.5.0",
+      "scene": "rivergate",
+      "renderer": "GDI DIB",
+      "buffer": [
+        1440,
+        840
+      ],
+      "client": [
+        1440,
+        840
+      ],
+      "unit": "wall_ms",
+      "desktop_hz": 60,
+      "dwm_flush_ok": 478,
+      "target_hz": 60,
+      "elapsed_ms": 8049.36,
+      "fps": 59.2594,
+      "missing_60hz_slots": 5,
+      "frame_interval": {
+        "n": 477,
+        "mean": 16.875,
+        "p50": 16.6666,
+        "p95": 16.7128,
+        "p99": 33.3297,
+        "max": 33.3435
+      },
+      "render_present": {
+        "n": 478,
+        "mean": 16.5844,
+        "p50": 16.6621,
+        "p95": 16.7086,
+        "p99": 18.4726,
+        "max": 19.6191
+      },
+      "input_handler_to_present": {
+        "n": 13,
+        "mean": 17.3593,
+        "p50": 16.6551,
+        "p95": 19.622,
+        "p99": 19.622,
+        "max": 19.622
+      },
+      "save_ms": 2.6791,
+      "load_ms": 0,
+      "resumed": false,
+      "step": 60,
+      "picked": 5,
+      "paused_round_trip": true,
+      "wheel_and_drag": true,
+      "result": "PASS",
+      "records": 118
+    },
+    "B": {
+      "version": "0.5.0",
+      "scene": "rivergate",
+      "renderer": "GDI DIB",
+      "buffer": [
+        1440,
+        840
+      ],
+      "client": [
+        1440,
+        840
+      ],
+      "unit": "wall_ms",
+      "desktop_hz": 60,
+      "dwm_flush_ok": 478,
+      "target_hz": 60,
+      "elapsed_ms": 8049.97,
+      "fps": 59.2549,
+      "missing_60hz_slots": 5,
+      "frame_interval": {
+        "n": 477,
+        "mean": 16.8762,
+        "p50": 16.6679,
+        "p95": 16.7071,
+        "p99": 33.315,
+        "max": 33.348
+      },
+      "render_present": {
+        "n": 478,
+        "mean": 16.6909,
+        "p50": 16.6634,
+        "p95": 16.7041,
+        "p99": 18.655,
+        "max": 19.8914
+      },
+      "input_handler_to_present": {
+        "n": 13,
+        "mean": 17.4301,
+        "p50": 16.6722,
+        "p95": 19.8962,
+        "p99": 19.8962,
+        "max": 19.8962
+      },
+      "save_ms": 1.8549,
+      "load_ms": 0,
+      "resumed": false,
+      "step": 60,
+      "picked": 5,
+      "paused_round_trip": true,
+      "wheel_and_drag": true,
+      "result": "PASS",
+      "records": 131
+    },
+    "restored": {
+      "version": "0.5.0",
+      "scene": "rivergate",
+      "renderer": "GDI DIB",
+      "buffer": [
+        1440,
+        840
+      ],
+      "client": [
+        1440,
+        840
+      ],
+      "unit": "wall_ms",
+      "desktop_hz": 60,
+      "dwm_flush_ok": 472,
+      "target_hz": 60,
+      "elapsed_ms": 7933.26,
+      "fps": 59.3703,
+      "missing_60hz_slots": 4,
+      "frame_interval": {
+        "n": 471,
+        "mean": 16.8434,
+        "p50": 16.6664,
+        "p95": 16.7086,
+        "p99": 33.3245,
+        "max": 33.3735
+      },
+      "render_present": {
+        "n": 472,
+        "mean": 16.688,
+        "p50": 16.6625,
+        "p95": 16.7061,
+        "p99": 18.2261,
+        "max": 20.878
+      },
+      "input_handler_to_present": {
+        "n": 7,
+        "mean": 17.5545,
+        "p50": 16.6795,
+        "p95": 19.7655,
+        "p99": 19.7655,
+        "max": 19.7655
+      },
+      "save_ms": 1.1115,
+      "load_ms": 0.2004,
+      "resumed": true,
+      "step": 60,
+      "picked": 5,
+      "paused_round_trip": true,
+      "wheel_and_drag": true,
+      "result": "PASS",
+      "records": 103
+    }
+  },
+  "diagnostics": {
+    "clock": {
+      "ms": 81.79449999999999,
+      "median_ms": 16.3826,
+      "hz": 366650.569414814,
+      "elapsed_ratio": 1
+    },
+    "timing": {
+      "ms": 92.86329999999998,
+      "median_ms": 18.5894,
+      "hz": 322947.81684476003,
+      "elapsed_ratio": 1.1353245022587093
+    },
+    "filtered": {
+      "ms": 247.00390000000002,
+      "median_ms": 49.3455,
+      "hz": 121415.08696826243,
+      "elapsed_ratio": 3.0198106229636474
+    },
+    "full": {
+      "ms": 248.25990000000002,
+      "median_ms": 49.59,
+      "hz": 120800.82204173932,
+      "elapsed_ratio": 3.035166178655045
+    }
+  },
+  "changed": {
+    "work_ticks": 6,
+    "branches": [
+      {
+        "branch": "A",
+        "route": [
+          1,
+          2,
+          3
+        ],
+        "arrived": 13,
+        "started": 14,
+        "completed": 20,
+        "queued": 5,
+        "records": 118,
+        "sha256": "d6832986b28503f603f98492ebc0aa3d2912158429c7e64518ec0056f4fc99ee"
+      },
+      {
+        "branch": "B",
+        "route": [
+          1,
+          4,
+          5,
+          6,
+          3
+        ],
+        "arrived": 23,
+        "started": 30,
+        "completed": 36,
+        "queued": 6,
+        "records": 131,
+        "sha256": "04774bfbf34c9996bf55840f08e5563c163068bc941708a86de1e479d7dce608"
+      }
+    ],
+    "resumed_records": 103
+  },
+  "result": "PASS"
+}

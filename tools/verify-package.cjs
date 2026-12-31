@@ -50,6 +50,15 @@ function verify(dir,seal=false) {
     'guide/docs/METROPOLIS.html','source/CMakeLists.txt',
     'source/.gitattributes','source/tests/replay_restart.cmake',
     'guide/docs/SS-REPORT.html','guide/docs/SS-CONTRACT.html',
+    'guide/docs/TEMPORAL.html','guide/docs/TEMPORAL-REPORT.html',
+    'guide/docs/benchmarks/Temporal/README.html','guide/docs/benchmarks/Temporal/PROFILE.html',
+    'guide/docs/benchmarks/Temporal/MEASUREMENTS.html','source/tools/temporal-charts.cjs',
+    'source/docs/benchmarks/Temporal/year.svg','source/docs/benchmarks/Temporal/daily.svg',
+    'source/docs/benchmarks/Temporal/manifest.json','source/docs/benchmarks/Temporal/summary.json',
+    'guide/examples/exact_windows/README.html','source/examples/exact_windows/CMakeLists.txt',
+    'source/examples/exact_windows/main.cpp','source/examples/exact_windows/streams.cpp',
+    'source/tools/check-temporal.cjs','source/tools/temporal-report.cjs','source/tools/temporal.ps1',
+    'source/tools/temporal-all.ps1','source/tools/temporal-sdk.ps1','sdk/include/meridian/window_stream.hpp',
     'guide/docs/RUNTIME.html','guide/docs/RUNTIME-REPORT.html',
     'guide/examples/runtime_sandbox/README.html','guide/docs/benchmarks/Runtime/README.html',
     'source/examples/runtime_sandbox/CMakeLists.txt','source/examples/runtime_sandbox/rules.hpp',
@@ -96,6 +105,7 @@ function verify(dir,seal=false) {
     assert(names.has(file),'missing '+file);
   }
   assert.equal(list.filter(file=>file.endsWith('.zip')).length,3);
+  require('./temporal-charts.cjs').publish(path.join(root,'source/docs/benchmarks/Temporal'));
   const nav=new Map();
   for (const file of list.filter(n=>n==='index.html' || /^guide\/.+\.html$/.test(n))) {
     const source=read(file);
