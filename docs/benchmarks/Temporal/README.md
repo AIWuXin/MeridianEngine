@@ -7,7 +7,7 @@
 在源码根目录运行，使用 Node.js 22，无外部依赖。报告脚本重新读取进程输出，不从已写好的表格或图中提取数字。
 
 ```powershell
-node tools/check-temporal.cjs --report docs/benchmarks/Temporal/manifest.json
+node tools/check-temporal.cjs --brief docs/benchmarks/Temporal/manifest.json
 if ($LASTEXITCODE) { throw "incomplete or invalid measurements" }
 node tools/temporal-charts.cjs --check docs/benchmarks/Temporal
 if ($LASTEXITCODE) { throw "summary, chart or table differs" }
@@ -18,6 +18,8 @@ if ($LASTEXITCODE) { throw "instrumented diagnostic logs" }
 node tools/test-temporal.cjs
 if ($LASTEXITCODE) { throw "negative controls" }
 ```
+
+`--brief` 输出每种布局各自的平均、最慢窗口、各档通过窗口数和距下一档的差距。另列飞行帧复用和全员分配逐日通过数。改用 `--report` 可输出完整 JSON。两种形式都要先核验原始证据。
 
 [清单](manifest.json)引用未折叠的进程记录和环境样本。[机器可读汇总](summary.json)包含每一窗的墙钟和 CPU、逐日分配、输入样本数、判定及不足窗口。
 对照脚本会检查负载、顺序、独立进程、引擎版本、可执行文件指纹、已提交边界、窗口覆盖、档位、双参考、分配核账、限速和存读。性能低于目标时仍会输出可用报告。证据缺失或内部不一致会以非零状态退出。

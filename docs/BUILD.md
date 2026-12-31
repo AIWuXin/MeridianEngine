@@ -4,7 +4,7 @@
 
 运行环境为小端、64 位，C++20 和 CMake 3.22 以上。Windows 图形后端使用 Windows SDK 的 D3D11、DXGI、D3DCompiler。无窗口部分只需要标准库、线程库与平台文件接口。正常构建和运行均无需网络、模型服务、脚本运行时或引擎编辑器。
 
-## 从 0.2.0 至 0.4.0 升级
+## 从 0.2–0.4 升级到 0.5.0
 
 将调用方的 `find_package` 版本改为 `0.5.0 EXACT`，选用新的安装目录和构建目录，重新编译并链接应用。使用[时间窗口](TEMPORAL.md)需要 Core Runtime API 2，示例项目会检查导出属性 `MERIDIAN_RUNTIME_API`。逐步接口继续可用。
 
@@ -75,7 +75,7 @@ int main() {
 
 ### 验证已安装开发包
 
-已下载 Windows SDK 包的用户可在解压目录中运行 `./verify-windows.ps1`。脚本将 SDK 和示例复制到新的临时目录，再核对 Release 和 Debug 的命令边界、回调数、全部事件和存档。包内 `README.md` 提供入口，`api` 目录可离线查阅接口说明。
+已下载 Windows SDK 包的用户可在解压目录中运行 `./verify-windows.ps1`。脚本将 SDK 和示例复制到新的临时目录，再核对 Release 和 Debug 的命令边界、回调数、全部事件和存档。还可用 `./verify-rule.ps1` 在副本中把双岸示例的工时从 4 步改成 6 步，检验两条路线、旧配方拒绝和跨路数复跑。包内 `README.md` 提供入口，`api` 目录可离线查阅接口说明。
 
 需要验证时间推进时，先用 [exact_windows](../examples/exact_windows/README.md) 检查外部命令和按步事件，再接入自己的系统。示例包含独立的逐步对照。完整验证和长跑命令见[复现实验](benchmarks/Temporal/README.md)。
 
@@ -141,7 +141,7 @@ Linux 或无图形安装将 `WITH_D3D11` 设为 `OFF`，可以用 `-DCMAKE_PREFI
 
 Windows 开发包是静态库，仍需匹配架构、编译器 ABI、配置及 C++ 运行库。默认 Release 用 `/MD`，Debug 用 `/MDd` 且库名有 `d` 后缀。公开编译特性包含 C++20。发布目录的 SDK 同时带有 Release 和 Debug 库，按构建配置选择。其他平台从源码重建。源码默认构建的 Windows 查看器依赖系统图形组件和 Microsoft Visual C++ 2015–2022 x64 运行库。单独分发的 `viewer` 用 `/MT` 静态链接运行库，仍需要系统的 D3D11 与 D3DCompiler 47。无窗口运行不创建图形设备。
 
-安装步骤只复制库、公开头文件和 CMake 配置。示例、合成负载、图集、查看器和参考存档不属于 SDK。安装后的 CMake 目标通过自身路径相对定位头文件和库。若存在多个 ABI 或版本的开发包，请为它们使用各自的安装根和独立的 CMake 缓存。
+`cmake --install` 只复制库、公开头文件和 CMake 配置。发布的 SDK ZIP 将这棵安装树放在 `sdk/`，并在同级附带 `exact_windows/`、`Rivergate/`、`api/` 和验收脚本。应用只需要指向 `sdk/`。合成负载、图集、查看器和参考存档另行分发。安装后的 CMake 目标通过自身路径相对定位头文件和库。若存在多个 ABI 或版本的开发包，请为它们使用各自的安装根和独立的 CMake 缓存。
 
 ### 使用 0.5.0 的四份发布包
 

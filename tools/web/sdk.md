@@ -20,6 +20,8 @@
 | 驱动变速主循环 | [帧预算与后台交付](exact_windows/host.cpp) | 暂停时保留 40 步积压，第 120 步才应用后台结果，停止时未消费的 1 步仍保留 |
 | 修改规则并检查旧档拒绝 | [双岸粮运](Rivergate/README.md) · [规则](Rivergate/rules.hpp) | 运行 `./verify-rule.ps1`，脚本只在副本中把配方由 4 步改成 6 步 |
 
+`verify-rule.ps1` 会在全新目录编译两次双岸示例，分别检查 A 和 B 分支的完工步，再用改过配方的程序尝试读旧档。末行之前应有 `changed=0 old_recipe_rejected=1 restart_equal=1 result=PASS`。输出目录中的 `cmake-source.txt`、`cmake-build.txt` 分别指向临时示例和构建目录。两条验证脚本都可以用 `-OutputDir` 指定包外的新目录。
+
 ## 链接 Core
 
 在自己的 CMake 项目中，用应用目标名替换 `my_city`。将 `MeridianEngine_DIR` 指向本包的 `sdk/lib/cmake/MeridianEngine`，也可将 `sdk` 加入 `CMAKE_PREFIX_PATH`。

@@ -598,10 +598,11 @@ function writePack(target,entries) {
   fs.writeFileSync(target,entries.map(({info,raw})=>'@@run '+JSON.stringify(info)+'\n'+raw.trimEnd()+'\n').join(''),{flag:'wx'});
 }
 function main(args) {
-  if (args[0]==='--report') {
-    assert.equal(args.length,2,'--report manifest.json');
-    const summary=require('./temporal-report.cjs').report(args[1]);
-    console.log(JSON.stringify(summary,null,2));
+  if (args[0]==='--report' || args[0]==='--brief') {
+    assert.equal(args.length,2,args[0]+' manifest.json');
+    const {report,brief}=require('./temporal-report.cjs');
+    const summary=report(args[1]);
+    console.log(args[0]==='--brief'?brief(summary):JSON.stringify(summary,null,2));
     return;
   }
   const pack=args[0]==='--pack'?args.splice(0,2)[1]:null;

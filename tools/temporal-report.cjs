@@ -487,6 +487,41 @@ function summarize(input,env) {
   return {schema:1,revision,...host,original,pairs,controls,ablation,fixed,...sustained,reserve,...layouts,endpoints,trials,competition,
     tagFlight,tagOwners,flight,flightShort,owners,ownersShort,history};
 }
+// A human-readable view of the validated report. Never read the saved
+// summary here. Each topology keeps its own evidence and verdict.
+function brief(r) {
+  const layouts=[r,r.reserve,r.pinned,r.classes].filter(Boolean);
+  const trials=layouts.flatMap(x=>x.trials);
+  const hz=v=>v.toFixed(2);
+  const out=[
+    r.hardware.cpu+' · 30,000,000 人 · 20 Hz · 6,000 步/日',
+    '无画面 360 日，单位为步/秒。每轮平均和全部 30 日窗口均需达标。',
+    '原 8/6 单次对照    v0.4.0 '+hz(r.original.hz)+'    v0.5.0 '+hz(r.fixed.hz)
+  ];
+  for (const group of layouts) {
+    const {years,tiers}=group;
+    const v=years[0];
+    const placement=v.classes?'按核类型':v.pinned?'逐路绑定':v.physical?'主组分核':'默认调度';
+    const minimum=Math.min(...years.flatMap(y=>y.windows));
+    const windows=years.length*12;
+    const scores=tiers.map(t=>t.target+' '+(windows-t.misses.length)+'/'+windows+
+      (t.sustained?' 通过':t.average?' 仅均值':' 未通过'));
+    out.push(v.lanes+'/'+v.side+' '+placement+'    年均 '+years.map(y=>hz(y.hz)).join(' / ')+
+      '    最慢窗 '+hz(minimum),'  '+scores.join('    '));
+    const next=tiers.find(t=>!t.sustained);
+    if (next) out.push('  达到 '+next.target+' 至少需提高 '+hz(100*(next.requiredSpeedup-1))+'% 吞吐');
+  }
+  out.push('单日逐事件复核 '+trials.length+' 次，差异 '+trials.reduce((n,t)=>n+t.differences,0)+
+    '。三千万人 513 日核对 '+r.history.segments+' 段，千人单镇 96,000 日核对 '+r.history.townBoundaries+' 段。');
+  for (const {limited:a,uncapped:b} of [r.flight,r.flightShort].filter(Boolean))
+    out.push('1080p 离屏 '+a.width+' 步    限速 '+hz(a.rate)+'    回显 P99 '+hz(a.inputP99)+
+      ' ms    帧复用 '+a.reused+'/'+a.frames+'    不限速 '+hz(b.rate));
+  for (const {limited:a,uncapped:b} of [r.owners,r.ownersShort].filter(Boolean))
+    for (const v of [a,b]) out.push('合成分配 '+v.width+' 步'+(v.uncapped?'不限速':'限速')+
+      '    平均 '+hz(v.rate)+'    最慢日 '+hz(v.min)+'    至少 2000 步/秒 '+v.at2000+'/'+v.days+' 日');
+  out.push('分配结果未写回城市。限速测量只验证目标速率，吞吐上限须另测。');
+  return out.join('\n');
+}
 function evidencePaths(manifest) {
   assert.equal(manifest.schema,1);
   assert.deepEqual(Object.keys(manifest).sort(),Object.hasOwn(manifest,'environments')?
@@ -522,4 +557,4 @@ function report(file) {
   assert.deepEqual(Object.keys(env).sort(),expected.sort(),'unexpected environment records');
   return summarize(input,env);
 }
-module.exports={report,evidencePaths,chronology,controlYear,groups,runs,confirmation,features,judge,repeated,year,baseline,shortPairs,proofs,decisions,displays,interactive,oldDisplay,longRun,executions,summarize};
+module.exports={report,brief,evidencePaths,chronology,controlYear,groups,runs,confirmation,features,judge,repeated,year,baseline,shortPairs,proofs,decisions,displays,interactive,oldDisplay,longRun,executions,summarize};

@@ -43,7 +43,8 @@ if ($sdk -match '[^\x00-\x7F]') {
 $package="$compilerSdk/lib/cmake/MeridianEngine".Replace('\','/')
 Push-Location -LiteralPath $build
 try {
-    $src="$work/example"
+    $src="$workspace/example"
+    $src | Set-Content -LiteralPath "$work/cmake-source.txt"
     Copy-Item -LiteralPath $example -Destination $src -Recurse
     cmake -S $src -B $build -G 'Visual Studio 17 2022' -A x64 "-DMeridianEngine_DIR:PATH=$package" -DCMAKE_FIND_USE_PACKAGE_REGISTRY=OFF -DCMAKE_FIND_USE_SYSTEM_PACKAGE_REGISTRY=OFF -DRIVERGATE_WINDOW=OFF -DRIVERGATE_STRICT=ON -DBUILD_TESTING=ON *> "$work/configure.txt"
     if ($LASTEXITCODE) {throw "Configuration exited $LASTEXITCODE, see $work/configure.txt"}
