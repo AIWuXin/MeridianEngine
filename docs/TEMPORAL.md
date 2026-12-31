@@ -5,7 +5,7 @@
 
 ## 先跑一个不依赖引擎源码的程序
 
-下载 Windows SDK ZIP 时直接在解压目录运行 `./verify-windows.ps1`。若从源码构建，将安装树和 `examples/exact_windows` 分别复制到一个新目录，命名为 `sdk` 和 `exact_windows`。
+下载 Windows SDK ZIP 后，可在解压目录运行 `./verify-windows.ps1`。加上 `-WithManual` 还会构建 `manual` 目录中的项目，它把本章的三个 C++ 片段、闹钟资源和 SDK 首页的 CMake 片段组合成一个完整程序。若从源码构建，将安装树和 `examples/exact_windows` 分别复制到一个新目录，命名为 `sdk` 和 `exact_windows`。
 手动构建时，从 `sdk` 和 `exact_windows` 的共同父目录执行下列命令。示例的 CMake 项目只查找已安装的 Core 和它声明的依赖。
 
 ```powershell

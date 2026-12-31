@@ -1,7 +1,7 @@
 #Requires -Version 7.2
 # No repository, Node, network or preconfigured build tree is required.
 [CmdletBinding()]
-param([string]$Kit=$PSScriptRoot,[string]$OutputDir='',[switch]$ReleaseOnly)
+param([string]$Kit=$PSScriptRoot,[string]$OutputDir='',[switch]$ReleaseOnly,[switch]$WithManual)
 Set-StrictMode -Version Latest
 $ErrorActionPreference='Stop'
 $root=(Resolve-Path -LiteralPath $Kit).Path
@@ -33,9 +33,22 @@ $before=@(Get-SdkInventory $prefix)
 $relocated=Join-Path $workspace 'installed sdk'
 Copy-Item -LiteralPath $prefix -Destination $relocated -Recurse
 Copy-Item -LiteralPath $app -Destination "$workspace/client" -Recurse
+$project="$workspace/client"
+if ($WithManual) {
+    # Combine the two independent projects in a temporary parent project.
+    Copy-Item -LiteralPath "$root/manual" -Destination "$workspace/manual" -Recurse
+    $project=$workspace
+    @'
+cmake_minimum_required(VERSION 3.22)
+project(Clients LANGUAGES CXX)
+enable_testing()
+add_subdirectory(client)
+add_subdirectory(manual)
+'@ | Set-Content -LiteralPath "$project/CMakeLists.txt" -Encoding utf8
+}
 $package=(Resolve-Path -LiteralPath "$relocated/lib/cmake/MeridianEngine").Path.Replace('\','/')
 $build=Join-Path $workspace 'build'
-cmake -S "$workspace/client" -B $build -G 'Visual Studio 17 2022' -A x64 `
+cmake -S $project -B $build -G 'Visual Studio 17 2022' -A x64 `
     "-DMeridianEngine_DIR:PATH=$package" -DCMAKE_FIND_USE_PACKAGE_REGISTRY=OFF `
     -DCMAKE_FIND_USE_SYSTEM_PACKAGE_REGISTRY=OFF *> "$work/configure.txt"
 if ($LASTEXITCODE -or !(Test-Path -LiteralPath "$build/CMakeCache.txt") -or
@@ -51,12 +64,15 @@ foreach ($config in $configs) {
     ctest --test-dir $build -C $config --no-tests=error -V --output-on-failure *> $log
     if ($LASTEXITCODE) {throw "See $log"}
     $records=@(Select-String -LiteralPath $log -SimpleMatch 'result=PASS' | ForEach-Object Line)
-    if ($records.Count -ne 3 -or
+    if ($WithManual -and !($records -match 'checkpoint=37 restored_steps=213 events=4 fallback=0\.988 commits=9 result=PASS$')) {
+        throw "Unexpected output from the manual example. See $log"
+    }
+    if ($records.Count -ne (3+[int][bool]$WithManual) -or
         !($records -match 'boundary=250 events=4 calls=4 undeclared_calls=250 result=PASS$') -or
         !($records -match 'boundary=513 commits=5 events=1026 checkpoint=97 reset=151 byte_equal=1 result=PASS$') -or
         !($records -match 'boundary=181 amount=567 events=2 paused_debt=40 delivery=120 stopped_debt=1 result=PASS$') -or
         !(Select-String -LiteralPath $log -SimpleMatch 'before_input=37 due=90')) {
-        throw "Unexpected output from the three sample programs. See $log"
+        throw "Unexpected output from the sample programs. See $log"
     }
     Write-Output "configuration=$config"
     $records

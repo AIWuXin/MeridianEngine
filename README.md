@@ -4,7 +4,7 @@
 
 [时间窗口 API](docs/TEMPORAL.md) · [三个独立示例](examples/exact_windows/README.md) · [安装与迁移](docs/RUNTIME.md) · [三千万人验收](docs/TEMPORAL-REPORT.md) · [复现实验](docs/benchmarks/Temporal/README.md)
 
-Windows 用户可在 Review 包中打开 `index.html` 查看实验记录，或运行 `bin/rivergate_view.exe` 体验[双岸粮运](examples/runtime_sandbox/README.md)。SDK 包带有 `exact_windows` 和 `Rivergate`，两者均可在仓库外编译。下方的全球查看器单独提供 Viewer 包。
+Windows 用户可在 Review 包中打开 `index.html` 查看实验记录，或运行 `bin/rivergate_view.exe` 体验[双岸粮运](examples/runtime_sandbox/README.md)。SDK 包带有 `exact_windows`、`Rivergate` 和直接从手册代码生成的 `manual` 工程。解压后运行 `./verify-windows.ps1 -WithManual` 可在仓库外编译三个窗口示例和手册项目。下方的全球查看器单独提供 Viewer 包。
 
 只看实测结果时，在源码根目录用 Node.js 22 运行 `node tools/check-temporal.cjs --brief docs/benchmarks/Temporal/manifest.json`。命令会从原始记录重新计算每种布局的最慢窗口、达标情况和逐日分配结果，无需构建引擎。
 

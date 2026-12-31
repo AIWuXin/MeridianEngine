@@ -230,6 +230,7 @@ Meridian Engine 0.5.0 · Windows x64
    if ($LASTEXITCODE) { throw "platform validation" }
 5. 运行 ./verify-windows.ps1，或在 exact_windows/README.md 按步骤构建三个无图形的 C++20 示例。
    第一个例子演示命令截断，第二个验证逐步事件和不同线程数下的存档恢复，第三个演示帧预算与到期交付。
+   加上 -WithManual 还会运行由手册代码组成的 manual/client.cpp，检查暂停、存档和回退计数。
 
 6. 如果保留了可信的 0.4.0 SDK 解压目录，可运行
    ./verify-upgrade.ps1 -PreviousKit ../kit-040
@@ -276,7 +277,7 @@ function Write-ReviewZip([string]$Name,[string]$Pattern,[string]$Tree=$review,[s
     "$((Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash)  $Name" | Add-Content -LiteralPath "$release/SHA256SUMS.txt" -Encoding utf8
     "zip=$Name entries=$($digest.Count) bytes=$((Get-Item -LiteralPath $path).Length) verified=1"
 }
-Write-ReviewZip "Meridian-SDK-$version-MSVC-x64.zip" '^(sdk/|Rivergate/|exact_windows/|api/|README\.md$|verify-(rule|windows|upgrade)\.ps1$)'
+Write-ReviewZip "Meridian-SDK-$version-MSVC-x64.zip" '^(sdk/|Rivergate/|exact_windows/|manual/|api/|README\.md$|verify-(rule|windows|upgrade)\.ps1$)'
 Write-ReviewZip "Meridian-Review-$version-Win64.zip" '^'
 if ($ViewerDirectory) {
     $standalone=Join-Path $release 'viewer'

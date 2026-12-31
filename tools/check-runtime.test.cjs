@@ -79,3 +79,23 @@ test('only the SS comparator uses the retained SS oracle',()=>{
   const rows=checkGroup(records,'ss-matrix');
   assert(rows.length>=3 && rows.every(r=>r.runtime && r.oracle));
 });
+
+test('the standalone manual builds its project from the published code blocks',()=>{
+  const {chapter,manualProject}=require('./sdk-manual.cjs');
+  const read=f=>fs.readFileSync(path.join(root,f),'utf8');
+  const link=read('tools/web/sdk.md'),window=chapter(read('docs/TEMPORAL.md')),alarm=read('examples/exact_windows/main.cpp');
+  const {client,cmake}=manualProject(link,window,alarm);
+  assert.match(cmake,/find_package\(MeridianEngine 0\.5\.0 EXACT CONFIG REQUIRED COMPONENTS Core\)/);
+  assert.match(cmake,/target_link_libraries\(my_city PRIVATE Meridian::Core\)/);
+  assert.match(client,/const auto image=live\.freeze\(\)/);
+  assert.match(client,/restored\.restore\(image\)/);
+  assert.equal(client.match(/int main\(/g).length,1);
+  assert.doesNotMatch(client,/Output simulate|\.\.\/|#include "/);
+  const changed=manualProject(link.replace('cxx_std_20','cxx_std_23'),
+      window.replace('WindowCut::action','WindowCut::external'),alarm);
+  assert.match(changed.cmake,/cxx_std_23/);
+  assert.match(changed.client,/WindowCut::external/);
+  assert.throws(()=>manualProject(link,'',alarm),/expected pump/);
+  assert.throws(()=>manualProject('',window,alarm),/SDK link/);
+  assert.throws(()=>manualProject(link,window,alarm.replace('if (optIn)','if (false)')),/alarm example changed/);
+});

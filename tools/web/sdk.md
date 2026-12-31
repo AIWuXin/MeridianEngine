@@ -22,6 +22,17 @@
 
 `verify-rule.ps1` 会在全新目录编译两次双岸示例，分别检查 A 和 B 分支的完工步，再用改过配方的程序尝试读旧档。末行之前应有 `changed=0 old_recipe_rejected=1 restart_equal=1 result=PASS`。输出目录中的 `cmake-source.txt`、`cmake-build.txt` 分别指向临时示例和构建目录。所有验证脚本都可以用 `-OutputDir` 指定包外的新目录。
 
+## 把手册当作一个可运行的项目
+
+[示例程序](manual/client.cpp)把下方的 CMake 接入方式和[时间窗口指南](api/TEMPORAL.md)中的三个代码片段连在一起。它借用闹钟示例的资源注册和存档编码。可以直接复制 `manual` 文件夹，用自己的循环替换 `pump`。[项目文件](manual/CMakeLists.txt)只依赖已安装的 Core。默认验证仍运行上面的三个示例。加上 `-WithManual` 后，还会编译这个项目。
+
+```powershell
+./verify-windows.ps1 -WithManual
+if (!$? -or $LASTEXITCODE) { throw 'manual sample' }
+```
+
+成功时，Release 和 Debug 各有一行 `checkpoint=37 restored_steps=213 events=4 fallback=0.988 commits=9 result=PASS`。暂停时没有消耗逻辑步。第一次推进刚好在 37 保存，改期命令仍在存档中。读回后再用 213 步推进到 250，四个事件依次来自步 37、50、140、230。启用窗口时一共提交 9 次，撤销声明后有 247 次因为缺少声明逐步回退。修改输入后需要同步更新 `main` 中的预期值。
+
 ## 从 0.4.0 升级时验证存档
 
 如果保留了可信的 0.4.0 SDK 解压目录，可以用它和本包执行以下额外测试。两个目录都要有各自的 `sdk` 与 `Rivergate`。脚本会编译两边的示例，请只使用可信的本地开发包。
