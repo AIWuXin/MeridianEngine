@@ -1,7 +1,7 @@
 # Windows x64, PowerShell 7. Each suite writes a fresh group; never overwrite a run.
 [CmdletBinding()]
 param(
-    [ValidateSet('Build','Baseline','Probe','Quick','Endpoints','Off','Pairs','Ablation','Overlap','Sweep','Tune','Parts','Seats','Decisions','Year','Proof','Long','Flight','Owners','GraphicTest','All')]
+    [ValidateSet('Build','Baseline','ReferenceFlight','ReferenceOwners','Probe','Quick','Endpoints','Off','Pairs','Ablation','Overlap','Sweep','Tune','Parts','Seats','Decisions','Year','Proof','Long','Flight','Owners','GraphicTest','All')]
     [string]$Suite='Quick',
     [string]$Build='out/temporal',
     [string]$Results=('out/temporal-data/run-'+[guid]::NewGuid()),
@@ -22,6 +22,7 @@ param(
     [ValidateRange(0,5)][int]$Placement=2,
     [ValidateSet('both','limited','uncapped')][string]$Limiter='both',
     [switch]$ServeSelection,
+    [switch]$PhysicalPrimary,
     [string]$Label=''
 )
 Set-StrictMode -Version Latest
@@ -35,11 +36,16 @@ if (!$PSBoundParameters.ContainsKey('Masks')) {
     if ($Suite -eq 'Proof') {$Masks=@($CandidateMask)}
 }
 if ($Suite -eq 'Proof' -and !$PSBoundParameters.ContainsKey('Widths')) {$Widths=@(1,$CandidateWidth)}
+if ($PhysicalPrimary -and $Suite -notin 'Year','Sweep','Tune','All') {throw 'This suite uses the original affinity'}
+$pin=if ($PhysicalPrimary) {' --physical-primary'} else {''}
 $tag='8a41607faf3e4f6b52174676350d702a7c0a3553'
 $head='1e535d5b949a6b84f6c53eb436f7830db181475f'
 $here=(git -C $source rev-parse HEAD)
 if ($LASTEXITCODE) {throw 'Cannot identify revision'}
 $dirty=[bool](git -C $source status --porcelain --untracked-files=normal)
+if ($Suite -eq 'All' -and !$PSBoundParameters.ContainsKey('Results')) {
+    $Results=Join-Path ([IO.Path]::GetTempPath()) ('meridian-temporal-'+[guid]::NewGuid())
+}
 $dir=([IO.Path]::GetFullPath($Results,(Get-Location).Path))
 $Build=[IO.Path]::GetFullPath($Build,(Get-Location).Path)
 if (!$Baseline) {$Baseline=Join-Path $dir 'isolated'}
@@ -154,7 +160,7 @@ function Invoke-Suite([string]$Kind) {
         New-Reference v040 $tag
         New-Reference head $head
     }
-    if ($Kind -in 'Off','Pairs') {New-Reference v040 $tag}
+    if ($Kind -in 'Off','Pairs','ReferenceFlight','ReferenceOwners') {New-Reference v040 $tag}
     if ($Kind -eq 'Quick') {
         $tests=@('scheduled','windows','renewal_windows','runtime','periodic_stream','matching','regions','local_transit','flow_reference','directions')
         $programs=@('meridian_replay','meridian_competition','meridian_decision_checks','meridian_temporal_lifetime')
@@ -177,6 +183,13 @@ function Invoke-Suite([string]$Kind) {
         Baseline {
             Invoke-Pair @('v040','head')
             Invoke-Day 'original-360' 360 '--runtime' 'v040'
+        }
+        ReferenceFlight {
+            Invoke-Measurement 'flight-v040' observe '30000000 4 3 2 1 1 0 1 1 1 1920 1 0 1 2400 8 6 8 37 10 60 1 12288 1 0 0 --runtime' "$Baseline/build-v040" $tag
+        }
+        ReferenceOwners {
+            $oldLayout=if ($Placement) {2} else {0}
+            Invoke-Measurement 'owners-v040' observe "30000000 4 3 2 1 1 9 1 1 1 1920 1 0 1 2400 8 6 8 37 30 60 4 131072 1 4 1 $oldLayout --runtime" "$Baseline/build-v040" $tag
         }
         Probe {
             Invoke-Measurement 'controls' temporal_probe ''
@@ -207,7 +220,7 @@ function Invoke-Suite([string]$Kind) {
         }
         Year {
             for ($r=1;$r -le $YearRuns;++$r) {
-                Invoke-Day "year-$r" 360 "--temporal $CandidateMask $CandidateWidth --runtime"
+                Invoke-Day "year-$r" 360 ("$pin --temporal $CandidateMask $CandidateWidth --runtime".TrimStart())
             }
         }
         Long {
@@ -251,8 +264,8 @@ function Invoke-Suite([string]$Kind) {
                     foreach($mask in $order) {
                         if ($Kind -eq 'Tune') {
                             # Parameter search only. No storage trial, never eligible for a tier.
-                            Invoke-Measurement "tune-w$w-m$mask-$i" combined "30000000 4 $Lanes $Days 0 2 2 1 0 1 1 1 8 37 $TownLanes --temporal $mask $w --runtime"
-                        } else {Invoke-Day "w$w-m$mask-$i" $Days "--temporal $mask $w --runtime"}
+                            Invoke-Measurement "tune-w$w-m$mask-$i" combined "30000000 4 $Lanes $Days 0 2 2 1 0 1 1 1 8 37 $TownLanes$pin --temporal $mask $w --runtime"
+                        } else {Invoke-Day "w$w-m$mask-$i" $Days ("$pin --temporal $mask $w --runtime".TrimStart())}
                     }
                 }
             }
@@ -264,7 +277,12 @@ function Invoke-Suite([string]$Kind) {
 }
 if ($Suite -eq 'All') {
     if ($Label) {throw 'Use a fresh run directory for All'}
+    if (!$PSBoundParameters.ContainsKey('Placement')) {$Placement=0}
+    if (!$PSBoundParameters.ContainsKey('ServeSelection')) {$ServeSelection=$true}
+    if (!$PSBoundParameters.ContainsKey('GraphicMask')) {$GraphicMask=$CandidateMask}
     & "$PSScriptRoot/temporal-all.ps1" -Build $Build -Results $dir -Baseline $Baseline -Placement $Placement `
-        -CandidateMask $CandidateMask -CandidateWidth $CandidateWidth
+        -CandidateMask $CandidateMask -CandidateWidth $CandidateWidth -GraphicMask $GraphicMask -GraphicWidth $GraphicWidth `
+        -JobMode $JobMode -ServeSelection:$ServeSelection -Lanes $Lanes -TownLanes $TownLanes `
+        -YearRuns $YearRuns -Pairs $Pairs -PhysicalPrimary:$PhysicalPrimary
     if (!$? -or $LASTEXITCODE) {throw 'Temporal acceptance failed'}
 } else {Invoke-Suite $Suite}

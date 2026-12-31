@@ -312,9 +312,11 @@ template<class Solver> void paced(Reference& ref,const fs::path& art,unsigned n,
         std::optional<allocation::Audit> receipt;
         double setup,compute,worker,audit;
         bool recycled;
+        U32 slices;
     };
     U32 observed_ready=0;
-    struct AllocationTime {U32 due,observed;double setup,commit,audit,compute,worker,checked,release;bool recycled;};
+    struct AllocationTime {U32 due,observed;double setup,commit,audit,compute,worker,checked,release;
+        bool recycled;U32 slices;MatchStats outcome;};
     std::vector<AllocationTime> allocations;
     if (jobs) require(n%4000==0,"allocation requires groups of 4000");
     if (jobs && jobs<3) {
@@ -449,11 +451,13 @@ template<class Solver> void paced(Reference& ref,const fs::path& art,unsigned n,
                             }();
                             const auto setup=start.ms();
                             double compute_ms=0;
+                            U32 slices=0;
                             while (!plan.finished() && credit.acquire()) {
                                 Stopwatch slice;
                                 plan.advance(budget);
                                 assignment.add(slice.ms());
                                 compute_ms+=assignment.data.back();
+                                ++slices;
                             }
                             std::optional<allocation::Audit> receipt;
                             double audit=0;
@@ -467,7 +471,7 @@ template<class Solver> void paced(Reference& ref,const fs::path& art,unsigned n,
                                 }
                                 audit=check.ms();
                             }
-                            return Completed{std::move(plan),receipt,setup,compute_ms,start.ms(),audit,recycled};
+                            return Completed{std::move(plan),receipt,setup,compute_ms,start.ms(),audit,recycled,slices};
                         });
                 }
                 if (previous && i%Population::period==Population::period-1) {
@@ -532,6 +536,7 @@ template<class Solver> void paced(Reference& ref,const fs::path& art,unsigned n,
                         require(result->receipt.has_value()==checked,"missing or premature validation");
                         require(result->recycled==(pace.recycle && i+1>Population::period),"invalid storage reuse");
                         plans=std::make_unique<Solver>(std::move(result->plan));
+                        const auto outcome=plans->stats();
                         const auto scheduled_commit=commit.ms();
                         double audit=0,release=0;
                         if (i+1<ticks) {
@@ -546,7 +551,7 @@ template<class Solver> void paced(Reference& ref,const fs::path& art,unsigned n,
                             }
                         }
                         allocations.push_back({i+1,observed_ready,result->setup,scheduled_commit,
-                            audit,result->compute,result->worker,result->audit,release,result->recycled});
+                            audit,result->compute,result->worker,result->audit,release,result->recycled,result->slices,outcome});
                     }
                 } else if (plans && !plans->finished()) {
                     Stopwatch slice;
@@ -896,6 +901,7 @@ template<class Solver> void paced(Reference& ref,const fs::path& art,unsigned n,
                  <<" observed_ready_tick="<<a.observed<<" commit_tick="<<a.due<<" commit_ms="
                  <<a.commit<<" intermediate_audit_ms="<<a.audit
                  <<" worker_audit_ms="<<a.checked<<" release_ms="<<a.release
+                 <<" slices="<<a.slices<<" proposed="<<a.outcome.proposals<<" evicted="<<a.outcome.displacements
                  <<" recycled="<<a.recycled<<'\n';
         Stopwatch final_check;
         allocation::audit(*plans,scattered);

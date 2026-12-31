@@ -12,6 +12,7 @@ namespace lab::bench {
 struct Placement {
     DWORD_PTR owner{},allocation{},drawing{};
     DWORD_PTR workers{},writer{},reserved{};
+    DWORD_PTR physical{},permitted{};
     unsigned layout{};
     meridian::Executor::WorkerSetup setup() const {
         if (!workers) return {};
@@ -66,6 +67,8 @@ struct Placement {
                 out.reserved=core.threads;
             }
         }
+        out.permitted=allowed;
+        out.physical=leading;
         require(out.owner && out.allocation && out.drawing,
                 "placement needs at least three performance cores and one efficiency core");
         if (layout==2) out.drawing=0;

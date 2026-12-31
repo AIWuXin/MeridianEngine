@@ -1,0 +1,322 @@
+--- a/labs/worker_placement.hpp
++++ b/labs/worker_placement.hpp
+@@ -12,60 +12,65 @@
+-struct Placement {
+-    DWORD_PTR owner{},allocation{},drawing{};
+-    DWORD_PTR workers{},writer{},reserved{};
+-    unsigned layout{};
+-    meridian::Executor::WorkerSetup setup() const {
+-        if (!workers) return {};
+-        // The worker thread lives only as long as the local pool. Its
+-        // initial mask expires with that thread, including on failure.
+-        return [mask=workers](std::uint32_t) {
+-            require(SetThreadAffinityMask(GetCurrentThread(),mask)!=0,"cannot place pool worker");
+-        };
+-    }
+-    static Placement choose(unsigned layout) {
+-        DWORD_PTR allowed=0,system=0;
+-        require(GetActiveProcessorGroupCount()==1 &&
+-                GetProcessAffinityMask(GetCurrentProcess(),&allowed,&system),
+-                "placement requires a single accessible processor group");
+-        DWORD bytes=0;
+-        GetLogicalProcessorInformationEx(RelationProcessorCore,nullptr,&bytes);
+-        require(bytes && GetLastError()==ERROR_INSUFFICIENT_BUFFER,"missing core topology");
+-        std::vector<std::byte> buffer(bytes);
+-        auto* const begin=buffer.data();
+-        require(GetLogicalProcessorInformationEx(RelationProcessorCore,
+-                reinterpret_cast<PSYSTEM_LOGICAL_PROCESSOR_INFORMATION_EX>(begin),&bytes),
+-                "cannot query core topology");
+-        struct Core {BYTE efficiency; DWORD_PTR threads;};
+-        std::vector<Core> cores;
+-        BYTE fastest=0;
+-        for (DWORD pos=0;pos<bytes;) {
+-            auto* row=reinterpret_cast<PSYSTEM_LOGICAL_PROCESSOR_INFORMATION_EX>(begin+pos);
+-            require(row->Relationship==RelationProcessorCore && row->Size && row->Size<=bytes-pos &&
+-                    row->Processor.GroupCount==1,"unrecognized core topology");
+-            const auto& proc=row->Processor;
+-            if (const auto mask=proc.GroupMask[0].Mask&allowed) {
+-                cores.push_back({proc.EfficiencyClass,mask});
+-                fastest=std::max(fastest,proc.EfficiencyClass);
+-            }
+-            pos+=row->Size;
+-        }
+-        // Put the two latency-sensitive owners on different physical cores.
+-        // Leave the first fast core free and allow the renderer to migrate
+-        // across the low-power cluster. No change to the other workers.
+-        Placement out;
+-        out.layout=layout;
+-        unsigned fast=0;
+-        DWORD_PTR leading=0,owner_core=0;
+-        for (auto core:cores) {
+-            if (core.efficiency!=fastest) {out.drawing|=core.threads;continue;}
+-            const auto first=DWORD_PTR{1}<<std::countr_zero(core.threads);
+-            ++fast;
+-            leading|=first;
+-            if (fast==2) {out.owner=first;owner_core=core.threads;}
+-            if (fast==3 || (layout==4 && fast>3)) {
+-                out.allocation=first;
+-                out.reserved=core.threads;
+-            }
+-        }
+-        require(out.owner && out.allocation && out.drawing,
+-                "placement needs at least three performance cores and one efficiency core");
+-        if (layout==2) out.drawing=0;
++struct Placement {
++    DWORD_PTR owner{},allocation{},drawing{};
++    DWORD_PTR workers{},writer{},reserved{};
++    DWORD_PTR performance{},physical{},efficiency{},permitted{};
++    unsigned layout{};
++    meridian::Executor::WorkerSetup setup() const {
++        if (!workers) return {};
++        // The worker thread lives only as long as the local pool. Its
++        // initial mask expires with that thread, including on failure.
++        return [mask=workers](std::uint32_t) {
++            require(SetThreadAffinityMask(GetCurrentThread(),mask)!=0,"cannot place pool worker");
++        };
++    }
++    static Placement choose(unsigned layout) {
++        DWORD_PTR allowed=0,system=0;
++        require(GetActiveProcessorGroupCount()==1 &&
++                GetProcessAffinityMask(GetCurrentProcess(),&allowed,&system),
++                "placement requires a single accessible processor group");
++        DWORD bytes=0;
++        GetLogicalProcessorInformationEx(RelationProcessorCore,nullptr,&bytes);
++        require(bytes && GetLastError()==ERROR_INSUFFICIENT_BUFFER,"missing core topology");
++        std::vector<std::byte> buffer(bytes);
++        auto* const begin=buffer.data();
++        require(GetLogicalProcessorInformationEx(RelationProcessorCore,
++                reinterpret_cast<PSYSTEM_LOGICAL_PROCESSOR_INFORMATION_EX>(begin),&bytes),
++                "cannot query core topology");
++        struct Core {BYTE efficiency; DWORD_PTR threads;};
++        std::vector<Core> cores;
++        BYTE fastest=0;
++        for (DWORD pos=0;pos<bytes;) {
++            auto* row=reinterpret_cast<PSYSTEM_LOGICAL_PROCESSOR_INFORMATION_EX>(begin+pos);
++            require(row->Relationship==RelationProcessorCore && row->Size && row->Size<=bytes-pos &&
++                    row->Processor.GroupCount==1,"unrecognized core topology");
++            const auto& proc=row->Processor;
++            if (const auto mask=proc.GroupMask[0].Mask&allowed) {
++                cores.push_back({proc.EfficiencyClass,mask});
++                fastest=std::max(fastest,proc.EfficiencyClass);
++            }
++            pos+=row->Size;
++        }
++        // Put the two latency-sensitive owners on different physical cores.
++        // Leave the first fast core free and allow the renderer to migrate
++        // across the low-power cluster. No change to the other workers.
++        Placement out;
++        out.layout=layout;
++        unsigned fast=0;
++        DWORD_PTR leading=0,owner_core=0;
++        for (auto core:cores) {
++            if (core.efficiency!=fastest) {out.drawing|=core.threads;continue;}
++            const auto first=DWORD_PTR{1}<<std::countr_zero(core.threads);
++            ++fast;
++            leading|=first;
++            if (fast==2) {out.owner=first;owner_core=core.threads;}
++            if (fast==3 || (layout==4 && fast>3)) {
++                out.allocation=first;
++                out.reserved=core.threads;
++            }
++        }
++        out.performance=allowed&~out.drawing;
++        out.permitted=allowed;
++        out.efficiency=out.drawing;
++        out.physical=leading;
++        require(out.owner && out.allocation && out.drawing,
++                "placement needs at least three performance cores and one efficiency core");
++        if (layout==2) out.drawing=0;
+--- a/labs/combined.cpp
++++ b/labs/combined.cpp
+@@ -6,68 +6,89 @@
+-#include "temporal_clock.hpp"
+-#include "temporal_history.hpp"
+-#include "comparison.hpp"
+-#endif
+-#include <filesystem>
+-
+-int main(int argc, char** argv) try {
+-    using namespace lab;
+-    Stopwatch process;
+-#ifndef MERIDIAN_SS_REFERENCE
+-    const bool registered=argc>1 && std::string_view(argv[argc-1])=="--runtime";
+-    if (registered) --argc;
+-    const auto temporal=Temporal::parse(argc,argv);
+-    const bool check_history=argc>1 && std::string_view(argv[argc-1])=="--history";
+-    if (check_history) --argc;
+-#endif
+-    namespace fs = std::filesystem;
+-    auto rows = argc > 1 ? number(argv[1],100'000,60'000'000) : 1'200'000u;
+-    auto n = argc > 2 ? number(argv[2],1,16) : 1u;
+-    auto lanes = argc > 3 ? number(argv[3],1,32) : 1u;
+-#ifdef MERIDIAN_SS_REFERENCE
+-    constexpr U32 max_days=360;
+-#else
+-    constexpr U32 max_days=BridgePlan::max_days;
+-#endif
+-    auto days = argc > 4 ? number(argv[4],1,max_days) : 1u;
+-    const Tick steps=Tick{days}*Population::period;
+-    const bool checkpoint = argc > 5 && number(argv[5],0,1);
+-    const auto regional=argc>6?number(argv[6],0,2):0u;
+-    const auto trace=argc>7?number(argv[7],0,2):0u;
+-    const auto workshops=argc>8?number(argv[8],0,2):0u;
+-    const bool prepared=argc>9 && number(argv[9],0,1);
+-    const bool local=argc>10 && number(argv[10],0,1);
+-    const bool basins=argc>11 && number(argv[11],0,1);
+-    const bool expanded=argc>12 && number(argv[12],0,1);
+-#ifdef MERIDIAN_SS_REFERENCE
+-    require(argc<=13,"unexpected reference argument");
+-    constexpr Tick checkpoint_tick=110;
+-#else
+-    const Methods methods{argc>13?number(argv[13],1,65536):12,
+-                          argc>14?number(argv[14],0,Methods::supported):Methods::defaults};
+-    const auto town_lanes=argc>15?number(argv[15],0,lanes-1):0u;
+-    const Tick checkpoint_tick=argc>16?number(argv[16],1,static_cast<U32>(steps-1)):110;
+-    require(argc<=17 && (!town_lanes || local) && (argc<=16 || checkpoint),"unexpected combined argument");
+-    methods.validate();
+-#endif
+-    const auto path = fs::current_path() / "meridian-benchmark.archive";
+-    if (checkpoint) require(!fs::exists(path), "benchmark path occupied");
+-    std::cout << "combined seed=" << Population::seed << " rows=" << rows << " cities=" << n
+-              << " lanes=" << lanes << " days=" << days << " reload=" << checkpoint
+-              << " regions=" << regional << " trace=" << trace << " workshops="<<workshops<<" prepared="<<prepared<<" local="<<local<<" basins="<<basins;
+-    if (expanded) std::cout<<" capital=1";
+-#ifndef MERIDIAN_SS_REFERENCE
+-    methods.print();
+-    std::cout<<" main_lanes="<<lanes-town_lanes<<" town_lanes="<<town_lanes;
+-    if (argc>16) std::cout<<" checkpoint_tick="<<checkpoint_tick;
+-#endif
+-    std::cout<<" warmup_ticks=0" << std::endl;
+-#ifdef MERIDIAN_SS_REFERENCE
+-    Executor pool(lanes);
+-#else
+-    require(!temporal.enabled(Temporal::windows) || registered,"windows need the registered host");
+-    temporal.print();
+-    Execution dispatch(lanes,town_lanes,registered,temporal.enabled(Temporal::split),
+-                       temporal.enabled(Temporal::flows),temporal.policy());
+-    auto& pool=dispatch.main;
+-#endif
+-    auto w = std::make_unique<Scenario>();
++#include "temporal_clock.hpp"
++#include "temporal_history.hpp"
++#include "comparison.hpp"
++#ifdef _WIN32
++#include "worker_placement.hpp"
++#endif
++#endif
++#include <filesystem>
++
++int main(int argc, char** argv) try {
++    using namespace lab;
++    Stopwatch process;
++#ifndef MERIDIAN_SS_REFERENCE
++    const bool registered=argc>1 && std::string_view(argv[argc-1])=="--runtime";
++    if (registered) --argc;
++    const auto temporal=Temporal::parse(argc,argv);
++    const bool check_history=argc>1 && std::string_view(argv[argc-1])=="--history";
++    if (check_history) --argc;
++#endif
++    namespace fs = std::filesystem;
++    auto rows = argc > 1 ? number(argv[1],100'000,60'000'000) : 1'200'000u;
++    auto n = argc > 2 ? number(argv[2],1,16) : 1u;
++    auto lanes = argc > 3 ? number(argv[3],1,32) : 1u;
++#ifdef MERIDIAN_SS_REFERENCE
++    constexpr U32 max_days=360;
++#else
++    constexpr U32 max_days=BridgePlan::max_days;
++#endif
++    auto days = argc > 4 ? number(argv[4],1,max_days) : 1u;
++    const Tick steps=Tick{days}*Population::period;
++    const bool checkpoint = argc > 5 && number(argv[5],0,1);
++    const auto regional=argc>6?number(argv[6],0,2):0u;
++    const auto trace=argc>7?number(argv[7],0,2):0u;
++    const auto workshops=argc>8?number(argv[8],0,2):0u;
++    const bool prepared=argc>9 && number(argv[9],0,1);
++    const bool local=argc>10 && number(argv[10],0,1);
++    const bool basins=argc>11 && number(argv[11],0,1);
++    const bool expanded=argc>12 && number(argv[12],0,1);
++#ifdef MERIDIAN_SS_REFERENCE
++    require(argc<=13,"unexpected reference argument");
++    constexpr Tick checkpoint_tick=110;
++#else
++    const Methods methods{argc>13?number(argv[13],1,65536):12,
++                          argc>14?number(argv[14],0,Methods::supported):Methods::defaults};
++    const auto town_lanes=argc>15?number(argv[15],0,lanes-1):0u;
++    const Tick checkpoint_tick=argc>16?number(argv[16],1,static_cast<U32>(steps-1)):110;
++    require(argc<=17 && (!town_lanes || local) && (argc<=16 || checkpoint),"unexpected combined argument");
++    methods.validate();
++#endif
++    const auto path = fs::current_path() / "meridian-benchmark.archive";
++    if (checkpoint) require(!fs::exists(path), "benchmark path occupied");
++    std::cout << "combined seed=" << Population::seed << " rows=" << rows << " cities=" << n
++              << " lanes=" << lanes << " days=" << days << " reload=" << checkpoint
++              << " regions=" << regional << " trace=" << trace << " workshops="<<workshops<<" prepared="<<prepared<<" local="<<local<<" basins="<<basins;
++    if (expanded) std::cout<<" capital=1";
++#ifndef MERIDIAN_SS_REFERENCE
++    methods.print();
++    std::cout<<" main_lanes="<<lanes-town_lanes<<" town_lanes="<<town_lanes;
++    if (argc>16) std::cout<<" checkpoint_tick="<<checkpoint_tick;
++#endif
++    std::cout<<" warmup_ticks=0" << std::endl;
++#ifdef MERIDIAN_SS_REFERENCE
++    Executor pool(lanes);
++#else
++    require(!temporal.enabled(Temporal::windows) || registered,"windows need the registered host");
++    temporal.print();
++    Executor::WorkerSetup setup;
++#ifdef _WIN32
++    const auto layout=temporal.flags>>19;
++    std::optional<bench::OnCores> owner;
++    if (layout) {
++        const auto shape=bench::Placement::choose(2);
++        const auto first=lanes-town_lanes;
++        const auto primary=layout==3?shape.performance:shape.physical;
++        const auto town=layout==1?shape.permitted&~shape.physical:layout==4?shape.efficiency:shape.permitted;
++        const auto owner_mask=layout>=3?shape.owner:primary;
++        owner.emplace(owner_mask);
++        std::cout<<"layout="<<layout<<" primary_mask="<<primary<<" town_mask="<<town
++                 <<" owner_mask="<<owner_mask<<std::endl;
++        setup=[=](U32 i){
++            require(SetThreadAffinityMask(GetCurrentThread(),i<first?primary:town)!=0,"pinning worker");
++        };
++    }
++#endif
++    Execution dispatch(lanes,town_lanes,registered,temporal.enabled(Temporal::split),
++                       temporal.enabled(Temporal::flows),temporal.policy(),setup);
++    auto& pool=dispatch.main;
++#endif
++    auto w = std::make_unique<Scenario>();
+--- a/labs/temporal.hpp
++++ b/labs/temporal.hpp
+@@ -8,7 +8,7 @@
+-struct Temporal {
+-    static constexpr U32 pages=1,stream=2,route=4,streets=8,transfers=16,windows=32,split=64,gates=128,cohorts=256,flows=512,lending=1024,arrivals=2048;
+-    static constexpr U32 queues=4096,packs=8192,converge=16384,early=32768,splice=65536,indexed=131072,directions=262144;
+-    static constexpr U32 supported=pages|stream|route|streets|transfers|windows|split|gates|cohorts|flows|lending|arrivals|queues|packs|converge|early|splice|indexed|directions;
+-    U32 flags{},width=1;
+-    bool enabled(U32 bit) const noexcept {return (flags&bit)!=0;}
+-    WorkerLending policy() const noexcept {
++struct Temporal {
++    static constexpr U32 pages=1,stream=2,route=4,streets=8,transfers=16,windows=32,split=64,gates=128,cohorts=256,flows=512,lending=1024,arrivals=2048;
++    static constexpr U32 queues=4096,packs=8192,converge=16384,early=32768,splice=65536,indexed=131072,directions=262144;
++    static constexpr U32 supported=pages|stream|route|streets|transfers|windows|split|gates|cohorts|flows|lending|arrivals|queues|packs|converge|early|splice|indexed|directions|(7u<<19);
++    U32 flags{},width=1;
++    bool enabled(U32 bit) const noexcept {return (flags&bit)!=0;}
++    WorkerLending policy() const noexcept {
+--- a/tools/check-temporal.cjs
++++ b/tools/check-temporal.cjs
+@@ -465,7 +465,7 @@
+-  const mode=/ --temporal (\d+) (\d+)(?= (?:--uncapped )?--runtime(?:-ss)?$|$)/.exec(info.args);
+-  if (mode) {
+-    const mask=integer(mode[1]),width=integer(mode[2]);
+-    assert.ok(mask<=524287 && (!(mask&512) || (mask&64)) && (!(mask&64) || (mask&32)) && width>=1 && width<=256 && ['replay','combined','observe'].includes(info.program));
+-    if (mask&65536) assert.ok(mask&16384,'combining groups requires a converging frontier');
+-    if (mask&32768) assert.ok((mask&1024) && (mask&64),'chain lending requires a parallel window');
+-    if (mask) match(one(data,'temporal_mask='),{temporal_mask:mask,max_width:width});
++  const mode=/ --temporal (\d+) (\d+)(?= (?:--uncapped )?--runtime(?:-ss)?$|$)/.exec(info.args);
++  if (mode) {
++    const mask=integer(mode[1]),width=integer(mode[2]);
++    assert.ok(mask<=4194303 && (!(mask&512) || (mask&64)) && (!(mask&64) || (mask&32)) && width>=1 && width<=256 && ['replay','combined','observe'].includes(info.program));
++    if (mask&65536) assert.ok(mask&16384,'combining groups requires a converging frontier');
++    if (mask&32768) assert.ok((mask&1024) && (mask&64),'chain lending requires a parallel window');
++    if (mask) match(one(data,'temporal_mask='),{temporal_mask:mask,max_width:width});

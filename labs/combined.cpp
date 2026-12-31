@@ -6,6 +6,9 @@
 #include "temporal_clock.hpp"
 #include "temporal_history.hpp"
 #include "comparison.hpp"
+#ifdef _WIN32
+#include "worker_placement.hpp"
+#endif
 #endif
 #include <filesystem>
 
@@ -16,6 +19,10 @@ int main(int argc, char** argv) try {
     const bool registered=argc>1 && std::string_view(argv[argc-1])=="--runtime";
     if (registered) --argc;
     const auto temporal=Temporal::parse(argc,argv);
+#ifdef _WIN32
+    const bool physical=argc>1 && std::string_view(argv[argc-1])=="--physical-primary";
+    if (physical) --argc;
+#endif
     const bool check_history=argc>1 && std::string_view(argv[argc-1])=="--history";
     if (check_history) --argc;
 #endif
@@ -66,8 +73,29 @@ int main(int argc, char** argv) try {
 #else
     require(!temporal.enabled(Temporal::windows) || registered,"windows need the registered host");
     temporal.print();
+    Executor::WorkerSetup setup;
+#ifdef _WIN32
+    // Optional lab-only experiment. One logical processor on each fast
+    // core for the primary pool. The other pool may use the rest of the
+    // process mask, including siblings. No CPU or thread priority changes.
+    std::optional<bench::OnCores> owner;
+    if (physical) {
+        const auto shape=bench::Placement::choose(2);
+        const auto first=lanes-town_lanes;
+        const auto primary=shape.physical;
+        const auto town=shape.permitted&~primary;
+        require(registered && first && town_lanes && temporal.enabled(Temporal::windows) && town,
+                "primary placement needs a split runtime window");
+        owner.emplace(primary);
+        std::cout<<"layout=1 primary_mask="<<primary<<" town_mask="<<town
+                 <<" owner_mask="<<primary<<std::endl;
+        setup=[=](U32 i){
+            require(SetThreadAffinityMask(GetCurrentThread(),i<first?primary:town)!=0,"pinning worker");
+        };
+    }
+#endif
     Execution dispatch(lanes,town_lanes,registered,temporal.enabled(Temporal::split),
-                       temporal.enabled(Temporal::flows),temporal.policy());
+                       temporal.enabled(Temporal::flows),temporal.policy(),setup);
     auto& pool=dispatch.main;
 #endif
     auto w = std::make_unique<Scenario>();

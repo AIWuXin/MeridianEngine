@@ -162,6 +162,8 @@ function observation(data,info,result,mask=0,width=1) {
   if (owners) {
     assert.equal(jobs.length,days);
     const durations=jobs.map(x=>number(x.commit_ms));
+    if (+a[0]===30000000 && +a[6]>=4 && +a[22]===131072)
+      match(one(data,'concurrent_allocation '),{n:471*days});
     for (const [i,row] of jobs.entries()) {
       assert.ok(+row.worker_ms>=+row.compute_ms && +row.compute_ms>0 && +row.commit_ms>=0);
       assert.equal(+row.commit_tick,(i+1)*6000);
@@ -240,9 +242,19 @@ function windowRun(data,info,mask,width) {
   assert.ok(days>0 && days<=96000 && lanes>side && lanes<=32);
   const checkpoint=h.checkpoint_tick?' '+h.checkpoint_tick:'';
   const tune=info.name.startsWith('tune-');
+  const physical=info.args.includes(' --physical-primary --temporal ');
+  const oldLayout=mask>>>19;
+  if (physical || oldLayout) {
+    assert.ok(side && (!oldLayout || (tune && !physical && oldLayout<=4)),'unknown placement');
+    const layout=one(data,'layout=');
+    match(layout,{layout:oldLayout||1});
+    const [first,other,owner]=[layout.primary_mask,layout.town_mask,layout.owner_mask].map(BigInt);
+    assert.ok(first>0n && other>0n && owner>0n);
+    if (+layout.layout===1) assert.ok(owner===first && !(first&other),'overlapping primary masks');
+  } else assert.equal(data.all('layout=').length,0);
   const reloads=tune?0:1;
   if (tune) assert.ok(days<360 && !checkpoint);
-  assert.equal(info.args,'30000000 4 '+lanes+' '+days+' '+reloads+' 2 2 1 0 1 1 1 8 37 '+side+checkpoint+' --temporal '+mask+' '+width+' --runtime');
+  assert.equal(info.args,'30000000 4 '+lanes+' '+days+' '+reloads+' 2 2 1 0 1 1 1 8 37 '+side+checkpoint+(physical?' --physical-primary':'')+' --temporal '+mask+' '+width+' --runtime');
   match(h,{seed:464384013,rows:30000000,cities:4,reload:reloads,regions:2,trace:2,workshops:1,prepared:0,
     local:1,basins:1,capital:1,grain:8,flags:37,main_lanes:lanes-side,warmup_ticks:0});
   match(one(data,'regions='),{regions:30000,anchored_commuters:12000000,integrated_person_ticks:n*30000000});
@@ -341,7 +353,7 @@ function windowRun(data,info,mask,width) {
   }
   close(events.events_per_s,(+events.releases+ +events.arrivals+ +events.completions)*1000/wall,1);
   return {label:info.name,program:info.program,runtime:true,tune,lanes,side,grain:8,flags:37,steps:n,mask,width,
-    hz,worst,windows,us:wall*1000/n,batches,p50,p95,p99,max,joins:+s.joins,singles,digest:audit.digest,
+    physical,hz,worst,windows,us:wall*1000/n,batches,p50,p95,p99,max,joins:+s.joins,singles,digest:audit.digest,
     events:+events.events_per_s,wall:info.wall,cpu:info.cpu,peakMiB:Math.round(Math.max(info.peakBytes,
       ...data.all('process ').map(p=>number(p.peak_working_set_bytes)))/1048576)};
 }
@@ -465,7 +477,8 @@ function check(entry) {
   const mode=/ --temporal (\d+) (\d+)(?= (?:--uncapped )?--runtime(?:-ss)?$|$)/.exec(info.args);
   if (mode) {
     const mask=integer(mode[1]),width=integer(mode[2]);
-    assert.ok(mask<=524287 && (!(mask&512) || (mask&64)) && (!(mask&64) || (mask&32)) && width>=1 && width<=256 && ['replay','combined','observe'].includes(info.program));
+    assert.ok(mask<=4194303 && (!(mask&512) || (mask&64)) && (!(mask&64) || (mask&32)) && width>=1 && width<=256 && ['replay','combined','observe'].includes(info.program));
+    if (mask>524287) assert.ok(info.program==='combined' && (mask&32) && info.name.startsWith('tune-'));
     if (mask&65536) assert.ok(mask&16384,'combining groups requires a converging frontier');
     if (mask&32768) assert.ok((mask&1024) && (mask&64),'chain lending requires a parallel window');
     if (mask) match(one(data,'temporal_mask='),{temporal_mask:mask,max_width:width});
@@ -516,6 +529,12 @@ function writePack(target,entries) {
   fs.writeFileSync(target,entries.map(({info,raw})=>'@@run '+JSON.stringify(info)+'\n'+raw.trimEnd()+'\n').join(''),{flag:'wx'});
 }
 function main(args) {
+  if (args[0]==='--report') {
+    assert.equal(args.length,2,'--report manifest.json');
+    const summary=require('./temporal-report.cjs').report(args[1]);
+    console.log(JSON.stringify(summary,null,2));
+    return;
+  }
   const pack=args[0]==='--pack'?args.splice(0,2)[1]:null;
   assert.ok(args.length,'node tools/check-temporal.cjs [--pack file.sslog] group ...');
   const entries=args.flatMap(ss.readGroup).sort((a,b)=>a.info.utc.localeCompare(b.info.utc));
@@ -523,5 +542,5 @@ function main(args) {
   else for (const row of verify(entries)) console.log(JSON.stringify(row));
   console.log('validated='+entries.length);
 }
-if (require.main===module) main(process.argv.slice(2));
 module.exports={check,verify,writePack,describe,validatePairs,history,townBoundaries,rejectionPairs};
+if (require.main===module) main(process.argv.slice(2));

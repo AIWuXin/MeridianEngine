@@ -1,0 +1,330 @@
+'use strict';
+// Parse the actual logs again. A manifest only identifies files, never
+// provides measurements, expected speeds or verdicts.
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const ss=require('./check-ss.cjs');
+const t=require('./check-temporal.cjs');
+const v040='8a41607faf3e4f6b52174676350d702a7c0a3553';
+const n=2160000;
+const sha=/^[A-Fa-f0-9]{64}$/;
+const load=file=>JSON.parse(fs.readFileSync(file,'utf8').replace(/^\uFEFF/,''));
+const num=x=>{
+  assert.ok(x!=null && x!=='' && Number.isFinite(+x),'invalid measurement '+x);
+  return +x;
+};
+const numbers=(row,fields)=>Object.fromEntries(fields.split(' ').map(k=>[k,num(row[k])]));
+const count=(array,len,why)=>assert.equal(array.length,len,why);
+function one(list,why) {
+  count(list,1,why);
+  return list[0];
+}
+function checkRow(row,expected) {
+  for (const [k,v] of Object.entries(expected)) assert.equal(row[k],String(v),k);
+}
+function sorted(entries) {
+  return [...entries].sort((a,b)=>a.info.utc.localeCompare(b.info.utc));
+}
+function consistent(entries,field) {
+  const values=new Set(entries.map(e=>e.info[field]));
+  assert.equal(values.size,1,'different '+field);
+  return values.values().next().value;
+}
+function executions(entries) {
+  const times=new Set();
+  for (const {info} of entries) {
+    assert.ok(Number.isFinite(Date.parse(info.utc)) && !times.has(info.utc),'reused process timestamp');
+    times.add(info.utc);
+    assert.match(info.binary,sha);
+    assert.match(info.revision,/^[a-f0-9]{40}$/);
+    assert.equal(info.dirty,false,'formal run requires an identified source tree');
+    assert.ok(num(info.wall)>0 && num(info.cpu)>0);
+    // An auxiliary sub-second test can exit before the process sampler.
+    assert.ok(num(info.peakBytes)>0 || (info.name==='local-history' && info.wall<1));
+  }
+  for (const program of new Set(entries.map(e=>e.info.program)))
+    consistent(entries.filter(e=>e.info.program===program),'binary');
+  return consistent(entries,'revision');
+}
+function measured(entry) {
+  return {entry,info:entry.info,data:ss.parse(entry.raw),row:t.check(entry)};
+}
+function baseline(entry) {
+  const {info,row,data}=measured(entry);
+  assert.equal(info.revision,v040);
+  assert.equal(info.dirty,false);
+  assert.equal(info.args,'30000000 4 8 360 1 2 2 1 0 1 1 1 8 37 6 --runtime');
+  assert.ok(row.runtime && row.steps===n && row.digest==='10000152939697370900');
+  const windows=data.all('ss_window_day=');
+  count(windows,12,'original windows');
+  const hz=windows.map((w,i)=>{
+    checkRow(w,{ss_window_day:30*(i+1),steps:180000});
+    return num(w.steps_per_s);
+  });
+  const time=numbers(data.last,'initialize_ms advance_wall_ms advance_cpu_ms save_ms load_ms checkpoint_excluded_ms audit_ms program_ms');
+  return {...row,windows:hz,worst:Math.min(...hz),time};
+}
+function shortPairs(entries,reference) {
+  const ordered=sorted(entries),size=ordered.length/3;
+  assert.ok(Number.isInteger(size) && size>=5,'short measurement count');
+  const original='30000000 4 8 1 1 2 2 1 0 1 1 1 8 37 6 ';
+  const parameters=reference.info.args.split(' --temporal ')[1];
+  const off=t.validatePairs(ordered,'v040','off',size);
+  const fast=t.validatePairs(ordered,'v040','candidate',size);
+  for (const {info} of ordered) {
+    const mode=info.name.split('-')[0];
+    assert.equal(info.args,original+(mode==='candidate'?'--temporal '+parameters:'--runtime'));
+    if (mode==='v040') {
+      assert.equal(info.revision,v040);
+      assert.equal(info.dirty,false);
+    } else assert.equal(info.binary,reference.info.binary);
+  }
+  assert.match(consistent(ordered.filter(e=>e.info.name.startsWith('v040-')),'binary'),sha);
+  return {...fast,off:off.off,oldRatio:off.ratio,investigate:off.ratio<.95};
+}
+function hostWindows(data) {
+  return data.all('temporal_day=').map(r=>{
+    const h=numbers(r,'cpu_ms wall_ms commits capacity_ms busy_incl_save_ms process_incl_save_ms other_pct');
+    assert.ok(h.capacity_ms>0 && h.busy_incl_save_ms>=h.process_incl_save_ms-50 &&
+              h.busy_incl_save_ms<=h.capacity_ms+50 && h.process_incl_save_ms>=h.cpu_ms-.001);
+    const external=Math.max(0,h.busy_incl_save_ms-h.process_incl_save_ms)*100/h.capacity_ms;
+    assert.ok(Math.abs(h.other_pct-external)<.001,'load and CPU counters disagree');
+    return h;
+  });
+}
+function year(entry,original) {
+  const {info,row,data}=measured(entry);
+  assert.ok(!row.tune && row.program==='combined' && row.runtime && row.steps===n && row.mask && row.width>1);
+  assert.equal(row.digest,'10000152939697370900');
+  ss.equalRun(data,ss.parse(original.raw));
+  count(row.windows,12,'year windows');
+  const counters=numbers(data.row('window_exec='),'ranges singles range_ticks primary_ticks batch_calls batch_ticks town_owners town_wakes town_blocks assisted_ranges loans runtime_events');
+  const phase=numbers(data.row('phase_totals_ms='),'input people city region jobs primary town tail_wait finish');
+  const cuts=data.row('window_cuts=');
+  const totals=numbers(data.row('releases='),'releases arrivals completions');
+  assert.deepEqual(totals,{releases:30926964040,arrivals:8600222604,completions:2700000000});
+  const work={...counters,...totals,...numbers(data.row('city_streams='),'skipped_city_ticks consumed_arrivals'),
+    ...numbers(data.row('shared_after_load='),'ordered_releases packed_moves batched_directions'),
+    ...numbers(data.row('route_index='),'via_hubs queries'),indexedTransfers:num(data.last.indexed_transfers)};
+  const time=numbers(data.last,'initialize_ms advance_wall_ms advance_cpu_ms commit_ms host_ms checkpoint_excluded_ms checkpoint_cpu_ms save_ms load_ms audit_ms program_ms');
+  const host=hostWindows(data);
+  const excluded=host.reduce((sum,h)=>sum+h.process_incl_save_ms-h.cpu_ms,0);
+  assert.ok(Math.abs(excluded-time.checkpoint_cpu_ms)<.001,'checkpoint CPU');
+  assert.equal(row.batches,row.joins,'expected two partitions');
+  return {...row,work,time,phase,cuts,host,binary:info.binary,utc:info.utc,
+    singleFraction:row.singles/row.steps,
+    fallbackFraction:(+cuts.missing+ +cuts.dependency+ +cuts.stale)/row.batches};
+}
+function judge(years) {
+  assert.ok(years.length>=2,'two separate years required');
+  for (const row of years) {
+    count(row.windows,12,'year windows');
+    assert.ok(num(row.hz)>0 && row.windows.every(x=>num(x)>0));
+  }
+  const floor=Math.min(...years.flatMap(r=>[r.hz,...r.windows]));
+  const tiers=[5000,10000,20000].map(target=>{
+    const average=years.every(r=>r.hz>=target);
+    const misses=years.flatMap((row,i)=>row.windows.flatMap((hz,j)=>hz<target?[{run:i+1,day:(j+1)*30,hz}]:[]));
+    return {target,sustained:average && !misses.length,average,misses,requiredSpeedup:Math.max(1,target/floor)};
+  });
+  return {floor,tiers};
+}
+function repeated(entries,original) {
+  executions(entries);
+  consistent(entries,'args');
+  const evidence=new Set();
+  let last=0;
+  const years=sorted(entries).map((entry,i)=>{
+    const {info,raw}=entry;
+    assert.equal(info.name,'year-'+(i+1));
+    const stop=Date.parse(info.utc);
+    assert.ok(stop-num(info.wall)*1000>=last-100,'overlapping years');
+    last=stop;
+    assert.ok(!evidence.has(raw.trim()),'duplicate year log');
+    evidence.add(raw.trim());
+    return year(entry,original);
+  });
+  return {years,...judge(years)};
+}
+function proofs(entries,configuration) {
+  count(entries,4,'two lengths on each reference');
+  const {lanes,side,width,mask}=configuration;
+  const rows=entries.map(measured);
+  for (const oracle of [false,true]) for (const size of [1,width]) {
+    const {row,info,data}=one(rows.filter(x=>x.row.oracle===oracle && x.row.width===size),'missing differential');
+    const mode=oracle?'--runtime-ss':'--runtime';
+    assert.equal(info.args,'30000000 '+lanes+' 1 3 6000 8 37 '+side+' --temporal '+mask+' '+size+' '+mode);
+    assert.equal(row.rows,30000000);
+    checkRow(data.last,{steps:6000,admissions:87135767,arrivals:23671257,completions:7500000,
+      snapshots:13,reads:2,compared_bytes:30748981587,differences:0});
+    checkRow(data.row('compared_event_steps='),{compared_event_steps:6000});
+    if (size>1) assert.ok(row.fast>0 && row.calls<6000);
+  }
+  const receipts=rows.map(({data})=>data.all('checkpoint=').map(c=>[c.checkpoint,c.byte_equal]));
+  for (const list of receipts.slice(1)) assert.deepEqual(list,receipts[0]);
+  return rows.map(({row,data})=>({...row,...numbers(data.last,'arrivals completions snapshots reads differences')}));
+}
+function decisions(entries) {
+  const rows=entries.map(measured);
+  const candidate=one(rows.filter(x=>x.info.args==='30000000 4 4 1 131072 8'),'candidate decision log');
+  return rows.map(({row,data,info})=>{
+    assert.match(info.args,/^30000000 4 4 1 131072 (5|7|8)$/);
+    checkRow(data.last,{verified_slices:471,verified_evictions:20827595,verified_decisions:61677836,
+      compared_choices:120000000,compared_offers:61677836,final_rows:30000000,differences:0});
+    assert.equal(row.digest,candidate.row.digest);
+    const [parallel,extrema]=t.rejectionPairs(data);
+    return {...row,order:+data.last.order,parallelAudit:parallel,extremaAudit:extrema};
+  });
+}
+function groupMetrics(data) {
+  const sample=prefix=>numbers(data.row(prefix),'n p50_ms p95_ms p99_ms max_ms');
+  const times={
+    ...numbers(data.row('paced_ticks='),'initialize_ms advance_ms advance_cpu_ms published frames missed_before_end longest_gap_ms with_save_drain_hz'),
+    ...numbers(data.row('mode=paced '),'frame_slots skipped_publications elapsed_s'),
+    ...numbers(data.row('checkpoint_byte_equal='),'capture_ms capture_submit_ms finish_seen_ms save_join_ms physical_bytes'),
+    ...numbers(data.row('probe='),'issued confirmed pending pending_ms'),
+    offline_ms:data.last.offline_ms==null?null:num(data.last.offline_ms),
+    final_state_ms:data.last.final_state_ms==null?null:num(data.last.final_state_ms)
+  };
+  if (data.all('limiter=').length)
+    Object.assign(times,numbers(data.row('limiter='),'pacing_ms wait_calls render_waits compared_boundaries'));
+  const days=data.all('paced_day=').map(d=>numbers(d,'day_wall_ms day_hz day_engine_ms day_publication_ms'));
+  const selection=data.all('selection_views=')[0];
+  const moves=data.all('assignment_mode=').map(d=>
+    numbers(d,'setup_ms compute_ms worker_ms worker_audit_ms permit_and_overhead_ms commit_ms intermediate_audit_ms release_ms'));
+  return {times,daysMeasured:days,workerMeasured:moves,frame:sample('paced_frame '),
+    ...(selection?{views:numbers(selection,'held_published held_rendered stage_ms echo_ms next_pending next_pending_max_ms')}:{}),
+    ...(data.all('input_to_committed_frame ').length?{committed:sample('input_to_committed_frame ')}:{})};
+}
+function displays(entries,owners,mask) {
+  count(entries,2,'one limited and one uncapped display run');
+  const runs=entries.map(measured);
+  const pair={};
+  let args;
+  for (const uncapped of [false,true]) {
+    const {info,row,data}=one(runs.filter(x=>x.row.uncapped===uncapped),'limiter policy');
+    assert.equal(row.owners,owners);
+    assert.equal(row.days,owners?30:10);
+    assert.equal(row.mask,mask);
+    const options=info.args.replace(' --uncapped --runtime',' --runtime');
+    if (args) assert.equal(options,args,'display settings changed with limiter');
+    args=options;
+    const p=options.split(' ');
+    assert.deepEqual(p.slice(0,15),['30000000','4','3','2','1','1',owners?'13':'0','1','1','1','1920','1','0','1','2400']);
+    assert.deepEqual(p.slice(17,21),['8','37',owners?'30':'10','60']);
+    if (owners) {
+      assert.deepEqual(p.slice(21,26),['4','131072','1','4','1']);
+      assert.match(p[26],/^[0-5]$/);
+      assert.equal(p[27],'--serve-selection');
+      checkRow(data.row('concurrent_allocation '),{n:14130});
+      for (const item of data.all('assignment_mode=')) checkRow(item,{slices:471,proposed:61677836,evicted:20827595});
+    } else assert.deepEqual(p.slice(21,26),['1','12288','1','0','0']);
+    assert.equal(p[owners?28:26],'--temporal');
+    checkRow(data.row('limiter='),{limiter:uncapped?'none':'deadline',compared_boundaries:row.steps});
+    const actual=groupMetrics(data);
+    assert.ok(actual.times.physical_bytes>0 && actual.times.capture_ms>0 && actual.times.save_join_ms>=0);
+    const throughput=owners?{stable2000:row.at2000===30,stable500x:row.min>=10000,stable1000x:row.min>=20000}:{};
+    pair[uncapped?'uncapped':'limited']={...row,...actual,...throughput};
+  }
+  return pair;
+}
+function oldDisplay(entry,owners) {
+  const {info,row,data}=measured(entry);
+  assert.equal(info.revision,v040);
+  assert.ok(!info.dirty && row.owners===owners && row.lanes===8 && row.side===6 && !row.uncapped);
+  assert.equal(row.days,owners?30:10);
+  assert.equal(info.args.split(' ')[6],owners?'9':'0');
+  return {...row,...groupMetrics(data)};
+}
+function longRun(entries,extended,horizon,configuration) {
+  count(entries,2,'both longevity scopes');
+  const town=measured(one(entries.filter(e=>e.info.program==='temporal_lifetime'),'town'));
+  const planet=measured(one(entries.filter(e=>e.info.program==='combined'),'planet'));
+  assert.equal(town.info.args,'96000');
+  const {lanes,side,width,mask}=configuration;
+  assert.equal(planet.info.args,'30000000 4 '+lanes+' 513 1 2 2 1 0 1 1 1 8 37 '+side+' 3070500 --temporal '+mask+' '+width+' --runtime');
+  const ref=measured(one(extended,'old extended'));
+  assert.equal(ref.info.args,'30000000 4 8 513 1 2 2 1 0 1 1 1 8 37 6 3070500 --runtime');
+  const local=measured(one(horizon.filter(e=>e.info.program==='settlements'),'old local horizon'));
+  assert.equal(local.info.args,'1 4 1 96000 0 250 1 0 8 0 37');
+  ss.equalRun(planet.data,ref.data);
+  const history=t.history(planet.data);
+  assert.deepEqual(history,t.history(ref.data),'different segment, checkpoint or continuation');
+  const cuts=t.townBoundaries(town.data);
+  assert.deepEqual(cuts,t.townBoundaries(local.data),'different local boundary');
+  return {planet:planet.row,segments:history.segments.length,restart:history.restart,
+    planetReference:ref.row,town:town.row,townBoundaries:cuts.length,townReference:local.row};
+}
+const runs=['pairs','fixed','years','proof','endpoints','decisions','flight','owners','long'];
+const groups=[...runs,'original','originalFlight','originalOwners','extended','horizon'];
+function environment(entries,record,revision) {
+  let hardware;
+  const samples={};
+  for (const group of runs) {
+    const env=record[group];
+    assert.ok(env && env.base===revision && env.dirty===false,'unexpected source state '+group);
+    assert.ok(env.configuration.startsWith('Release x64') && env.compiler && env.flags.length>=2);
+    assert.ok(num(env.loadPct)>=0 && num(env.loadPct)<=100);
+    assert.ok(num(env.logical)>0 && num(env.ramKiB)>0 && num(env.affinity)>0);
+    const machine=Object.fromEntries(['os','build','cpu','cores','logical','ramKiB','gpu','affinity','power','compiler','flags','configuration'].map(k=>[k,env[k]]));
+    if (!hardware) hardware=machine;
+    else assert.deepEqual(machine,hardware,'mixed test environments');
+    assert.ok(Date.parse(env.utc)<=Date.parse(sorted(entries[group])[0].info.utc),'environment from another run');
+    samples[group]={utc:env.utc,loadPct:env.loadPct,freeKiB:env.freeKiB};
+  }
+  return {hardware,samples};
+}
+function summarize(input,env) {
+  const orig=one(input.original.filter(e=>e.info.program==='combined' && e.info.args.split(' ')[3]==='360'),'original year');
+  const original=baseline(orig);
+  const sources=runs.flatMap(k=>input[k]).filter(e=>e.info.revision!==v040);
+  const revision=executions(sources);
+  assert.ok(revision!==v040);
+  for (const key of runs) for (const {info} of input[key]) {
+    if (key==='pairs' && info.name.startsWith('v040-')) continue;
+    assert.equal(info.revision,revision,'mixed engine sources in '+key);
+  }
+  const host=environment(input,env,revision);
+  const fixedEntry=one(input.fixed,'fixed 8/6 run');
+  const fixed=year(fixedEntry,orig);
+  assert.equal(fixed.lanes,8);
+  assert.equal(fixed.side,6);
+  assert.equal(ss.parse(fixedEntry.raw).all('layout=').length,0,'unmatched affinity');
+  const pairs=shortPairs(input.pairs,fixedEntry);
+  const sustained=repeated(input.years,orig);
+  const primary=sustained.years[0];
+  assert.equal(primary.mask,fixed.mask);
+  assert.equal(primary.width,fixed.width);
+  const trials=proofs(input.proof,primary);
+  const ends=one(input.endpoints.filter(e=>e.info.program==='temporal_endpoints'),'endpoints');
+  const endpoints=measured(ends).row;
+  assert.equal(endpoints.mask,primary.mask);
+  for (const e of input.endpoints) t.check(e);
+  const competition=decisions(input.decisions);
+  const flight=displays(input.flight,false,primary.mask);
+  const owners=displays(input.owners,true,primary.mask);
+  const tagFlight=oldDisplay(one(input.originalFlight,'original flight'),false);
+  const tagOwners=oldDisplay(one(input.originalOwners,'original allocation'),true);
+  assert.equal(flight.limited.digest,tagFlight.digest);
+  assert.equal(owners.limited.digest,tagOwners.digest);
+  const history=longRun(input.long,input.extended,input.horizon,primary);
+  return {schema:1,revision,...host,original,pairs,fixed,...sustained,endpoints,trials,competition,
+    tagFlight,tagOwners,flight,owners,history};
+}
+function report(file) {
+  const manifest=load(file),base=path.dirname(file);
+  assert.equal(manifest.schema,1);
+  const resolve=relative=>{
+    assert.ok(typeof relative==='string' && relative && !path.isAbsolute(relative));
+    return path.resolve(base,relative);
+  };
+  const input={},env=manifest.environments?load(resolve(manifest.environments)):{};
+  for (const key of groups) {
+    const source=resolve(manifest.groups[key]);
+    input[key]=ss.readGroup(source);
+    if (!manifest.environments && runs.includes(key)) env[key]=load(path.join(source,'environment.json'));
+  }
+  return summarize(input,env);
+}
+module.exports={report,groups,runs,judge,repeated,year,baseline,shortPairs,proofs,decisions,displays,oldDisplay,longRun,executions,summarize};
