@@ -59,11 +59,11 @@ const names = {
 const groups = {Quick:'规则样例',Map:'球面与地理',Core:'调度与通行',
   Meters:'计量与预测',World:'综合模拟',Scale:'城市规模',Settlements:'乡镇通勤',Ranges:'成批出行',
   Paced:'绘制与定速',Recording:'带参数的重演',Retention:'静止街区复用',Year:'全年运行',Access:'局部服务队列',Basins:'人口疏密',City:'双岸大城',Capital:'全球联动'};
-function docsPage(target,content,version,sourceLink='') {
-  const label=names[target];
+function docsPage(target,content,version,sourceLink='',labels=names) {
+  const label=labels[target];
   assert(label,'unknown manual page '+target);
   const up=dest=>rel(target,dest);
-  const menu=Object.entries(names).map(([to,name])=>
+  const menu=Object.entries(labels).map(([to,name])=>
     '<a href="'+up(to)+'"'+(target===to?' aria-current="page"':'')+'>'+name+'</a>').join('\n');
   const entries=[];
   const block=content.replace(/<(h[23]) id="([^"]+)">(.+?)<\/\1>/g,(s,tag,id,text)=>{
@@ -83,7 +83,7 @@ function docsPage(target,content,version,sourceLink='') {
 <header class="mast"><div class="bar">
   <a class="brand" href="${up('../index.html')}"><i aria-hidden="true"></i>Meridian <span>Engine</span></a>
   <nav aria-label="主目录"><a href="${up('../index.html')}">离线导览</a><a href="${up('docs/VIEWER.html')}">查看器</a>
-    <a href="${up('docs/BUILD.html')}">SDK</a><a href="${up('results.html')}">测试记录</a></nav>
+    <a href="${up(labels['SDK.html']?'SDK.html':'docs/BUILD.html')}">SDK</a><a href="${up('results.html')}">测试记录</a></nav>
 </div></header>
 <div class="book">
   <aside><details open><summary>手册目录　${version}</summary><nav aria-label="手册">${menu}</nav></details></aside>
@@ -113,28 +113,42 @@ function localHeadings(input) {
   }
   return pages;
 }
-function manual(input,dir,version) {
+const sdkPage='tools/web/sdk.md';
+const pageFor=file=>file===sdkPage?'SDK.html':file.replace(/\.md$/,'.html');
+// SDK README paths are relative to the extracted kit. The standalone
+// viewer edition has only the Markdown source, not a packaged SDK guide.
+function resolveLink(input,file,part) {
+  assert(part && !/^(?:[\w+.-]+:|\/|\\)/.test(part) && !part.includes('\\'),'nonlocal link '+part);
+  const sdk=file===sdkPage;
+  let to=posix.normalize(posix.join(sdk?'.':posix.dirname(file),part));
+  assert(to!=='..' && !to.startsWith('../'),'outside documentation '+to);
+  if (sdk) {
+    if (!to.endsWith('.md')) return '../'+to;
+    to=to.replace(/^api\//,'docs/').replace(/^Rivergate\//,'examples/runtime_sandbox/')
+      .replace(/^exact_windows\//,'examples/exact_windows/');
+    assert(Object.hasOwn(input,to),'missing SDK chapter '+to);
+  }
+  return Object.hasOwn(input,to)?pageFor(to):'../source/'+to;
+}
+function manual(input,dir,version,labels) {
   const links = [];
   for (const [file,source] of Object.entries(localHeadings(input))) {
-    const page=file.replace(/\.md$/,'.html');
+    const page=pageFor(file);
     // The manual mirrors source/. Markdown references point to the
     // corresponding HTML pages. Source files and figures stay in source/.
     const body=source.replace(/(href|src)="([^"]+)"/g,(text,kind,url)=>{
       if (url.startsWith('#')) return text;
-      assert(!/^(?:\w+:|\/|\\)/.test(url),'nonlocal link '+url);
       const [part,anchor]=url.split('#');
-      const to=posix.normalize(posix.join(posix.dirname(file),part));
-      assert(!to.startsWith('../'),'outside source '+to);
-      links.push([file,to]);
-      const resolved=to.endsWith('.md')?to.slice(0,-3)+'.html':'../source/'+to;
+      const resolved=resolveLink(input,file,part);
+      links.push([file,resolved]);
       return kind+'="'+rel(page,resolved)+(anchor?'#'+anchor:'')+'"';
     });
-    const md='<a href="'+rel(page,'../source/'+file)+'">Markdown 源文</a>';
-    write(path.join(dir,page),docsPage(page,body,version,md));
+    const md='<a href="'+rel(page,file===sdkPage?'../README.md':'../source/'+file)+'">Markdown 源文</a>';
+    write(path.join(dir,page),docsPage(page,body,version,md,labels));
   }
   for (const [from,to] of links)
-    assert(fs.existsSync(path.resolve(dir,'../source',to)),from+' missing '+to);
-  for (const page of Object.keys(names))
+    assert(fs.existsSync(path.resolve(dir,to)),from+' missing '+to);
+  for (const page of Object.keys(labels))
     if (page!=='results.html') assert(fs.existsSync(path.join(dir,page)),'missing page '+page);
 }
 function media(meta,srt) {
@@ -291,16 +305,19 @@ function book(root,input,version,results) {
   const dir=path.join(root,'guide');
   const assets=path.join(__dirname,'web');
   for (const name of ['site.js','site.css']) write(path.join(dir,name),read(path.join(assets,name)));
-  manual(input,dir,version);
-  write(path.join(dir,'results.html'),docsPage('results.html',records(results),version));
+  const labels=Object.hasOwn(input,sdkPage)?{'SDK.html':'Windows SDK 快速接入',...names}:names;
+  manual(input,dir,version,labels);
+  write(path.join(dir,'results.html'),docsPage('results.html',records(results),version,'',labels));
+  return Object.keys(labels).length;
 }
 function build(root,input,version,runtime=false) {
   const src=path.join(root,'source');
   const assets=path.join(__dirname,'web');
   const results=check(path.join(src,'docs/benchmarks'));
-  book(root,input,version,results);
+  assert(Object.hasOwn(input,sdkPage)===runtime,'SDK homepage and package type disagree');
+  const pages=book(root,input,version,results);
   if (runtime) {
-    console.log('pages='+Object.keys(names).length+' mode=runtime');
+    console.log('pages='+pages+' mode=runtime');
     return;
   }
   const file=media(read(path.join(src,'labs/film.ffmeta')),read(path.join(src,'labs/film.srt')));
@@ -325,7 +342,7 @@ function build(root,input,version,runtime=false) {
     return values[key];
   });
   write(path.join(root,'index.html'),home);
-  console.log('pages='+Object.keys(names).length+' cases='+results.cases+
+  console.log('pages='+pages+' cases='+results.cases+
     ' chapters='+file.chapters.length+' captions='+file.cues.length+' duration='+file.duration);
 }
 if (require.main===module) {
@@ -335,4 +352,4 @@ if (require.main===module) {
     'usage: guide.cjs output version [--runtime] < html.json');
   build(path.resolve(folder),JSON.parse(read(0)),version,runtime);
 }
-module.exports={media,records,yearTables,docsPage,commute,replayTable,pacedTable,localHeadings};
+module.exports={media,records,yearTables,docsPage,commute,replayTable,pacedTable,localHeadings,resolveLink};

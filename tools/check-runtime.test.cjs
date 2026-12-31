@@ -120,3 +120,21 @@ test('offline review resolves anchors, scripts and exact-case files after conver
   ]) assert.throws(()=>check({...routes,[page]:bad}));
   assert.throws(()=>check({...routes,'index.html':'<script>__PROOF_DATA__</script>'}));
 });
+
+test('Review SDK home opens the installed samples and converted API chapters offline',()=>{
+  const {resolveLink}=require('./guide.cjs');
+  const sdk='tools/web/sdk.md',report='docs/TEMPORAL-REPORT.md';
+  const pages={[sdk]:'',[report]:'','docs/TEMPORAL.md':'','docs/RUNTIME.md':'',
+    'examples/runtime_sandbox/README.md':'','examples/exact_windows/README.md':''};
+  const target=part=>resolveLink(pages,sdk,part);
+  assert.equal(resolveLink(pages,report,'../tools/web/sdk.md'),'SDK.html');
+  assert.equal(resolveLink({},report,'../tools/web/sdk.md'),'../source/tools/web/sdk.md');
+  assert.equal(resolveLink(pages,report,'TEMPORAL.md'),'docs/TEMPORAL.html');
+  for (const name of ['TEMPORAL','RUNTIME']) assert.equal(target('api/'+name+'.md'),'docs/'+name+'.html');
+  assert.equal(target('Rivergate/README.md'),'examples/runtime_sandbox/README.html');
+  assert.equal(target('exact_windows/README.md'),'examples/exact_windows/README.html');
+  for (const name of ['exact_windows/main.cpp','sdk/include/meridian/runtime.hpp','manual/client.cpp',
+                       'manual/CMakeLists.txt','Rivergate/rules.hpp']) assert.equal(target(name),'../'+name);
+  for (const bad of ['api/missing.md','/docs/a.md','../bin/a.cpp','..','C:\\Users\\sdk.md','https://example.org'])
+    assert.throws(()=>target(bad));
+});

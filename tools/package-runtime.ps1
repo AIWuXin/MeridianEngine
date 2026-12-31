@@ -199,6 +199,8 @@ foreach ($relative in $files) {
         $pages[$relative]=(ConvertFrom-Markdown -InputObject ([IO.File]::ReadAllText("$review/source/$relative"))).Html
     }
 }
+# The SDK home is also shipped as README.md at the root of both kits.
+$pages['tools/web/sdk.md']=(ConvertFrom-Markdown -InputObject ([IO.File]::ReadAllText("$review/README.md"))).Html
 $encoding=$OutputEncoding
 try {
     $OutputEncoding=[Text.UTF8Encoding]::new($false)
