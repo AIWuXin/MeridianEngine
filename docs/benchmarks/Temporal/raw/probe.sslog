@@ -1,0 +1,97 @@
+@@run {"name":"controls","program":"temporal_probe","args":"","exit":0,"wall":0.2838226,"cpu":0.1875,"peakBytes":0,"utc":"2026-12-31T15:02:02.7897740Z","revision":"1e535d5b949a6b84f6c53eb436f7830db181475f","dirty":true,"binary":"B8691EA4FA3BDD22067141CE2D79A071DA5E4AE618D7A7ACB308D98FA7C1C813"}
+control=empty lanes=1 steps=60000 wall_ms=5.068600 cpu_ms=0.000000 joins=0 wait_ns=0 task_ns=2567800 digest=0
+span=empty required=0 idle=60000 runs=1 longest=60000 ge1=0 ge2=0 ge4=0 ge8=0 ge16=0 ge32=0 ge64=1
+control=sparse lanes=1 steps=60000 wall_ms=5.101600 cpu_ms=0.000000 joins=0 wait_ns=0 task_ns=2556400 digest=3141542424806182008
+span=sparse required=473 idle=59527 runs=473 longest=126 ge1=0 ge2=0 ge4=0 ge8=0 ge16=0 ge32=1 ge64=472
+control=dense lanes=1 steps=60000 wall_ms=6.083200 cpu_ms=15.625000 joins=0 wait_ns=0 task_ns=3560600 digest=11049900155343593653
+span=dense required=60000 idle=0 runs=0 longest=0 ge1=0 ge2=0 ge4=0 ge8=0 ge16=0 ge32=0 ge64=0
+control=empty lanes=8 steps=60000 wall_ms=30.153700 cpu_ms=62.500000 joins=60000 wait_ns=14797400 task_ns=7949500 digest=0
+span=empty required=0 idle=60000 runs=1 longest=60000 ge1=0 ge2=0 ge4=0 ge8=0 ge16=0 ge32=0 ge64=1
+control=sparse lanes=8 steps=60000 wall_ms=30.140000 cpu_ms=62.500000 joins=60000 wait_ns=13671000 task_ns=9244700 digest=3141542424806182008
+span=sparse required=473 idle=59527 runs=473 longest=126 ge1=0 ge2=0 ge4=0 ge8=0 ge16=0 ge32=1 ge64=472
+control=dense lanes=8 steps=60000 wall_ms=31.805400 cpu_ms=31.250000 joins=60000 wait_ns=13272300 task_ns=10220900 digest=11049900155343593653
+span=dense required=60000 idle=0 runs=0 longest=0 ge1=0 ge2=0 ge4=0 ge8=0 ge16=0 ge32=0 ge64=0
+probe_result=PASS
+@@run {"name":"local","program":"settlements","args":"30000 40 6 1 0 250 1 1 8 1 37","exit":0,"wall":1.6567685,"cpu":6.953125,"peakBytes":144896000,"utc":"2026-12-31T15:02:04.4770943Z","revision":"1e535d5b949a6b84f6c53eb436f7830db181475f","dirty":true,"binary":"8B09D898DF20986C49E1C7D37ADC3316B473153BC5608948D4F1B3D979807C52"}
+mode=settlements rows=30000000 places=30000 share=40 lanes=6 days=1 dense=0 stagger=250 compact=1 basins=1 profile=1 grain=8 flags=37 warmup=0
+prepare_ms=47.4813
+process working_set_bytes=119070720 peak_working_set_bytes=119070720 private_bytes=113885184
+ss_window_day=1 steps=6000 wall_ms=1354.558500 cpu_ms=6765.625000 steps_per_s=4429.487542 step_mean_ms=0.225542 step_max_ms=0.466700 over_budget=0 late_steps=0 backlog_peak_ms=0.000000 backlog_end_ms=0.000000
+loop_ms=1354.558500 peak_wakes=1039 peak_deliveries=5079
+all_ticks n=6000 mean_ms=0.225542 p50_ms=0.218200 p95_ms=0.302900 p99_ms=0.344800 max_ms=0.466700 worst_index=5420
+districts=29996 agents=11840000 share=40 stagger=250 signature=2984762840032913761 sent=23607459 arrived=23460537 hops=73120797 travel_ticks=921278655 wait_ticks=548118235 changed=3025824 arrival_digest=17695729339336915606
+visited=5081915 possible=179976000 peak_active=188914 peak_queued=112954 memory_bytes=94720000 idle_payload_bytes=0 choice_bytes=0
+profile_ticks=6000 pop_sort_us=1.244133 buffers_us=0.122083 cow_prepare_us=4.152650 worker_wall_us=205.130633 merge_us=8.314733 rebook_us=5.754567 caller_tail_us=14.082067 idle_lane_sum_us=182.212500 block_sum_us=1048.571300 enter_sum_us=18.546467 retire_sum_us=11.106500 created=59992 dropped=59276 reused=0 parked=0 reordered=118800 buffer_growth=148 blocks=637859
+range_boundaries=631859 cross_worker=629547 shared_output_line=629547 overlapping_blocks=629117
+records_results_bytes=1296024024 useful_gib_s=0.891077
+tail_pending=72541 tail_on_road=146922 with_tail_delivered=23680000 with_tail_digest=8915303682921334208
+process working_set_bytes=146558976 peak_working_set_bytes=146558976 private_bytes=140976128
+audit_ms=104.005300 digest=535908654610780944
+advance_steps=6000 advance_wall_ms=1354.558500 advance_cpu_ms=6765.625000 pure_step_ms=1353.254000 scheduling_and_observation_ms=1.304500 checkpoint_excluded_ms=0.000000 advance_steps_per_s=4429.487542 windows=1 passing_windows=1 worst_window_day=1 worst_steps_per_s=4429.487542
+budget_ms=0.500000 over_budget=0 late_steps=0 backlog_peak_ms=0.000000 backlog_end_ms=0.000000 backlog_peak_tick=0 peak_recovered=1 recovery_steps=0 recovery_ms=0.000000
+over_12.5_ms=0
+late_completions=0 peak_synthetic_backlog_ms=0.000000 final_synthetic_backlog_ms=0.000000 result=PASS
+@@run {"name":"detail-0-a","program":"temporal_probe","args":"1 0 30000000 37 8 6","exit":0,"wall":5.5784372,"cpu":12.75,"peakBytes":2833956864,"utc":"2026-12-31T15:02:10.0589359Z","revision":"1e535d5b949a6b84f6c53eb436f7830db181475f","dirty":true,"binary":"B8691EA4FA3BDD22067141CE2D79A071DA5E4AE618D7A7ACB308D98FA7C1C813"}
+probe=year seed=464384013 rows=30000000 days=1 detail=0 lanes=8 town_lanes=6 grain=8 flags=37 reload=0
+initialize_ms=2983.863600
+runtime_steps=6000 runtime_boundary=6000 archive_schema=3845 reattached=0 primary=2 independent=6 joins=6000 fallback_steps=0 system_10=6000 system_20=6000 system_30=6000 system_40=6000 system_50=6000
+probe_steps=6000 wall_ms=1672.400400 cpu_ms=7421.875000 hz=3587.657597 digest=13063591104199888982 audit_ms=569.507900
+process working_set_bytes=2610212864 peak_working_set_bytes=2833956864 private_bytes=2629214208
+probe_result=PASS
+@@run {"name":"detail-1-a","program":"temporal_probe","args":"1 1 30000000 37 8 6","exit":0,"wall":5.8374857,"cpu":14.90625,"peakBytes":2833440768,"utc":"2026-12-31T15:02:15.8996688Z","revision":"1e535d5b949a6b84f6c53eb436f7830db181475f","dirty":true,"binary":"B8691EA4FA3BDD22067141CE2D79A071DA5E4AE618D7A7ACB308D98FA7C1C813"}
+probe=year seed=464384013 rows=30000000 days=1 detail=1 lanes=8 town_lanes=6 grain=8 flags=37 reload=0
+initialize_ms=3033.738200
+phase=all n=6000 us=315.855683 input_us=0.384017 launch_us=2.753167 people_us=35.603983 city_us=85.101467 region_us=80.859350 work_us=63.005217 primary_us=267.970283 town_us=215.528967 tail_us=47.885400 positive_join_us=43.354067 commit_us=4.531333 town_late=3573 longer_town=3361 lane_road_sum_us=100.437383 lane_freight_sum_us=19.495633 dispatch_us=1.728767 unload_us=58.931167 integrate_us=20.074967 ownership_us=16.235183 intersect_us=172.174900 align_us=307.201700 overlap_us=283.260583 town_slack_us=87.591483 primary_slack_us=39.231417
+phase=start n=200 us=1096.505500 input_us=0.389500 launch_us=3.313000 people_us=29.517000 city_us=838.912500 region_us=100.938000 work_us=122.607500 primary_us=1096.118500 town_us=302.211000 tail_us=0.387000 positive_join_us=0.000000 commit_us=0.387000 town_late=0 longer_town=0 lane_road_sum_us=996.386500 lane_freight_sum_us=329.112500 dispatch_us=1.919500 unload_us=83.419000 integrate_us=15.441000 ownership_us=11.325500 intersect_us=302.211000 align_us=1096.118500 overlap_us=1038.480000 town_slack_us=779.040000 primary_slack_us=0.000000
+phase=traffic n=2402 us=368.826103 input_us=0.401457 launch_us=3.137094 people_us=37.161823 city_us=140.849251 region_us=95.400208 work_us=72.375354 primary_us=349.661449 town_us=222.319359 tail_us=19.164654 positive_join_us=16.172190 commit_us=2.992465 town_late=819 longer_town=747 lane_road_sum_us=166.697294 lane_freight_sum_us=21.062365 dispatch_us=1.884846 unload_us=71.083680 integrate_us=22.293547 ownership_us=18.324480 intersect_us=206.147169 align_us=363.048543 overlap_us=319.452623 town_slack_us=134.289967 primary_slack_us=13.387094
+phase=quiet n=3397 us=232.166853 input_us=0.371416 launch_us=2.449102 people_us=34.864086 city_us=1.326435 region_us=69.073300 work_us=52.877510 primary_us=161.162673 town_us=205.635885 tail_us=71.004180 positive_join_us=65.139476 commit_us=5.864704 town_late=2754 longer_town=2614 lane_road_sum_us=0.865381 lane_freight_sum_us=0.164704 dispatch_us=1.607683 unload_us=48.913777 integrate_us=18.439034 ownership_us=15.038092 intersect_us=140.496409 align_us=220.989785 overlap_us=212.934943 town_slack_us=13.576361 primary_slack_us=59.827112
+phase=rollover n=1 us=1241.900000 input_us=0.200000 launch_us=1.500000 people_us=24.500000 city_us=0.500000 region_us=1175.200000 work_us=39.300000 primary_us=1241.600000 town_us=175.400000 tail_us=0.300000 positive_join_us=0.000000 commit_us=0.300000 town_late=0 longer_town=0 lane_road_sum_us=0.400000 lane_freight_sum_us=0.000000 dispatch_us=0.000000 unload_us=0.100000 integrate_us=1175.100000 ownership_us=46.200000 intersect_us=175.400000 align_us=1241.600000 overlap_us=1202.300000 town_slack_us=1057.500000 primary_slack_us=0.000000
+runtime_steps=6000 runtime_boundary=6000 archive_schema=3845 reattached=0 primary=2 independent=6 joins=6000 fallback_steps=0 system_10=6000 system_20=6000 system_30=6000 system_40=6000 system_50=6000
+probe_steps=6000 wall_ms=1896.012600 cpu_ms=9468.750000 hz=3164.535932 digest=13063591104199888982 audit_ms=567.752900
+process working_set_bytes=2612387840 peak_working_set_bytes=2833440768 private_bytes=2631430144
+probe_result=PASS
+@@run {"name":"detail-2-a","program":"temporal_probe","args":"1 2 30000000 37 8 6","exit":0,"wall":6.1556992,"cpu":15.109375,"peakBytes":2834075648,"utc":"2026-12-31T15:02:22.0581022Z","revision":"1e535d5b949a6b84f6c53eb436f7830db181475f","dirty":true,"binary":"B8691EA4FA3BDD22067141CE2D79A071DA5E4AE618D7A7ACB308D98FA7C1C813"}
+probe=year seed=464384013 rows=30000000 days=1 detail=2 lanes=8 town_lanes=6 grain=8 flags=37 reload=0
+initialize_ms=2919.530000
+phase=all n=6000 us=369.274217 input_us=0.350700 launch_us=2.647767 people_us=34.031683 city_us=128.152333 region_us=79.144117 work_us=59.158367 primary_us=303.757550 town_us=252.319650 tail_us=65.516667 positive_join_us=60.374917 commit_us=5.141750 town_late=3916 longer_town=3788 lane_road_sum_us=163.295117 lane_freight_sum_us=17.171783 dispatch_us=1.738700 unload_us=57.483183 integrate_us=19.657967 ownership_us=15.783733 intersect_us=191.944733 align_us=358.397150 overlap_us=341.324417 town_slack_us=102.555717 primary_slack_us=54.639600
+work=all requests=23818179 releases=87135767 arrivals=23671257 moves=343040 credits=128877 completions=7500000 joins=128758 wakes=5081915 wakes_without_traffic=442 city_calls=24000 no_city_traffic=19616
+phase=start n=200 us=1560.841000 input_us=0.371000 launch_us=3.349000 people_us=34.335500 city_us=1312.553500 region_us=95.104500 work_us=114.101500 primary_us=1560.411000 town_us=429.183000 tail_us=0.430000 positive_join_us=0.000000 commit_us=0.430000 town_late=0 longer_town=0 lane_road_sum_us=1895.621500 lane_freight_sum_us=323.821000 dispatch_us=2.044000 unload_us=78.283500 integrate_us=14.459000 ownership_us=10.164000 intersect_us=429.183000 align_us=1560.411000 overlap_us=1507.287000 town_slack_us=1113.838000 primary_slack_us=0.000000
+work=start requests=876302 releases=8047100 arrivals=618112 moves=8032 credits=2997 completions=248423 joins=53214 wakes=124980 wakes_without_traffic=8 city_calls=800 no_city_traffic=0
+phase=traffic n=2402 us=405.135096 input_us=0.297044 launch_us=2.708701 people_us=29.685803 city_us=208.567569 region_us=79.904080 work_us=58.012281 primary_us=379.480849 town_us=245.822523 tail_us=25.654246 positive_join_us=22.742007 commit_us=2.912240 town_late=949 longer_town=893 lane_road_sum_us=248.538801 lane_freight_sum_us=15.655037 dispatch_us=1.729808 unload_us=58.803206 integrate_us=19.125729 ownership_us=15.614571 intersect_us=223.080516 align_us=399.601665 overlap_us=369.486220 town_slack_us=148.115237 primary_slack_us=20.120816
+work=traffic requests=9226763 releases=36127428 arrivals=9330734 moves=152928 credits=41541 completions=3025391 joins=75536 wakes=2012835 wakes_without_traffic=155 city_calls=9608 no_city_traffic=6236
+phase=quiet n=3397 us=273.510598 input_us=0.387489 launch_us=2.563703 people_us=37.089461 city_us=1.596438 region_us=77.349397 work_us=56.739623 primary_us=175.956462 town_us=246.520371 tail_us=97.554136 positive_join_us=90.557315 commit_us=6.996821 town_late=2967 longer_town=2895 lane_road_sum_us=1.076155 lane_freight_sum_us=0.195172 dispatch_us=1.727524 unload_us=55.342067 integrate_us=20.009450 ownership_us=16.224404 intersect_us=155.963056 align_us=258.237121 overlap_us=252.516073 town_slack_us=10.526494 primary_slack_us=82.280659
+work=quiet requests=13711407 releases=42949911 arrivals=13718572 moves=182080 credits=53315 completions=4224945 joins=8 wakes=2943374 wakes_without_traffic=279 city_calls=13588 no_city_traffic=13376
+phase=rollover n=1 us=1227.100000 input_us=0.200000 launch_us=1.600000 people_us=24.800000 city_us=0.900000 region_us=1158.300000 work_us=39.900000 primary_us=1226.000000 town_us=185.900000 tail_us=1.100000 positive_join_us=0.000000 commit_us=1.100000 town_late=0 longer_town=0 lane_road_sum_us=0.500000 lane_freight_sum_us=0.100000 dispatch_us=0.000000 unload_us=0.100000 integrate_us=1143.900000 ownership_us=49.100000 intersect_us=185.900000 align_us=1226.000000 overlap_us=1186.100000 town_slack_us=1035.400000 primary_slack_us=0.000000
+work=rollover requests=3707 releases=11328 arrivals=3839 moves=0 credits=31024 completions=1241 joins=0 wakes=726 wakes_without_traffic=0 city_calls=4 no_city_traffic=4
+span=roster required=6000 idle=0 runs=0 longest=0 ge1=0 ge2=0 ge4=0 ge8=0 ge16=0 ge32=0 ge64=0
+span=city required=3320 idle=2680 runs=2 longest=1340 ge1=0 ge2=0 ge4=0 ge8=0 ge16=0 ge32=0 ge64=2
+span=regional required=6000 idle=0 runs=0 longest=0 ge1=0 ge2=0 ge4=0 ge8=0 ge16=0 ge32=0 ge64=0
+span=workshop required=6000 idle=0 runs=0 longest=0 ge1=0 ge2=0 ge4=0 ge8=0 ge16=0 ge32=0 ge64=0
+span=town required=6000 idle=0 runs=0 longest=0 ge1=0 ge2=0 ge4=0 ge8=0 ge16=0 ge32=0 ge64=0
+span=world required=6000 idle=0 runs=0 longest=0 ge1=0 ge2=0 ge4=0 ge8=0 ge16=0 ge32=0 ge64=0
+span=cuts required=5 idle=5995 runs=5 longest=1799 ge1=0 ge2=0 ge4=0 ge8=0 ge16=0 ge32=0 ge64=5
+span=per_town required=5081915 idle=174894085 runs=148070 longest=2999 ge1=43058 ge2=14297 ge4=1603 ge8=153 ge16=293 ge32=549 ge64=88117
+roster_writes=30000000 commands=4 departure_or_active_ticks=3320 city_landings=200000 city_admissions=13446158 people_moved=343040 due_ticks=6000 join_ticks=1134 midnights=1 wake_steps=6000 max_woken=1039 max_credits=31024 move_steps=4856 max_moves=400 max_hits=1479 observations=6000
+runtime_steps=6000 runtime_boundary=6000 archive_schema=3845 reattached=0 primary=2 independent=6 joins=6000 fallback_steps=0 system_10=6000 system_20=6000 system_30=6000 system_40=6000 system_50=6000
+probe_steps=6000 wall_ms=2282.152500 cpu_ms=9859.375000 hz=2629.096872 digest=13063591104199888982 audit_ms=563.201600
+process working_set_bytes=2617454592 peak_working_set_bytes=2834075648 private_bytes=2635898880
+probe_result=PASS
+@@run {"name":"detail-1-b","program":"temporal_probe","args":"1 1 30000000 37 8 6","exit":0,"wall":5.5659018,"cpu":12.78125,"peakBytes":2833752064,"utc":"2026-12-31T15:02:27.6273855Z","revision":"1e535d5b949a6b84f6c53eb436f7830db181475f","dirty":true,"binary":"B8691EA4FA3BDD22067141CE2D79A071DA5E4AE618D7A7ACB308D98FA7C1C813"}
+probe=year seed=464384013 rows=30000000 days=1 detail=1 lanes=8 town_lanes=6 grain=8 flags=37 reload=0
+initialize_ms=2960.766400
+phase=all n=6000 us=283.133733 input_us=0.327400 launch_us=2.375833 people_us=33.734317 city_us=70.804667 region_us=72.013967 work_us=58.370200 primary_us=237.848417 town_us=200.275100 tail_us=45.285317 positive_join_us=41.361083 commit_us=3.924233 town_late=3366 longer_town=3202 lane_road_sum_us=82.279967 lane_freight_sum_us=17.023367 dispatch_us=1.631750 unload_us=51.881833 integrate_us=18.387400 ownership_us=14.833433 intersect_us=158.914017 align_us=275.314867 overlap_us=254.881000 town_slack_us=71.475250 primary_slack_us=37.466450
+phase=start n=200 us=994.452000 input_us=0.251500 launch_us=2.838000 people_us=32.995500 city_us=760.872500 region_us=86.542000 work_us=110.305000 primary_us=994.151500 town_us=281.237500 tail_us=0.300500 positive_join_us=0.000000 commit_us=0.300500 town_late=0 longer_town=0 lane_road_sum_us=941.871500 lane_freight_sum_us=310.619000 dispatch_us=1.954000 unload_us=71.258500 integrate_us=13.220000 ownership_us=9.802500 intersect_us=281.237500 align_us=994.151500 overlap_us=947.677500 town_slack_us=701.456500 primary_slack_us=0.000000
+phase=traffic n=2402 us=306.099625 input_us=0.304371 launch_us=2.572773 people_us=31.918734 city_us=111.691299 region_us=80.273272 work_us=59.855662 primary_us=286.884013 town_us=197.451499 tail_us=19.215612 positive_join_us=16.604246 commit_us=2.611366 town_late=846 longer_town=790 lane_road_sum_us=125.948834 lane_freight_sum_us=16.412032 dispatch_us=1.747377 unload_us=59.083972 integrate_us=19.331057 ownership_us=15.849667 intersect_us=180.847252 align_us=300.737802 overlap_us=267.616112 town_slack_us=98.123564 primary_slack_us=13.853789
+phase=quiet n=3397 us=224.747159 input_us=0.348190 launch_us=2.210009 people_us=35.064469 city_us=1.286518 region_us=65.007183 work_us=54.267854 primary_us=158.366441 town_us=197.511363 tail_us=66.380718 positive_join_us=61.313836 commit_us=5.066883 town_late=2520 longer_town=2412 lane_road_sum_us=0.817162 lane_freight_sum_us=0.175037 dispatch_us=1.531498 unload_us=45.663615 integrate_us=17.697409 ownership_us=14.401619 intersect_us=136.197527 align_us=214.746158 overlap_us=204.822373 town_slack_us=15.264204 primary_slack_us=56.379717
+phase=rollover n=1 us=1194.600000 input_us=0.200000 launch_us=0.200000 people_us=24.000000 city_us=0.700000 region_us=1129.600000 work_us=39.000000 primary_us=1194.000000 town_us=178.500000 tail_us=0.600000 positive_join_us=0.000000 commit_us=0.600000 town_late=0 longer_town=0 lane_road_sum_us=0.500000 lane_freight_sum_us=0.100000 dispatch_us=0.000000 unload_us=0.300000 integrate_us=1129.100000 ownership_us=46.900000 intersect_us=178.500000 align_us=1194.000000 overlap_us=1155.000000 town_slack_us=1014.900000 primary_slack_us=0.000000
+runtime_steps=6000 runtime_boundary=6000 archive_schema=3845 reattached=0 primary=2 independent=6 joins=6000 fallback_steps=0 system_10=6000 system_20=6000 system_30=6000 system_40=6000 system_50=6000
+probe_steps=6000 wall_ms=1699.627500 cpu_ms=7531.250000 hz=3530.185291 digest=13063591104199888982 audit_ms=575.807200
+process working_set_bytes=2607841280 peak_working_set_bytes=2833752064 private_bytes=2626936832
+probe_result=PASS
+@@run {"name":"detail-0-b","program":"temporal_probe","args":"1 0 30000000 37 8 6","exit":0,"wall":5.7331791,"cpu":13.5,"peakBytes":2833543168,"utc":"2026-12-31T15:02:33.3633992Z","revision":"1e535d5b949a6b84f6c53eb436f7830db181475f","dirty":true,"binary":"B8691EA4FA3BDD22067141CE2D79A071DA5E4AE618D7A7ACB308D98FA7C1C813"}
+probe=year seed=464384013 rows=30000000 days=1 detail=0 lanes=8 town_lanes=6 grain=8 flags=37 reload=0
+initialize_ms=2967.186600
+runtime_steps=6000 runtime_boundary=6000 archive_schema=3845 reattached=0 primary=2 independent=6 joins=6000 fallback_steps=0 system_10=6000 system_20=6000 system_30=6000 system_40=6000 system_50=6000
+probe_steps=6000 wall_ms=1847.237700 cpu_ms=8281.250000 hz=3248.093085 digest=13063591104199888982 audit_ms=577.739200
+process working_set_bytes=2609328128 peak_working_set_bytes=2833543168 private_bytes=2627846144
+probe_result=PASS
