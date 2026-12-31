@@ -1,0 +1,90 @@
+diff --git a/labs/combined.cpp b/labs/combined.cpp
+index 5c3df64..913acbe 100644
+--- a/labs/combined.cpp
++++ b/labs/combined.cpp
+@@ -21,6 +21,8 @@ int main(int argc, char** argv) try {
+     const auto temporal=Temporal::parse(argc,argv);
+ #ifdef _WIN32
+     const bool physical=argc>1 && std::string_view(argv[argc-1])=="--physical-primary";
++    const auto cluster=argc>2 && std::string_view(argv[argc-2])=="--cluster"?number(argv[argc-1],1,8):0u;
++    if (cluster) argc-=2;
+     const bool pinned=argc>1 && std::string_view(argv[argc-1])=="--pin-lanes";
+     if (physical || pinned) --argc;
+ #endif
+@@ -80,9 +82,9 @@ int main(int argc, char** argv) try {
+     // core for the primary pool. The other pool may use the rest of the
+     // process mask, including siblings. No CPU or thread priority changes.
+     std::optional<bench::OnCores> owner;
+-    if (pinned) {
++    if (pinned || cluster) {
+         require(registered && temporal.enabled(Temporal::windows),"lane placement needs a runtime window");
+-        setup=bench::pin_lanes(lanes,town_lanes,owner);
++        setup=bench::pin_lanes(lanes,town_lanes,owner,cluster?cluster:1u);
+     } else if (physical) {
+         const auto shape=bench::Placement::choose(2);
+         const auto first=lanes-town_lanes;
+diff --git a/labs/lane_placement.hpp b/labs/lane_placement.hpp
+index fceeea7..eb14d84 100644
+--- a/labs/lane_placement.hpp
++++ b/labs/lane_placement.hpp
+@@ -7,11 +7,18 @@
+ // part of the runtime plan, the archive or the logical input stream.
+ namespace lab::bench {
+ inline meridian::Executor::WorkerSetup pin_lanes(unsigned lanes,unsigned town_lanes,
+-                                                 std::optional<OnCores>& owner) {
++                                                 std::optional<OnCores>& owner,unsigned method) {
+     const auto shape=Placement::choose(1);
+-    const auto primary=shape.physical;
+-    const auto town=shape.permitted&~primary;
++    auto primary=shape.physical;
++    auto town=shape.permitted&~primary;
+     const auto low_power=shape.drawing;
++    auto siblings=town&~low_power;
++    if (method==6) {
++        require(siblings && std::popcount(siblings)==std::popcount(primary),"need one sibling per fast core");
++        primary&=primary-1;
++        siblings&=siblings-1;
++        town=low_power|siblings;
++    }
+     require(town_lanes && town_lanes<lanes &&
+             lanes-town_lanes==static_cast<unsigned>(std::popcount(primary)) &&
+             town_lanes<=static_cast<unsigned>(std::popcount(town)),
+@@ -31,13 +38,35 @@ inline meridian::Executor::WorkerSetup pin_lanes(unsigned lanes,unsigned town_la
+     take(low_power);
+     take(town&~low_power);
+     require(masks.size()==lanes,"insufficient lane masks");
++    // Compare restrictions on each pool with a preferred logical processor.
++    // An ideal processor remains a hint. No scheduling priority changes.
++    auto hints=masks;
++    const bool soft=method==3 || method==4 || method==5;
++    const auto count=lanes-town_lanes;
++    for (unsigned i=0;i<lanes;++i) {
++        const auto cpu=masks[i];
++        if (method==1 || (method==7 && i<count) || (method==8 && i>=count)) continue;
++        if (method==5) masks[i]=shape.permitted;
++        else if (i<count) masks[i]=primary;
++        else if (method==4 || method==6) masks[i]=town;
++        else masks[i]=(cpu&low_power)?low_power:siblings;
++        require(masks[i] && (masks[i]&cpu),"invalid cluster mask");
++    }
+     owner.emplace(masks.front());
+-    std::cout<<"layout=lanes primary_mask="<<primary<<" town_mask="<<town
+-             <<" efficient_mask="<<low_power<<" owner_mask="<<masks.front()<<" lane_masks=";
++    const auto hint=[](DWORD_PTR bit) {
++        require(SetThreadIdealProcessor(GetCurrentThread(),static_cast<DWORD>(std::countr_zero(bit)))!=DWORD(-1),
++                "cannot specify preferred processor");
++    };
++    if (soft) hint(hints[0]);
++    std::cout<<"experiment="<<method<<" primary_mask="<<primary<<" town_mask="<<town
++             <<" efficient_mask="<<low_power<<" soft="<<soft<<" masks=";
+     for (unsigned i=0;i<lanes;++i) std::cout<<(i?",":"")<<masks[i];
++    std::cout<<" ideal=";
++    for (unsigned i=0;i<lanes;++i) std::cout<<(i?",":"")<<(soft?hints[i]:0);
+     std::cout<<std::endl;
+-    return [pins=std::move(masks)](std::uint32_t i) {
++    return [pins=std::move(masks),preferred=std::move(hints),soft,hint](std::uint32_t i) {
+         require(SetThreadAffinityMask(GetCurrentThread(),pins.at(i))!=0,"cannot bind runtime lane");
++        if (soft) hint(preferred.at(i));
+     };
+ }
+ } // namespace lab::bench

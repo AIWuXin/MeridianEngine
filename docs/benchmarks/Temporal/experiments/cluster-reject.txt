@@ -1,0 +1,5 @@
+@@run {"name":"spare-1","program":"combined","args":"30000000 4 18 15 0 2 2 1 0 1 1 1 8 37 12 --cluster 6 --temporal 515815 256 --runtime","exit":1,"wall":0.1192363,"cpu":0.015625,"peakBytes":0,"utc":"2026-12-31T20:36:37.0146845Z","revision":"696ff5f804c3571baac1581ab50f077cd190d04c","dirty":true,"binary":"E4D386A542854262C21094DAEFE5CBDEEB80DA09C06491FD0F60FC5E05CC0414"}
+combined seed=464384013 rows=30000000 cities=4 lanes=18 days=15 reload=0 regions=2 trace=2 workshops=1 prepared=0 local=1 basins=1 capital=1 grain=8 flags=37 main_lanes=6 town_lanes=12 warmup_ticks=0
+temporal_mask=515815 max_width=256
+@@stderr
+lane placement needs one primary lane per performance core and enough remaining processors

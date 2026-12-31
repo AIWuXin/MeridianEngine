@@ -172,6 +172,11 @@ for (const [pattern,replacement] of [[/lane_masks=1,4,/,'lane_masks=1,1,'],
      [/owner_mask=1 /,'owner_mask=4 '],[/efficient_mask=1044480 /,'efficient_mask=1044481 '],
      [/lane_masks=1,4,16/,'lane_masks=1,16,4'],[/^layout=lanes .*\n/m,'']])
   expectFailure(()=>report.repeated([boundYears[0],corrupt(boundYears[1],pattern,replacement)],base));
+const boundProof=measurements('candidate-pinnedProof');
+assert.equal(report.proofs(boundProof,bound.years[0]).length,4);
+expectFailure(()=>report.proofs(replay20,bound.years[0]));
+expectFailure(()=>report.proofs(boundProof,config20));
+expectFailure(()=>report.proofs([corrupt(boundProof[0],/lane_masks=1,4,/,'lane_masks=1,2,'),...boundProof.slice(1)],bound.years[0]));
 const diagnostic=require('./temporal-tail.cjs');
 const [tail,pinned]=readGroup(path.resolve(dir,'../experiments/tail.txt'));
 assert.equal(diagnostic.analyze(tail).days.length,12);
@@ -179,6 +184,19 @@ assert.ok(diagnostic.analyze(pinned).days.every(v=>!v.migrated));
 expectFailure(()=>report.repeated([tail,pinned],base));
 expectFailure(()=>diagnostic.analyze(corrupt(tail,/^tail_core=.*\n/m,'')));
 expectFailure(()=>diagnostic.analyze(corrupt(tail,/issuing_ms=\S+/,'issuing_ms=0')));
+const screens=readGroup(path.resolve(dir,'../experiments/cluster.txt'));
+assert.equal(diagnostic.screen(screens).length,14);
+expectFailure(()=>diagnostic.screen(screens.slice(1)));
+expectFailure(()=>diagnostic.screen([screens[1],screens[0],...screens.slice(2)]));
+const badScreen=(i,pattern,value)=>{
+  const entries=screens.slice();
+  entries[i]=corrupt(entries[i],pattern,value);
+  expectFailure(()=>diagnostic.screen(entries));
+};
+badScreen(0,/temporal_day=15 /,'temporal_day=14 ');
+badScreen(1,/masks=1,4,/,'masks=0,4,');
+badScreen(3,/ideal=1,4,/,'ideal=1,1,');
+badScreen(5,/digest=\d+/g,'digest=1');
 const heritage=require('./check-temporal-legacy.cjs');
 const prior=readGroup(path.resolve(dir,'../../Runtime/raw/base-matrix.sslog'));
 const rerun=readGroup(path.resolve(dir,'../legacy/base-matrix.sslog'));
