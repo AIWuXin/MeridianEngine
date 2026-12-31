@@ -311,6 +311,20 @@ const loadJson=file=>JSON.parse(fs.readFileSync(path.join(bundle,file),'utf8'));
 const receiptFile=path.join(bundle,'manifest.json');
 const collected=report.report(receiptFile);
 const brief=report.brief(collected);
+// A single fast 8/6 control or one fast year in a group cannot grant a
+// sustained tier. The offline tables also need all measured daily waits.
+const tour=require('./runtime-tour.cjs').scaleEvidence(collected);
+assert.deepEqual(tour.benchmark.map(table=>table.length),[10,5]);
+assert.deepEqual(tour.layouts.map(g=>g.windows),[24,24,24,24]);
+assert.deepEqual(tour.layouts.filter(g=>g.tiers[1].sustained).map(g=>g.name),['核类型 20/14']);
+assert.deepEqual([0,1,2].map(i=>tour.layouts.filter(g=>g.tiers[i].sustained).length),[4,1,0]);
+assert.equal(tour.layouts.at(-1).min,Math.min(...tour.benchmark[0].slice(-2).flatMap(r=>r.rates)));
+for (const [row,group] of tour.benchmark[1].entries()) {
+  assert.equal(group.rates.length,30);
+  assert.equal(group.waits.length,30);
+  assert.ok(group.waits.every(v=>Number.isFinite(v) && v>=0));
+  if (row===2) assert.ok(group.rates.every(rate=>rate>=2000));
+}
 assert.match(brief,/10000 22\/24 仅均值/);
 assert.match(brief,/10000 24\/24 通过/);
 assert.match(brief,/20000 至少需提高 67\.91%/);

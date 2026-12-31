@@ -3,6 +3,20 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const {verify}=require('./check-runtime.cjs');
+function scaleEvidence(summary) {
+  const benchmark=require('./temporal-charts.cjs').series(summary);
+  // The two 8/6 controls have only one measurement each. Use the full
+  // per-layout verdicts, not a union of individually successful windows.
+  const layouts=[summary,summary.reserve,summary.pinned,summary.classes].filter(Boolean).map(group=>{
+    const first=group.years[0];
+    const label=first.classes?'核类型':first.pinned?'逐路绑定':first.physical?'主组分核':'默认调度';
+    return {name:label+' '+first.lanes+'/'+first.side,
+      min:Math.min(...group.years.flatMap(y=>y.windows)),
+      windows:12*group.years.length,
+      tiers:group.tiers.map(({target,sustained,requiredSpeedup})=>({target,sustained,requiredSpeedup}))};
+  });
+  return {benchmark,layouts};
+}
 function tour(root) {
   const evidence=path.join(root,'evidence');
   const proof=verify(evidence,{window:true,diagnostics:true,rule:true});
@@ -30,9 +44,9 @@ function tour(root) {
     ['window-B/09-reloaded','编辑','新增信使、道路与设施，再读回编辑后的存档。']
   ].map(([f,name,desc])=>({src:'evidence/'+f+'.png',name,desc}));
   const folder=path.join(root,'source/docs/benchmarks/Temporal');
-  const benchmark=require('./temporal-charts.cjs').series(
-    require('./temporal-report.cjs').report(path.join(folder,'manifest.json')));
-  const data={cases,pics,resumed:proof.default.resumed_records,fps:proof.windows.B.fps,benchmark};
+  const summary=require('./temporal-report.cjs').report(path.join(folder,'manifest.json'));
+  const {benchmark,layouts}=scaleEvidence(summary);
+  const data={cases,pics,resumed:proof.default.resumed_records,fps:proof.windows.B.fps,benchmark,layouts};
   const html=fs.readFileSync(path.join(__dirname,'runtime-tour.html'),'utf8')
     .replace('__PROOF_DATA__',()=>JSON.stringify(data).replaceAll('<','\\u003c'));
   const links=[...html.split('<script>')[0].matchAll(/(?:src|href)="([^"#]+)"/g)].map(x=>x[1]);
@@ -48,4 +62,4 @@ if(require.main===module) {
   console.log('tour=offline frames='+data.pics.length+' cases='+data.cases.length+' snapshots='+
     data.cases.reduce((n,c)=>n+c.states.length,0)+' result=PASS');
 }
-module.exports={tour};
+module.exports={tour,scaleEvidence};
