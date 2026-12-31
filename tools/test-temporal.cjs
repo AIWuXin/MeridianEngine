@@ -173,6 +173,25 @@ for (const [test,value] of [[/next_pending_max_ms=\S+/,'next_pending_max_ms=0'],
     [/(input_to_committed_frame .*p50_ms=)\S+/,'$1999999'],
     [/concurrent_allocation n=\d+/,'concurrent_allocation n=1'],[/proposed=61677836/,'proposed=61500000']])
   expectFailure(()=>report.displays([allocation.find(e=>e!==open),corrupt(open,test,value)],true,515815));
+const quickOwners=measurements('candidate-ownersShort');
+const inspectOwners=ownersShort=>report.interactive({owners:allocation,ownersShort},'owners',results,515815);
+const small=inspectOwners(quickOwners);
+for (const mode of ['limited','uncapped']) {
+  assert.equal(small[mode].width,8);
+  assert.equal(small[mode].commits,22740);
+  assert.equal(small[mode].committed.n+small[mode].pending,small[mode].times.confirmed);
+  assert.equal(small[mode].times.compared_boundaries,180000);
+}
+assert.deepEqual(small.limited.misses,[1]);
+assert.deepEqual(small.uncapped.misses,[1]);
+expectFailure(()=>inspectOwners([quickOwners[0],allocation[1]]));
+expectFailure(()=>inspectOwners(quickFlight));
+for (const [test,value] of [[/worker_audit_ms=\S+/,'worker_audit_ms=0'],
+    [/held_rendered=\d+/,'held_rendered=0'],[/^selection_views=.*\n/m,''],
+    [/commit_tick=12000 /,'commit_tick=12001 '],[/^final_allocation_audit_ms=.*\n/m,''],
+    [/^assignment_mode=13 .*\n/m,''],[/^input_to_committed_frame .*\n/m,''],
+    [/next_pending=2 /,'next_pending=0 '],[/wait_calls=22740/,'wait_calls=0']])
+  expectFailure(()=>inspectOwners([corrupt(quickOwners[0],test,value),quickOwners[1]]));
 const {verifyLaneMasks}=require('./check-temporal.cjs');
 const {parse}=require('./check-ss.cjs');
 const layout='layout=lanes primary_mask=21 town_mask=234 efficient_mask=192 owner_mask=1 lane_masks=1,4,16,64,128,2';
