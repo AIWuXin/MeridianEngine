@@ -39,15 +39,25 @@ using namespace meridian;
 
 void pump(Runtime& sim, Tick target, Tick save_at, std::vector<Event>& log) {
     const Tick end = std::min(target, save_at); // 调用者负责在这个边界保存
+    WindowResult result;   // 每次调用重用事件缓冲区
     while (sim.now() < end) {
-        auto result = sim.advance_window(end - sim.now());
+        sim.advance_window_into(result, end - sim.now());
         if (!result.steps) break;              // 暂停或停止
         log.insert(log.end(), result.events.begin(), result.events.end());
     }
 }
 ```
 
-`advance_window(limit, observe_each=false)` 的入参是**剩余步数**，每次最多提交一段。
+`advance_window(limit, observe_each=false)` 的入参是**剩余步数**，每次最多提交一段。它直接返回 `WindowResult`。上例中的 `advance_window_into(result,limit,observe_each=false)` 语义相同，适合长时间复用事件向量。两种方式均可用下面的字段。
+
+| 成员 | 用途 |
+| --- | --- |
+| `first`、`end()`、`steps` | 起点、终点和已提交步数。零步时起点等于终点 |
+| `cut`、`limited_by` | 截断原因与给出最紧约束的系统 ID。宿主限制、命令、全局降级等返回 ID 0。约束同样紧时保留先到者 |
+| `events`、`events_at(t)` | 全段有序事件和其中某一逻辑步的只读视图。无事件的合法步返回空视图，区间外抛出 `std::out_of_range` |
+
+`events_at` 的视图借用当前结果，不能跨下一次写入、移动或销毁。输出对象仅供所有者线程使用，系统回调不得读取或改写。若系统执行或合并抛错，丢弃本次结果，恢复上一份完整存档后再推进。
+
 `declare_window(id, probe, batch)` 的探针 `probe(const BoundaryView&, Tick proposed_end)` 接受和返回的都是**绝对边界**。先注册 `system`，在 `start` 前注册探针。例子假定资源 1 的整个可变状态都在 `Alarm` 中。
 
 ```cpp
@@ -91,7 +101,7 @@ sim.declare_window(10, [](const BoundaryView& world, Tick end) {
 * `RuntimeConfig::lanes` 包含所有者和独立组的派发线程。`independent_lanes` 指定其中分给独立组的数量。`WorkerLending::disabled` 为默认。纯批处理的独立组可选 `after_partition`，主组全部完成后借用空闲通道。选 `after_chain` 可在主链完成、隔离系统尚在执行时开始借用。总线程预算不变。
 * 用块号写入独立输出，按固定键归并。借用时同一执行器的并发任务数可能超过常驻线程数。禁止按线程编号分配固定大小的任务状态。工作线程不得捕获 `StepView`，请先在派发线程取得资源，再分发互不重叠的区间。
 * `sim.start(setup)` 和 `Executor(lanes,setup)` 接受 `void(std::uint32_t)` 的启动回调。索引 0 是调用者，其他常驻线程各一次。回调可能并行，不得互相等待。可设置线程名或本地分析器，不可据此分配业务身份。初始化失败时收回已启动线程并传播异常。
-* 推进中其他线程只用 `now()`、`pause()`、`paused()` 和 `request_stop()`。无部分可见提交。暂停和停止在提交之间生效，256 步是步数上限，耗时还取决于回调。交互宿主可用较小的 `limit` 控制等待。暂停时显式 `step()` 仍可执行。
+* 推进中其他线程只用 `now()`、`pause()`、`paused()`、`request_stop()` 和 `stop_requested()`。无部分可见提交。暂停和停止在提交之间生效，256 步是步数上限，耗时还取决于回调。交互宿主可用较小的 `limit` 控制等待。暂停时显式 `step()` 仍可执行。
 * 系统异常会等待活动分支汇合，拒绝继续运行或导出半成品。用上一份完整的 `RuntimeImage` 恢复。解码或 `check_restore` 失败保留原状态。成功恢复会清除停止请求，暂停由宿主管理。外部副作用需要应用自行隔离。探针在写入之前运行，探针自身抛错不会推进时钟。
 
 ### 等后台工作时响应界面

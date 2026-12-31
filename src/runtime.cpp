@@ -714,6 +714,7 @@ RuntimeStats Runtime::stats() const {
 bool Runtime::paused() const noexcept {return p_->paused.load();}
 void Runtime::pause(bool value) noexcept {p_->paused.store(value);}
 void Runtime::request_stop() noexcept {p_->stop.store(true);}
+bool Runtime::stop_requested() const noexcept {return p_->stop.load();}
 bool Runtime::step() {
     RuntimeState::Guard guard(*p_);
     p_->check();
@@ -731,17 +732,36 @@ Tick Runtime::advance(Tick limit) {
     }
     return moved;
 }
+std::span<const Event> WindowResult::events_at(Tick tick) const & {
+    if (tick<first || tick>=end()) throw std::out_of_range("outside committed window");
+    const auto begin=std::lower_bound(events.begin(),events.end(),tick,
+        [](const Event& e,Tick t) {return e.tick<t;});
+    const auto finish=std::upper_bound(begin,events.end(),tick,
+        [](Tick t,const Event& e) {return t<e.tick;});
+    return std::span<const Event>{begin,finish};
+}
 WindowResult Runtime::advance_window(Tick limit,bool observe_each) {
+    WindowResult result;
+    advance_window_into(result,limit,observe_each);
+    return result;
+}
+void Runtime::advance_window_into(WindowResult& result,Tick limit,bool observe_each) {
     RuntimeState::Guard guard(*p_);
     p_->check();
-    WindowResult result;
-    if (!limit || paused() || p_->stop.load()) return result;
     const auto now=p_->tick;
+    result.first=now;
+    result.steps=0;
+    result.cut=WindowCut::request;
+    result.limited_by=0;
+    result.events.clear();
+    if (!limit || paused() || stop_requested()) return;
     if (now==UINT64_MAX) throw std::overflow_error("runtime tick exhausted");
     const auto length=std::min({limit,max_window,UINT64_MAX-now});
     auto end=now+length;
     if (length<limit) result.cut=WindowCut::bound;
+    SystemId probing=0;
     const auto single=[&](WindowCut why) {
+        result.limited_by=probing;
         end=now+1;
         result.cut=why;
     };
@@ -759,6 +779,7 @@ WindowResult Runtime::advance_window(Tick limit,bool observe_each) {
     const BoundaryView boundary{data};
     for (auto* task:p_->plan) {
         if (end==now+1) break;
+        probing=task->spec.id;
         if (!task->probe) {single(WindowCut::missing);break;}
         const auto proof=task->probe(boundary,end);
         if (proof.cut>=WindowCut::count || proof.end<now) {single(WindowCut::stale);break;}
@@ -782,29 +803,36 @@ WindowResult Runtime::advance_window(Tick limit,bool observe_each) {
         if (proof.end<end) {
             end=proof.end;
             result.cut=proof.cut;
+            result.limited_by=probing;
         }
     }
     // Check the handshake only when every callback supplied a proof.
     // Do not accidentally reuse a peer's mode from a previous request.
     if (end>now+1) for (const auto* task:p_->plan) if (task->mode==WindowMode::producer) {
+        probing=task->spec.id;
         if (!std::all_of(task->readers.begin(),task->readers.end(),[](const auto* reader) {
             return reader->mode==WindowMode::consumer;
         })) {single(WindowCut::dependency);break;}
     }
-    if (paused() || p_->stop.load()) return result;
+    if (paused() || stop_requested()) return;
     auto& stats=p_->counters.windows;
-    if (end==now+1) {
-        p_->step(&result);
-        ++stats.singles;
-    } else {
-        p_->range(end,result);
-        ++stats.ranges;
-        stats.range_ticks+=end-now;
+    try {
+        if (end==now+1) {
+            p_->step(&result);
+            ++stats.singles;
+        } else {
+            p_->range(end,result);
+            ++stats.ranges;
+            stats.range_ticks+=end-now;
+        }
+    } catch (...) {
+        // A throwing callback or a failed merge cannot publish a prefix.
+        result.events.clear();
+        throw;
     }
     result.steps=end-now;
     ++stats.cuts[static_cast<std::size_t>(result.cut)];
     stats.events+=result.events.size();
-    return result;
 }
 bool Runtime::submit(std::span<const Command> batch) {
     RuntimeState::Guard guard(*p_);

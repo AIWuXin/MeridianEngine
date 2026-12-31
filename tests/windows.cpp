@@ -175,6 +175,46 @@ void detect_missing() {
     CHECK(sim.events()==ref.events() && sim.freeze().bytes()==ref.freeze().bytes());
     CHECK(all!=result.events && result.events.size()<all.size());
 }
+void reusable_result() {
+    Runtime sim({7,13,1,0,false,11});
+    bool fail=false;
+    sim.system({1},[&](const StepView& v){
+        if (v.tick()%2==1) {v.emit(1);v.emit(2);}
+        if (fail) throw std::range_error("abort");
+    });
+    sim.system({9},[](const StepView& v){if (v.tick()%4==1) v.emit(3);});
+    ordered(sim,1);
+    sim.declare_window(9,[](const BoundaryView& view,Tick end) {
+        return WindowHint{std::min(view.tick()+6,end),WindowMode::ordered,WindowCut::feedback};
+    });
+    sim.start();
+    WindowResult out;
+    out.events.reserve(64);
+    const auto capacity=out.events.capacity();
+    sim.advance_window_into(out,20);
+    CHECK(out.first==11 && out.steps==6 && out.end()==sim.now());
+    CHECK(out.limited_by==9 && out.cut==WindowCut::feedback);
+    CHECK(out.events_at(11).size()==2 && out.events_at(12).empty() && out.events_at(16).empty());
+    const auto both=out.events_at(13);
+    CHECK(both.size()==3 && both[0].payload==1 && both[1].payload==2 && both[2].payload==3);
+    THROWS_AS(std::out_of_range,out.events_at(10));
+    THROWS_AS(std::out_of_range,out.events_at(out.end()));
+    sim.advance_window_into(out,2,true);
+    CHECK(out.first==17 && out.end()==18 && !out.limited_by && out.cut==WindowCut::observation);
+    CHECK(out.events_at(17).size()==3 && out.events.capacity()==capacity);
+    auto image=sim.freeze();
+    sim.request_stop();
+    sim.advance_window_into(out,7);
+    CHECK(sim.stop_requested() && out.first==18 && !out.steps && out.events.empty());
+    THROWS_AS(std::out_of_range,out.events_at(18));
+    sim.restore(image);
+    CHECK(!sim.stop_requested());
+    sim.advance_window_into(out,2);
+    CHECK(out.events.size()==2 && !out.limited_by && out.events.capacity()==capacity);
+    fail=true;
+    THROWS_AS(std::range_error,sim.advance_window_into(out,3));
+    CHECK(!out.steps && out.first==20 && out.events.empty() && out.events.capacity()==capacity);
+}
 void guards() {
     auto nothing=[](const StepView&){};
     auto silent=[](const BoundaryView&,Tick b){return WindowHint{b,WindowMode::idle};};
@@ -183,7 +223,7 @@ void guards() {
         sim.system({1,{},{},{},{},Trigger::every(10,1)},nothing);
         sim.start();
         auto one=sim.advance_window(400);
-        CHECK(one.steps==1 && one.cut==WindowCut::missing);
+        CHECK(one.steps==1 && one.cut==WindowCut::missing && one.limited_by==1);
         THROWS_AS(std::logic_error,sim.declare_window(1,silent));
     }
     {
@@ -210,7 +250,10 @@ void guards() {
         last.system({1},nothing);
         last.declare_window(1,silent);
         last.start();
-        CHECK(last.advance_window(UINT64_MAX).steps==8 && last.now()==UINT64_MAX);
+        const auto edge=last.advance_window(UINT64_MAX);
+        CHECK(edge.steps==8 && edge.end()==UINT64_MAX && last.now()==edge.end());
+        CHECK(edge.events_at(UINT64_MAX-1).empty());
+        THROWS_AS(std::out_of_range,edge.events_at(UINT64_MAX));
         CHECK(!last.advance_window(0).steps);
         THROWS_AS(std::overflow_error,last.advance_window(1));
         CHECK(last.freeze().identity().info.tick==UINT64_MAX);
@@ -633,6 +676,7 @@ int main() {
     endpoints();
     detect_missing();
     guards();
+    reusable_result();
     strands();
     streams();
     worker_setup();

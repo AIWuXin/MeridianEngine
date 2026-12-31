@@ -1,6 +1,7 @@
 // Two systems, one forward edge. The source writes a counter, the sink
 // needs every intermediate value. Only the two counters are persistent.
 #include <meridian/window_stream.hpp>
+#include <algorithm>
 #include <array>
 #include <cstdint>
 #include <iostream>
@@ -84,20 +85,22 @@ int main() try {
     reference.command();
     first.command();
     std::uint64_t commits=0,events=0;
+    WindowResult result;
+    result.events.reserve(2*Runtime::max_window);
     auto advance=[&](Runtime& next,Tick until) {
         while (next.now()<until) {
             const auto t=next.now();
-            const auto result=next.advance_window(until-t);
+            next.advance_window_into(result,until-t);
+            ensure(result.first==t && result.end()==next.now());
             ensure(result.steps && result.events.size()==2*result.steps);
             if (t==97) ensure(next.now()==151 && result.cut==WindowCut::command);
             if (t==151) ensure(result.steps==1 && result.cut==WindowCut::command);
-            std::vector<Event> expected;
             for (Tick i=0;i<result.steps;++i) {
                 ensure(reference.sim.step());
                 const auto batch=reference.sim.events();
-                expected.insert(expected.end(),batch.begin(),batch.end());
+                ensure(std::ranges::equal(batch,result.events_at(t+i)));
             }
-            ensure(expected==result.events && next.events()==reference.sim.events());
+            ensure(next.events()==reference.sim.events());
             ensure(next.freeze().bytes()==reference.sim.freeze().bytes());
             events+=result.events.size();
             ++commits;

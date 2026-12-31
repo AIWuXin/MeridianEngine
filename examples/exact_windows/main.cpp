@@ -71,7 +71,10 @@ Output simulate(bool optIn) {
             ensure(sim.now()==37 && alarm().due==90 && result.events.empty());
             std::cout<<"before_input="<<sim.now()<<" due="<<alarm().due<<'\n';
         }
-        if (!optIn) ensure(result.steps==1);
+        if (!optIn) {
+            ensure(result.steps==1);
+            if (!before) ensure(result.cut==WindowCut::missing && result.limited_by==10);
+        }
         out.events.insert(out.events.end(),result.events.begin(),result.events.end());
     }
     ensure(alarm().rings==3 && sim.events().empty());

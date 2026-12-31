@@ -61,6 +61,13 @@ struct WindowResult {
     // All committed events in tick, plan and local sequence order. events()
     // on Runtime itself still returns only the last completed tick's events.
     std::vector<Event> events;
+    Tick first{};
+    SystemId limited_by{}; // Tightest system proof, zero for a host/runtime limit.
+    [[nodiscard]] Tick end() const noexcept {return first+steps;}
+    // Borrow the ordered events for one committed tick. A silent tick gives
+    // an empty span. Asking outside [first,end()) is an error.
+    [[nodiscard]] std::span<const Event> events_at(Tick tick) const &;
+    std::span<const Event> events_at(Tick) const &&=delete;
 };
 struct WindowStats {
     // Ranges are multi-tick commits. The other nonempty calls are singles.
@@ -229,6 +236,7 @@ public:
     [[nodiscard]] bool paused() const noexcept;
     void pause(bool value=true) noexcept;
     void request_stop() noexcept;
+    [[nodiscard]] bool stop_requested() const noexcept;
     // Explicit single-step ignores pause. Stop takes effect between steps.
     [[nodiscard]] bool step();
     [[nodiscard]] Tick advance(Tick limit);
@@ -239,6 +247,10 @@ public:
     // cannot safely span several ticks uses the original single step.
     static constexpr Tick max_window=256;
     [[nodiscard]] WindowResult advance_window(Tick limit,bool observe_each=false);
+    // Same contract, preserving the caller's event buffer capacity. A new
+    // invocation invalidates all spans into output. Use only on the owner
+    // thread and keep output private until the call returns.
+    void advance_window_into(WindowResult& output,Tick limit,bool observe_each=false);
     // Copies arguments. Duplicate keys, late commands and invalid batches are
     // rejected atomically. Keys are (tick, phase, source, sequence).
     [[nodiscard]] bool submit(std::span<const Command> batch);
