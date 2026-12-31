@@ -7,8 +7,8 @@ namespace lab {
 // No option, trace or cached proof belongs to the host archive.
 struct Temporal {
     static constexpr U32 pages=1,stream=2,route=4,streets=8,transfers=16,windows=32,split=64,gates=128,cohorts=256,flows=512,lending=1024,arrivals=2048;
-    static constexpr U32 queues=4096,packs=8192,converge=16384,early=32768,splice=65536,indexed=131072;
-    static constexpr U32 supported=pages|stream|route|streets|transfers|windows|split|gates|cohorts|flows|lending|arrivals|queues|packs|converge|early|splice|indexed;
+    static constexpr U32 queues=4096,packs=8192,converge=16384,early=32768,splice=65536,indexed=131072,directions=262144;
+    static constexpr U32 supported=pages|stream|route|streets|transfers|windows|split|gates|cohorts|flows|lending|arrivals|queues|packs|converge|early|splice|indexed|directions;
     U32 flags{},width=1;
     bool enabled(U32 bit) const noexcept {return (flags&bit)!=0;}
     WorkerLending policy() const noexcept {
@@ -42,6 +42,7 @@ struct Temporal {
             if (city.back && enabled(packs)) mode=Packing::departures;
             if (enabled(converge)) mode=enabled(splice)?Packing::combine:Packing::converge;
             city.transport.prefer_packed_moves(mode);
+            city.transport.prefer_batched_directions(enabled(directions));
             city.transport.prefer_ordered_queues(!city.back && enabled(queues));
         }
     }
@@ -49,13 +50,14 @@ struct Temporal {
         if (!flags || !s.districts) return;
         const auto rs=s.districts->route_stats();
         if (enabled(indexed)) std::cout<<"indexed_transfers="<<s.districts->indexed_transfers()<<'\n';
-        U64 saved=0,releases=0,packed=0;
+        U64 saved=0,releases=0,packed=0,batched=0;
         for (const auto& city:s.cities) {
             saved+=city.transport.shared_decisions();
             releases+=city.transport.ordered_releases();
             packed+=city.transport.packed_moves();
+            batched+=city.transport.batched_directions();
         }
-        std::cout<<"shared_after_load="<<saved<<" ordered_releases="<<releases<<" packed_moves="<<packed<<'\n';
+        std::cout<<"shared_after_load="<<saved<<" ordered_releases="<<releases<<" packed_moves="<<packed<<" batched_directions="<<batched<<'\n';
         std::cout<<"route_index="<<rs.hub_profiles<<" bytes_used="<<rs.hub_bytes
                  <<" via_hubs="<<rs.hub_queries<<" queries="<<rs.shortcut_queries
                  <<" labels="<<rs.label_updates<<" evictions="<<rs.profile_evictions

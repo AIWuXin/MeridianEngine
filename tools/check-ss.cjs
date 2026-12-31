@@ -260,7 +260,7 @@ function observe(data,info) {
   args(h,a,'rows cities stress regions _ _ _ workshops local basins _ capital _ _ _ _ town_lanes grain flags days _ _ _ wall_publish audit_lanes recycle _');
   matches(h,{seed:464384013,ticks:n});
   assert.equal(+(h.placement??0),+(a[26]??0),'thread placement mismatch');
-  assert.ok([0,1,2,3,4].includes(+(h.placement??0)));
+  assert.ok([0,1,2,3,4,5].includes(+(h.placement??0)));
   if (+h.placement) {
     const m=[h.owner_mask,h.allocation_mask,h.drawing_mask].map(BigInt);
     assert.ok(m[0]>0n && m[1]>0n && (+h.placement!==2?m[2]>0n:m[2]===0n));

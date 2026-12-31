@@ -295,7 +295,7 @@ template<class Solver> void paced(Reference& ref,const fs::path& art,unsigned n,
         if constexpr (std::is_same_v<Solver,Matching>) return Matching(allocation::fixture(rows,wide,workers));
         else {
             using Order=allocation::Compact::Order;
-            const auto method=jobs==12?Order::hot:jobs==10?Order::detached:(jobs==9 || jobs==11)?Order::separate:jobs==8?Order::packed:
+            const auto method=jobs==13?Order::partial:jobs==12?Order::hot:jobs==10?Order::detached:(jobs==9 || jobs==11)?Order::separate:jobs==8?Order::packed:
                               jobs==7?Order::wide:jobs==6?Order::simd:Order::heap;
             return allocation::Compact(rows,wide,workers,method);
         }
@@ -947,7 +947,7 @@ int main(int argc,char** argv) try {
     // Keep historical CLI invocations as controls. The interactive viewer
     // uses retained detail by default.
     const bool retain=argc>14 && number(argv[14],0,1);
-    const auto jobs=argc>7?number(argv[7],0,mode>=2?12:4):0u;
+    const auto jobs=argc>7?number(argv[7],0,mode>=2?13:4):0u;
     Pace pace;
     pace.registered=registered;
     pace.temporal=temporal;
@@ -967,7 +967,7 @@ int main(int argc,char** argv) try {
         pace.wall_publish=argc>24 && number(argv[24],0,1);
         pace.audit_lanes=argc>25?number(argv[25],0,16):0;
         pace.recycle=argc>26 && number(argv[26],0,1);
-        const auto placement=argc>27?number(argv[27],0,4):0u;
+        const auto placement=argc>27?number(argv[27],0,5):0u;
         if (placement) {
             require(jobs>=3,"placement experiment requires a daily allocation worker");
             require(placement<=2 || pace.registered,"pool placement needs registered runtime");

@@ -14,7 +14,7 @@ namespace lab::allocation {
 // at most 30,000 destinations, and priorities in [0,31].
 class Compact {
 public:
-    enum class Order {heap,blocks,simd,wide,packed,separate,detached,hot};
+    enum class Order {heap,blocks,simd,wide,packed,separate,detached,hot,partial};
     struct Decision {
         Proposal offer;
         U32 displaced;
@@ -157,7 +157,7 @@ private:
             offers_[j]={word&65535u,((word&0x1f0000u)<<11)|index};
             // An immutable address hint. Read the actual pool state
             // again in proposal order, including repeated resources.
-            if constexpr (order==Order::hot) hint(&pools_[word&65535u]);
+            if constexpr (order>=Order::hot) hint(&pools_[word&65535u]);
         };
         for (U32 j=0;j<used_;++j) load(j,queue_[j]);
         for (U32 j=0;j<fresh_count;++j) load(used_+j,4*(fresh_+j));
@@ -170,7 +170,7 @@ private:
             if constexpr (order>=Order::separate) {
                 auto* heads=front(o.resource);
                 if (p.used<p.quota) {
-                    hint(heads+p.used/SeatBlock::width);
+                    if constexpr (order<Order::partial) hint(heads+p.used/SeatBlock::width);
                     hint(base+p.used);
                 } else if (o.rank<p.worst) {
                     hint(heads);
@@ -221,7 +221,28 @@ private:
             if (p.used<p.quota) {
                 if constexpr (order>=Order::separate) {
                     auto* heads=front(item.resource);
-                    SeatBlock::insert(heads,base,p.used++,rank,p.worst,p.group);
+                    if constexpr (order==Order::partial) {
+                        // No caller can observe a cutoff until this resource
+                        // fills. Hold the open leaf's maximum in the pool,
+                        // emitting each immutable head once. The other ranks
+                        // stay in the same slots as in SeatBlock::insert.
+                        const auto index=p.used/SeatBlock::width;
+                        const auto slot=p.used%SeatBlock::width;
+                        const auto at=p.used++;
+                        if (!slot) p.worst=rank;
+                        else {
+                            base[at]=std::min(p.worst,rank);
+                            p.worst=std::max(p.worst,rank);
+                        }
+                        if (slot+1==SeatBlock::width || p.used==p.quota) {
+                            heads[index]=p.worst;
+                            if (p.used==p.quota) {
+                                const auto* last=std::max_element(heads,heads+index+1);
+                                p.worst=*last;
+                                p.group=static_cast<U32>(last-heads);
+                            }
+                        }
+                    } else SeatBlock::insert(heads,base,p.used++,rank,p.worst,p.group);
                     if constexpr (order==Order::detached) {
                         if (p.used==p.quota) heads[p.group]=0;
                     }
@@ -327,6 +348,7 @@ private:
     template<bool trace> U32 dispatch(U32 budget,Decision* journal) noexcept {
         if (order_==Order::heap) return run<Order::heap,trace>(budget,journal);
 #if defined(MERIDIAN_SEAT_AVX2)
+        if (order_==Order::partial) return run<Order::partial,trace>(budget,journal);
         if (order_==Order::hot) return run<Order::hot,trace>(budget,journal);
         if (order_==Order::detached) return run<Order::detached,trace>(budget,journal);
         if (order_==Order::separate) return run<Order::separate,trace>(budget,journal);

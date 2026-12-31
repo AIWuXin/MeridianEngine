@@ -315,6 +315,13 @@ LinkId Routes::first_link(NodeId start,NodeId dest,std::uint32_t mask,std::uint3
     return next(start,dest,mask,units).via;
 }
 
+detail::DirectionCursor Routes::direct_table() noexcept {
+    auto& p=*impl_;
+    if (p.counters.active_tables)
+        for (const auto& b:p.directions) if (!b.differences)
+            return {b.data.get(),&p.counters.direction_queries};
+    return {};
+}
 void Routes::change(LinkId id, Passage passage) {
     auto& p = *impl_;
     if (id>=p.edges.size()) throw std::out_of_range("link");

@@ -299,6 +299,10 @@ function windowRun(data,info,mask,width) {
     assert.ok(skipped<=4*n && (width===1?skipped===0:skipped>0));
   }
   if (mask&131072) assert.ok(integer(one(data,'indexed_transfers=').indexed_transfers)>0 || checkpoint);
+  if ((mask&262144) && (mask&(8192|16384))) {
+    const hits=integer(one(data,'shared_after_load=').batched_directions);
+    assert.ok(hits>0 || checkpoint,'missing direct direction reads');
+  }
   if ((mask&256) && !(mask&(8192|16384))) assert.ok(integer(one(data,'shared_after_load=').shared_after_load)>0 || checkpoint);
   if (mask&4096) assert.ok(integer(one(data,'shared_after_load=').ordered_releases)>0 || checkpoint);
   if (mask&(8192|16384)) assert.ok(integer(one(data,'shared_after_load=').packed_moves)>0 || checkpoint);
@@ -461,7 +465,7 @@ function check(entry) {
   const mode=/ --temporal (\d+) (\d+)(?= (?:--uncapped )?--runtime(?:-ss)?$|$)/.exec(info.args);
   if (mode) {
     const mask=integer(mode[1]),width=integer(mode[2]);
-    assert.ok(mask<=262143 && (!(mask&512) || (mask&64)) && (!(mask&64) || (mask&32)) && width>=1 && width<=256 && ['replay','combined','observe'].includes(info.program));
+    assert.ok(mask<=524287 && (!(mask&512) || (mask&64)) && (!(mask&64) || (mask&32)) && width>=1 && width<=256 && ['replay','combined','observe'].includes(info.program));
     if (mask&65536) assert.ok(mask&16384,'combining groups requires a converging frontier');
     if (mask&32768) assert.ok((mask&1024) && (mask&64),'chain lending requires a parallel window');
     if (mask) match(one(data,'temporal_mask='),{temporal_mask:mask,max_width:width});

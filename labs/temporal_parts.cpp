@@ -19,6 +19,7 @@ Trial cities(U32 type,U32 days,U32 method,U32 run) {
     auto c=type==1?city::Capital::reference()->create():Crossing{43};
     Shipments goods;
     if (method&1) c.prepare_alternative();
+    c.transport.prefer_batched_directions((method&64)!=0);
     if (method&2) c.transport.prefer_shared_decisions(true);
     if (method&4) c.transport.prefer_ordered_queues(true);
     using Packing=Transit::MovePacking;
@@ -47,7 +48,8 @@ Trial cities(U32 type,U32 days,U32 method,U32 run) {
     t.objects=Tick{days}*Crossing::requests*(c.back?2u:1u);
     t.events=c.hops+(c.back?c.back->hops:0);
     t.digest=mix64(c.digest+c.wait_total+goods.audit()+(c.back?c.back->digest+c.back->wait:0));
-    std::cout<<"avoided_queries="<<c.transport.shared_decisions()<<" ordered_releases="<<c.transport.ordered_releases()<<" packed_moves="<<c.transport.packed_moves()<<'\n';
+    std::cout<<"avoided_queries="<<c.transport.shared_decisions()<<" ordered_releases="<<c.transport.ordered_releases()<<" packed_moves="<<c.transport.packed_moves()
+             <<" batched_directions="<<c.transport.batched_directions()<<'\n';
     result(run,method,t,ms,used,work);
     return t;
 }
@@ -123,7 +125,7 @@ int main(int argc,char** argv) try {
     Executor pool(lanes);
     std::vector<U32> methods;
     for (int i=6;i<argc;++i) {
-        const auto option=number(argv[i],0,kind==3?7:kind?63:27);
+        const auto option=number(argv[i],0,kind==3?7:kind?127:27);
         methods.push_back(option);
     }
     std::cout<<"micro="<<kind<<" lanes="<<lanes<<" days="<<days<<" width="<<width

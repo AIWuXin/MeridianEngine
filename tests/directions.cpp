@@ -53,7 +53,7 @@ void dense(Executor& one,Executor& many) {
     }
 }
 
-void traffic(Executor& pool) {
+void traffic(Executor& pool,bool batches) {
     const std::vector<Link> links{
         {0,1,{2,2,3}},{1,3,{3,1,3}},{0,2,{1,4,3}},{2,3,{4,1,1}},
         {2,3,{4,3,3}},{3,0,{1,3,3}},{0,1,{2,2,3}},{1,3,{6,2,3}}};
@@ -80,6 +80,10 @@ void traffic(Executor& pool) {
 
     Transit reference(4,links),fast(4,links);
     CHECK(fast.set_directions(tables));
+    if (batches) {
+        fast.prefer_batched_directions(true);
+        fast.prefer_packed_moves(Transit::MovePacking::combine);
+    }
     Transit other(4,{{0,1,{2,2,3}}});
     CHECK(!other.set_directions(tables));
     auto bad=links;
@@ -87,7 +91,7 @@ void traffic(Executor& pool) {
     auto alien=DirectionTable::build(Routes(4,bad),targets,pool).value();
     CHECK(!fast.set_directions(std::array{open,alien}) && fast.network().stats().direction_tables==3);
     std::vector<Admission> a,b;
-    U64 hits=0;
+    U64 hits=0,direct=0;
     for (U32 at=0;at<700;++at) {
         auto update=[&](LinkId id,Passage p){reference.change(id,p);fast.change(id,p);};
         if (at%40==3) update(1,{3,0,3});
@@ -109,11 +113,12 @@ void traffic(Executor& pool) {
         CHECK(a==b && std::ranges::equal(x,y) && reference.snapshot()==fast.snapshot());
         if (at%63==5) {
             hits+=fast.network().stats().direction_queries;
+            direct+=fast.batched_directions();
             CHECK(fast.restore(reference.snapshot()) && fast.network().stats().direction_tables==3);
         }
         ++ticks;
     }
-    CHECK(hits>500);
+    CHECK(hits>500 && (direct>0)==batches);
     CHECK(fast.restore(Transit(4,bad).snapshot()) && !fast.network().stats().direction_tables);
     THROWS_AS(std::invalid_argument,DirectionTable::build(map,{},pool));
     THROWS_AS(std::invalid_argument,DirectionTable::build(map,targets,pool,{0,1}));
@@ -124,6 +129,7 @@ void traffic(Executor& pool) {
 int main() {
     Executor one(1),many(4);
     dense(one,many);
-    traffic(many);
+    traffic(many,false);
+    traffic(many,true);
     std::cout<<"directions="<<lookups<<" replay="<<ticks<<" result=PASS\n";
 }

@@ -10,6 +10,7 @@
 #include <vector>
 
 namespace meridian {
+namespace detail {struct DirectionCursor;}
 class DirectionTable;
 class Executor;
 using NodeId = std::uint32_t;
@@ -146,6 +147,7 @@ private:
     friend class Transit;
     CowBlock<std::vector<Link>> freeze_links() const noexcept;
     void inherit_directions(const Routes& old);
+    detail::DirectionCursor direct_table() noexcept;
     struct Impl;
     std::unique_ptr<Impl> impl_;
 };

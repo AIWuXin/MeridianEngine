@@ -1,6 +1,7 @@
 #include <meridian/transit.hpp>
 #include <meridian/directions.hpp>
 #include "services.hpp"
+#include "direction_data.hpp"
 #include "journey_check.hpp"
 #include <algorithm>
 #include <array>
@@ -257,6 +258,8 @@ struct Transit::Impl {
     static constexpr std::uint64_t contested=std::uint64_t{UINT32_MAX}+1;
     std::vector<std::uint64_t> demand;
     std::vector<Index> staged;
+    bool batched=false;
+    std::uint64_t table_hits{};
     bool share=false;
     std::uint64_t shared=0;
     bool ordered=false;
@@ -561,8 +564,14 @@ struct Transit::Impl {
         });
         packs->state.store(Packs::ready,std::memory_order_relaxed);
     }
-    void grouped(const Bucket& group,std::span<const Link> links) {
+    template<bool direct> void grouped(const Bucket& group,std::span<const Link> links,
+                                         detail::DirectionCursor cursor) {
+        Index read=16;
         for (auto i:group) {
+            if constexpr (direct) if (read<group.size()) {
+                const auto& soon=slots[group[read++]];
+                cursor.hint(links[soon.link].to,soon.request.destination);
+            }
             auto& j=slots[i];
             const auto node=links[j.link].to;
             j.node=node;
@@ -575,7 +584,15 @@ struct Transit::Impl {
                 finish(i);
                 continue;
             }
-            const auto next=graph.first_link(node,r.destination,r.access,r.units);
+            const auto next=[&]{
+                if constexpr (direct) if (cursor.table->profile==RouteProfile{r.access,r.units})
+                    if (auto via=cursor.table->get(node,r.destination)) {
+                        ++*cursor.hits;
+                        ++table_hits;
+                        return *via;
+                    }
+                return graph.first_link(node,r.destination,r.access,r.units);
+            }();
             j.link=next;
             j.entered=j.due=0;
             if (next==no_link) {
@@ -607,7 +624,11 @@ struct Transit::Impl {
         if (direct) drain();
         moving -= group.size();
         const auto links=graph.links();
-        if (merge) grouped(group,links);
+        if (merge) {
+            const auto cursor=batched?graph.direct_table():detail::DirectionCursor{};
+            if (cursor.table) grouped<true>(group,links,cursor);
+            else grouped<false>(group,links,{});
+        }
         else if (share && direct && (!service || !service->timed())) cohort(group,links);
         else for (auto i : group) {
             auto& j = slots[i];
@@ -721,6 +742,8 @@ Transit::Transit(Transit&&) noexcept = default;
 Transit& Transit::operator=(Transit&&) noexcept = default;
 void Transit::reserve_capacity(std::size_t n) { impl_->reserve_capacity(n); }
 void Transit::prefer_shared_decisions(bool enabled) noexcept {impl_->share=enabled;}
+void Transit::prefer_batched_directions(bool enabled) noexcept {impl_->batched=enabled;}
+std::uint64_t Transit::batched_directions() const noexcept {return impl_->table_hits;}
 std::uint64_t Transit::shared_decisions() const noexcept {return impl_->shared;}
 void Transit::prefer_packed_moves(MovePacking mode) {
     if (mode<MovePacking::disabled || mode>MovePacking::combine)
@@ -1067,6 +1090,7 @@ bool Transit::restore(TransitState state) {
         next->graph.inherit_directions(impl_->graph);
         next->reserve_capacity(impl_->hint);
         next->share=impl_->share;
+        next->batched=impl_->batched;
         next->ordered=impl_->ordered;
         next->slots.reserve(state.journeys.size());
         next->now = state.now;

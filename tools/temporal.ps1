@@ -11,15 +11,15 @@ param(
     [ValidateRange(1,50)][int]$Pairs=5,
     [ValidateRange(1,360)][int]$Days=1,
     [ValidateRange(1,8)][int]$YearRuns=2,
-    [ValidateRange(1,262143)][int]$CandidateMask=253671,
+    [ValidateRange(1,524287)][int]$CandidateMask=515815,
     [ValidateRange(2,256)][int]$CandidateWidth=256,
     [int[]]$Masks=@(0,1,2,3),
     [ValidateRange(0,3)][int]$Component=0,
     [int[]]$Widths=@(1,8,32,64,128,256),
-    [ValidateRange(0,262143)][int]$GraphicMask=253671,
+    [ValidateRange(0,524287)][int]$GraphicMask=515815,
     [ValidateRange(1,256)][int]$GraphicWidth=48,
-    [ValidateRange(0,12)][int]$JobMode=12,
-    [ValidateRange(0,4)][int]$Placement=2,
+    [ValidateRange(0,13)][int]$JobMode=13,
+    [ValidateRange(0,5)][int]$Placement=2,
     [ValidateSet('both','limited','uncapped')][string]$Limiter='both',
     [switch]$ServeSelection,
     [string]$Label=''
@@ -30,8 +30,8 @@ $source=Split-Path -Parent $PSScriptRoot
 if ($Label -and $Label -notmatch '^[a-zA-Z0-9_-]+$') {throw 'Invalid label'}
 if ($TownLanes -ge $Lanes) {throw 'Invalid lane split'}
 if (!$PSBoundParameters.ContainsKey('Masks')) {
-    if ($Suite -eq 'Seats') {$Masks=@(5,7)}
-    if ($Suite -eq 'Decisions') {$Masks=@(5,7)}
+    if ($Suite -eq 'Seats') {$Masks=@(5,7,8)}
+    if ($Suite -eq 'Decisions') {$Masks=@(5,7,8)}
     if ($Suite -eq 'Proof') {$Masks=@($CandidateMask)}
 }
 if ($Suite -eq 'Proof' -and !$PSBoundParameters.ContainsKey('Widths')) {$Widths=@(1,$CandidateWidth)}
@@ -156,7 +156,7 @@ function Invoke-Suite([string]$Kind) {
     }
     if ($Kind -in 'Off','Pairs') {New-Reference v040 $tag}
     if ($Kind -eq 'Quick') {
-        $tests=@('scheduled','windows','renewal_windows','runtime','periodic_stream','matching','regions','local_transit','flow_reference')
+        $tests=@('scheduled','windows','renewal_windows','runtime','periodic_stream','matching','regions','local_transit','flow_reference','directions')
         $programs=@('meridian_replay','meridian_competition','meridian_decision_checks','meridian_temporal_lifetime')
         foreach ($name in $tests) {$programs+="meridian_${name}_test"}
         Build-Programs $source $Build $programs

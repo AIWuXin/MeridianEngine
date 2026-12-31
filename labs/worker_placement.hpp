@@ -75,6 +75,7 @@ struct Placement {
             out.writer=out.drawing;
             out.workers=(layout==4?(leading|out.drawing):allowed)&~(owner_core|out.reserved);
             require(out.workers!=0,"no workers outside the reserved cores");
+            if (layout==5) out.drawing=out.writer=out.workers;
         }
         return out;
     }

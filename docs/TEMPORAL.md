@@ -107,6 +107,7 @@ sim.declare_window(10, [](const BoundaryView& world, Tick end) {
 * `MembershipScratch` 可传给 `Membership::apply` 或 `Accrual::apply` 重用一次合并的暂存空间。每个并发调用独占一份。`MembershipScratch(limit)` 允许在总组数不超过 `limit` 时按原归属检查每个成员。遇到新入组成员或超出上限就退回整批排序。`indexed_batches()` 记录成功使用分组索引的批数。路由的 `prepare_hubs(bytes)` 有内存上限，准备失败仍可走通用查询。
 * `LocalTransit::prefer_active_mask` 在最多 64 条边时启用位集合。 `prefer_arrival_mask` 在最多 4,096 个 ID 时按位收集到达。返回值表示是否实际生效。跨图恢复后按新规模判断。
 * `Transit` 的 `prefer_shared_decisions`、`prefer_ordered_queues`、`prefer_packed_moves` 分别复用同一步相同查询、保留可验证的有序队列前缀、合并同刻同路段且路线参数相同的在途运动。第三个入口接受 `Transit::MovePacking` 枚举。`departures` 只合并相邻起步，`converge` 还能接纳中途汇入的单人，`combine` 也允许小组汇入，`disabled` 拆回独立行程。排序权、等待、跳数、独立事件和容量逐人保留，竞争、预算不足或班次约束下恢复逐人处理。以 `shared_decisions()`、`ordered_releases()`、`packed_moves()` 观察命中。缓存不需存档。
+* 已用 `set_directions` 安装方向表并启用行程合并时，可调用 `prefer_batched_directions(true)`。它在当前决策阶段取得首张有效表，逐次检查通行档与目的地。道路变化后重新选择有效表，缺行、通行条件不同或无有效表时回到普通首跳查询。用 `batched_directions()` 查看自上次构造或成功恢复以来的直接命中数。
 
 ## 确认真的命中
 

@@ -1,0 +1,1848 @@
+--- a/include/meridian/routes.hpp
++++ b/include/meridian/routes.hpp
+@@ -146,6 +146,7 @@
+-    friend class Transit;
+-    CowBlock<std::vector<Link>> freeze_links() const noexcept;
+-    void inherit_directions(const Routes& old);
+-    struct Impl;
+-    std::unique_ptr<Impl> impl_;
+-};
++    friend class Transit;
++    CowBlock<std::vector<Link>> freeze_links() const noexcept;
++    void inherit_directions(const Routes& old);
++    void suggest(NodeId from,NodeId to) const noexcept;
++    struct Impl;
++    std::unique_ptr<Impl> impl_;
++};
+--- a/include/meridian/transit.hpp
++++ b/include/meridian/transit.hpp
+@@ -108,6 +108,7 @@
+-    // the same decision phase is identical. Share only that query.
+-    // Every individual admission still competes with the entire queue.
+-    void prefer_shared_decisions(bool enable) noexcept;
+-    [[nodiscard]] std::uint64_t shared_decisions() const noexcept;
+-    // Waiting time, priority and hop count stay individual. Every
+-    // journey counts against capacity and emits its own events. A limited
++    // the same decision phase is identical. Share only that query.
++    // Every individual admission still competes with the entire queue.
++    void prefer_shared_decisions(bool enable) noexcept;
++    void suggest_distance(unsigned distance) noexcept;
++    [[nodiscard]] std::uint64_t shared_decisions() const noexcept;
++    // Waiting time, priority and hop count stay individual. Every
++    // journey counts against capacity and emits its own events. A limited
+--- a/src/routes.cpp
++++ b/src/routes.cpp
+@@ -12,307 +12,327 @@
+-#include <span>
+-#include <stdexcept>
+-#include <utility>
+-
+-namespace meridian {
+-namespace {
+-using Cost = std::uint64_t;
+-using Key = std::pair<NodeId, RouteProfile>;
+-using Entry = std::pair<Cost, NodeId>;
+-using Queue = std::priority_queue<Entry, std::vector<Entry>, std::greater<>>;
+-
+-void validate(Passage p) {
+-    if (!p.ticks || p.penalty > UINT32_MAX - p.ticks)
+-        throw std::invalid_argument("path weight must be in [1,UINT32_MAX]");
+-}
+-Cost weight(Passage p, RouteProfile profile) {
+-    return p.capacity>=profile.units && (p.access & profile.access) ? p.ticks + p.penalty : UINT64_MAX;
+-}
+-// Static endpoints, mutable passages. Each direction owns one allocation:
+-// n+1 row offsets followed by consecutive IDs in original input order.
+-// Counts become row ends, then become row starts during reverse filling.
+-// Empty and isolated nodes need no special storage or pointer arithmetic.
+-class Adjacency {
+-    std::size_t base_{};
+-    std::vector<LinkId> data_;
+-public:
+-    void reset(NodeId nodes,std::size_t count) {
+-        base_=static_cast<std::size_t>(nodes)+1;
+-        data_.resize(base_+count);
+-    }
+-    void count(NodeId node) noexcept { ++data_[node]; }
+-    void prefix() noexcept {
+-        for (std::size_t i=1;i<base_;++i) data_[i]+=data_[i-1];
+-    }
+-    void put(NodeId node,LinkId edge) noexcept {
+-        data_[base_+(--data_[node])]=edge;
+-    }
+-    NodeId size() const noexcept {return static_cast<NodeId>(base_-1);}
+-    const LinkId* data() const noexcept {return data_.data();}
+-    std::span<const LinkId> operator[](NodeId node) const noexcept {
+-        return {data_.data()+base_+data_[node],data_[node+1]-data_[node]};
+-    }
+-};
+-
+-struct Tree {
+-    std::uint64_t stamp{};
+-    std::vector<Cost> cost;
+-    std::vector<LinkId> via;
+-    Tree(NodeId n, NodeId dest) : cost(n, UINT64_MAX), via(n, no_link) {
+-        cost[dest] = 0;
+-    }
+-};
+-}
+-
+-struct Routes::Impl {
+-    CowBlock<std::vector<Link>> storage;
+-    std::span<const Link> edges;
+-    Adjacency incoming, outgoing;
+-    std::map<Key, Tree> trees;
+-    // A small direct-mapped front for hot destinations. Pointers into
+-    // std::map survive insertion and repairs. Eviction retires the slot.
+-    struct Cached { Key key{}; Tree* tree=nullptr; };
+-    std::array<Cached,64> recent{};
+-    Cached& entry(const Key& key) noexcept {
+-        return recent[((key.first*0x9e3779b1u)^(key.second.access*0x85ebca6bu)^(key.second.units*0xc2b2ae35u))>>26];
+-    }
+-    std::uint32_t limit;
+-    RouteStats counters;
+-    std::uint64_t clock = 0;
+-    std::vector<NodeId> broken;
+-    Queue pending;
+-    detail::Shortcuts index;
+-    detail::RegionRoutes regions;
+-    std::vector<detail::Binding> directions;
+-
+-    bool bind(std::vector<detail::Binding> next) {
+-        std::uint64_t bytes=0,ready=0;
+-        for (auto& b:next) {
+-            if (!b.data || b.data->source.size()!=incoming.size() || b.data->edges.size()!=edges.size())
+-                return false;
+-            const auto& tab=*b.data;
+-            b.differences=0;
+-            for (LinkId i=0;i<edges.size();++i) {
+-                const auto& a=tab.edges[i];
+-                const auto& e=edges[i];
+-                if (a.from!=e.from || a.to!=e.to) return false;
+-                b.differences+=tab.weight(e.passage)!=a.cost;
+-            }
+-            if (tab.bytes>UINT64_MAX-bytes) return false;
+-            bytes+=tab.bytes;
+-            ready+=!b.differences;
+-        }
+-        counters.direction_tables=next.size();
+-        counters.active_tables=ready;
+-        counters.direction_bytes=bytes;
+-        directions.swap(next);
+-        return true;
+-    }
+-    void recheck(LinkId edge,Passage before,Passage after) noexcept {
+-        for (auto& b:directions) {
+-            const auto& tab=*b.data;
+-            const auto expected=tab.edges[edge].cost;
+-            const bool was=tab.weight(before)==expected,is=tab.weight(after)==expected;
+-            if (is==was) continue;
+-            if (is) {
+-                if (--b.differences==0) ++counters.active_tables;
+-            } else if (b.differences++==0) --counters.active_tables;
+-        }
+-    }
+-
+-    Impl(std::uint32_t n, std::vector<Link> links, std::uint32_t max_trees)
+-        : storage(std::in_place,std::move(links)),edges(storage.read()),limit(max_trees) {
+-        if (!n || !limit || edges.size() > no_link)
+-            throw std::invalid_argument("invalid graph dimensions");
+-        incoming.reset(n,edges.size());
+-        outgoing.reset(n,edges.size());
+-        for (LinkId i = 0; i < edges.size(); ++i) {
+-            const auto& link = edges[i];
+-            if (link.from >= n || link.to >= n) throw std::out_of_range("link endpoint");
+-            validate(link.passage);
+-            outgoing.count(link.from);
+-            incoming.count(link.to);
+-        }
+-        incoming.prefix();
+-        outgoing.prefix();
+-        for (auto k=edges.size();k>0;--k) {
+-            const auto i=static_cast<LinkId>(k-1);
+-            outgoing.put(edges[i].from,i);
+-            incoming.put(edges[i].to,i);
+-        }
+-    }
+-
+-    bool relax(Tree& t, LinkId id, RouteProfile mask) {
+-        const auto& [from, to, passage] = edges[id];
+-        const auto w = weight(passage, mask);
+-        if (w == UINT64_MAX || t.cost[to] == UINT64_MAX) return false;
+-        // A positive shortest path uses at most n-1 edges of at most 32 bits each.
+-        const auto candidate = w + t.cost[to];
+-        if (candidate > t.cost[from]) return false;
+-        if (candidate == t.cost[from]) {
+-            if (id >= t.via[from]) return false;
+-            t.via[from] = id; // Upstream distances and local ties are unchanged.
+-        } else {
+-            t.cost[from] = candidate;
+-            t.via[from] = id;
+-            pending.emplace(candidate, from);
+-        }
+-        return true;
+-    }
+-
+-    void propagate(Tree& t, RouteProfile mask) {
+-        while (!pending.empty()) {
+-            const auto [cost, node] = pending.top();
+-            pending.pop();
+-            if (cost != t.cost[node]) continue;
+-            ++counters.expanded_nodes;
+-            for (auto id : incoming[node]) relax(t, id, mask);
+-        }
+-    }
+-
+-    void repair(Tree& t, LinkId id, Passage before, RouteProfile mask) {
+-        const auto from = edges[id].from;
+-        const auto old = weight(before, mask), now = weight(edges[id].passage, mask);
+-        if (old == now) return;
+-        if (now < old) {
+-            if (!relax(t, id, mask)) return;
+-        } else {
+-            if (t.via[from] != id) return;
+-            // Remove just the reverse subtree using this link. Seed a new
+-            // search from its boundary, including any still-usable edited link.
+-            broken.clear();
+-            broken.push_back(from);
+-            for (std::size_t i = 0; i < broken.size(); ++i) {
+-                const NodeId u = broken[i];
+-                t.cost[u] = UINT64_MAX;
+-                t.via[u] = no_link;
+-                for (auto back : incoming[u]) {
+-                    const auto pred = edges[back].from;
+-                    if (t.via[pred] == back) broken.push_back(pred);
+-                }
+-            }
+-            counters.invalidated_nodes += broken.size();
+-            for (auto u : broken)
+-                for (auto out : outgoing[u]) relax(t, out, mask);
+-        }
+-        ++counters.repaired_trees;
+-        propagate(t, mask);
+-    }
+-};
+-
+-Routes::Routes(std::uint32_t n, std::vector<Link> links, std::uint32_t limit)
+-    : impl_(std::make_unique<Impl>(n, std::move(links), limit)) {}
+-Routes::~Routes() = default;
+-Routes::Routes(Routes&&) noexcept = default;
+-Routes& Routes::operator=(Routes&&) noexcept = default;
+-std::uint32_t Routes::nodes() const noexcept {
+-    return impl_->incoming.size();
+-}
+-std::span<const Link> Routes::links() const noexcept { return impl_->edges; }
+-CowBlock<std::vector<Link>> Routes::freeze_links() const noexcept {return impl_->storage;}
+-LinkRows Routes::incoming() const noexcept {return LinkRows(nodes(),impl_->incoming.data());}
+-LinkRows Routes::outgoing() const noexcept {return LinkRows(nodes(),impl_->outgoing.data());}
+-RouteStats Routes::stats() const noexcept { return impl_->counters; }
+-RegionStats Routes::region_stats() const noexcept { return impl_->regions.stats(); }
+-bool Routes::prepare_regions(std::span<const NodeId> sizes,std::span<const RouteProfile> profiles,
+-                             RegionOptions options,Executor* workers) {
+-    return impl_->regions.prepare(*this,sizes,profiles,options,workers);
+-}
+-
+-bool Routes::prepare_shortcuts(std::uint32_t access, std::span<const LinkId> frequent) {
+-    if (!access) return false;
+-    return prepare_profiles(std::array{RouteProfile{access,1}},frequent);
+-}
+-
+-bool Routes::prepare_profiles(std::span<const RouteProfile> profiles,std::span<const LinkId> frequent) {
+-    if (profiles.empty() || profiles.size()>max_route_profiles)
+-        throw std::invalid_argument("invalid profile count");
+-    for (auto it=profiles.begin();it!=profiles.end();++it) {
+-        if (!it->access || !it->units || std::find(profiles.begin(),it,*it)!=it)
+-            throw std::invalid_argument("invalid or repeated route profile");
+-    }
+-    auto& p = *impl_;
+-    if (frequent.size() > detail::Overlay::limit) throw std::invalid_argument("overlay size");
+-    for (auto it = frequent.begin(); it != frequent.end(); ++it) {
+-        if (*it >= p.edges.size() || std::find(frequent.begin(),it,*it) != it)
+-            throw std::invalid_argument("invalid overlay link");
+-    }
+-    return p.index.prepare(nodes(),p.edges,profiles,frequent,p.counters);
+-}
+-
+-bool Routes::prepare_hubs(std::uint64_t bytes) {
+-    return impl_->index.prepare_hubs(impl_->edges,bytes,impl_->counters);
+-}
+-Hop Routes::next(NodeId start, NodeId dest, std::uint32_t mask, std::uint32_t units) {
+-    if (!units) throw std::invalid_argument("zero capacity request");
+-    if (start >= nodes() || dest >= nodes()) throw std::out_of_range("route endpoint");
+-    if (start == dest) return {no_link, 0};
+-    if (!mask) return {};
+-    auto& p = *impl_;
+-    const Key key{dest,{mask,units}};
+-    if (p.regions.active())
+-        if (auto result=p.regions.query(*this,start,dest,key.second)) return *result;
+-    auto& cached=p.entry(key);
+-    if (cached.tree && cached.key==key) {
+-        auto& tree=*cached.tree;
+-        tree.stamp=++p.clock;
+-        ++p.counters.hits;
+-        return {tree.via[start],tree.cost[start]};
+-    }
+-    auto it = p.trees.find(key);
+-    if (it == p.trees.end()) {
+-        if (p.index.initiated() || (p.trees.size() >= p.limit && nodes() >= 64)) {
+-            if (auto result = p.index.query(nodes(),p.edges,start,dest,key.second,p.counters))
+-                return *result;
+-        }
+-        if (p.trees.size() >= p.limit) {
+-            auto victim = std::min_element(p.trees.begin(), p.trees.end(),
+-                [](const auto& a, const auto& b) { return a.second.stamp < b.second.stamp; });
+-            auto& slot=p.entry(victim->first);
+-            if (slot.tree==&victim->second) slot.tree=nullptr;
+-            p.trees.erase(victim);
+-            ++p.counters.evictions;
+-        }
+-        it = p.trees.try_emplace(key, nodes(), dest).first;
+-        p.pending.emplace(0, dest);
+-        p.propagate(it->second, key.second);
+-        ++p.counters.builds;
+-    } else {
+-        ++p.counters.hits;
+-    }
+-    auto& t = it->second;
+-    cached={key,&t};
+-    t.stamp = ++p.clock;
+-    return {t.via[start], t.cost[start]};
+-}
+-
+-bool Routes::set_directions(std::span<const DirectionTable> tables) {
+-    std::vector<detail::Binding> bindings;
+-    bindings.reserve(tables.size());
+-    for (const auto& t:tables) bindings.push_back({t.data_,0});
+-    return impl_->bind(std::move(bindings));
+-}
+-void Routes::inherit_directions(const Routes& old) {
+-    if (!old.impl_->directions.empty()) impl_->bind(old.impl_->directions);
+-}
+-LinkId Routes::first_link(NodeId start,NodeId dest,std::uint32_t mask,std::uint32_t units) {
+-    auto& p=*impl_;
+-    if (p.counters.active_tables) for (const auto& b:p.directions) {
+-        if (b.differences || b.data->profile!=RouteProfile{mask,units}) continue;
+-        if (auto id=b.data->get(start,dest)) {
+-            ++p.counters.direction_queries;
+-            return *id;
+-        }
+-    }
+-    const auto& slot=p.entry({dest,{mask,units}});
+-    // A cached key validates the destination and profile. Keep this hot
+-    // path independent of the larger search, and avoid touching distances.
+-    if (!p.regions.active() && slot.tree && slot.key.first==dest && slot.key.second.access==mask &&
+-            slot.key.second.units==units && start<nodes() && start!=dest) {
+-        slot.tree->stamp=++p.clock;
+-        ++p.counters.hits;
+-        return slot.tree->via[start];
+-    }
+-    return next(start,dest,mask,units).via;
+-}
+-
+-void Routes::change(LinkId id, Passage passage) {
++#include <span>
++#include <stdexcept>
++#include <utility>
++#if defined(_M_X64)
++#include <xmmintrin.h>
++#endif
++
++namespace meridian {
++namespace {
++using Cost = std::uint64_t;
++using Key = std::pair<NodeId, RouteProfile>;
++using Entry = std::pair<Cost, NodeId>;
++using Queue = std::priority_queue<Entry, std::vector<Entry>, std::greater<>>;
++
++void validate(Passage p) {
++    if (!p.ticks || p.penalty > UINT32_MAX - p.ticks)
++        throw std::invalid_argument("path weight must be in [1,UINT32_MAX]");
++}
++Cost weight(Passage p, RouteProfile profile) {
++    return p.capacity>=profile.units && (p.access & profile.access) ? p.ticks + p.penalty : UINT64_MAX;
++}
++// Static endpoints, mutable passages. Each direction owns one allocation:
++// n+1 row offsets followed by consecutive IDs in original input order.
++// Counts become row ends, then become row starts during reverse filling.
++// Empty and isolated nodes need no special storage or pointer arithmetic.
++class Adjacency {
++    std::size_t base_{};
++    std::vector<LinkId> data_;
++public:
++    void reset(NodeId nodes,std::size_t count) {
++        base_=static_cast<std::size_t>(nodes)+1;
++        data_.resize(base_+count);
++    }
++    void count(NodeId node) noexcept { ++data_[node]; }
++    void prefix() noexcept {
++        for (std::size_t i=1;i<base_;++i) data_[i]+=data_[i-1];
++    }
++    void put(NodeId node,LinkId edge) noexcept {
++        data_[base_+(--data_[node])]=edge;
++    }
++    NodeId size() const noexcept {return static_cast<NodeId>(base_-1);}
++    const LinkId* data() const noexcept {return data_.data();}
++    std::span<const LinkId> operator[](NodeId node) const noexcept {
++        return {data_.data()+base_+data_[node],data_[node+1]-data_[node]};
++    }
++};
++
++struct Tree {
++    std::uint64_t stamp{};
++    std::vector<Cost> cost;
++    std::vector<LinkId> via;
++    Tree(NodeId n, NodeId dest) : cost(n, UINT64_MAX), via(n, no_link) {
++        cost[dest] = 0;
++    }
++};
++}
++
++struct Routes::Impl {
++    CowBlock<std::vector<Link>> storage;
++    std::span<const Link> edges;
++    Adjacency incoming, outgoing;
++    std::map<Key, Tree> trees;
++    // A small direct-mapped front for hot destinations. Pointers into
++    // std::map survive insertion and repairs. Eviction retires the slot.
++    struct Cached { Key key{}; Tree* tree=nullptr; };
++    std::array<Cached,64> recent{};
++    Cached& entry(const Key& key) noexcept {
++        return recent[((key.first*0x9e3779b1u)^(key.second.access*0x85ebca6bu)^(key.second.units*0xc2b2ae35u))>>26];
++    }
++    std::uint32_t limit;
++    RouteStats counters;
++    std::uint64_t clock = 0;
++    std::vector<NodeId> broken;
++    Queue pending;
++    detail::Shortcuts index;
++    detail::RegionRoutes regions;
++    std::vector<detail::Binding> directions;
++
++    bool bind(std::vector<detail::Binding> next) {
++        std::uint64_t bytes=0,ready=0;
++        for (auto& b:next) {
++            if (!b.data || b.data->source.size()!=incoming.size() || b.data->edges.size()!=edges.size())
++                return false;
++            const auto& tab=*b.data;
++            b.differences=0;
++            for (LinkId i=0;i<edges.size();++i) {
++                const auto& a=tab.edges[i];
++                const auto& e=edges[i];
++                if (a.from!=e.from || a.to!=e.to) return false;
++                b.differences+=tab.weight(e.passage)!=a.cost;
++            }
++            if (tab.bytes>UINT64_MAX-bytes) return false;
++            bytes+=tab.bytes;
++            ready+=!b.differences;
++        }
++        counters.direction_tables=next.size();
++        counters.active_tables=ready;
++        counters.direction_bytes=bytes;
++        directions.swap(next);
++        return true;
++    }
++    void recheck(LinkId edge,Passage before,Passage after) noexcept {
++        for (auto& b:directions) {
++            const auto& tab=*b.data;
++            const auto expected=tab.edges[edge].cost;
++            const bool was=tab.weight(before)==expected,is=tab.weight(after)==expected;
++            if (is==was) continue;
++            if (is) {
++                if (--b.differences==0) ++counters.active_tables;
++            } else if (b.differences++==0) --counters.active_tables;
++        }
++    }
++
++    Impl(std::uint32_t n, std::vector<Link> links, std::uint32_t max_trees)
++        : storage(std::in_place,std::move(links)),edges(storage.read()),limit(max_trees) {
++        if (!n || !limit || edges.size() > no_link)
++            throw std::invalid_argument("invalid graph dimensions");
++        incoming.reset(n,edges.size());
++        outgoing.reset(n,edges.size());
++        for (LinkId i = 0; i < edges.size(); ++i) {
++            const auto& link = edges[i];
++            if (link.from >= n || link.to >= n) throw std::out_of_range("link endpoint");
++            validate(link.passage);
++            outgoing.count(link.from);
++            incoming.count(link.to);
++        }
++        incoming.prefix();
++        outgoing.prefix();
++        for (auto k=edges.size();k>0;--k) {
++            const auto i=static_cast<LinkId>(k-1);
++            outgoing.put(edges[i].from,i);
++            incoming.put(edges[i].to,i);
++        }
++    }
++
++    bool relax(Tree& t, LinkId id, RouteProfile mask) {
++        const auto& [from, to, passage] = edges[id];
++        const auto w = weight(passage, mask);
++        if (w == UINT64_MAX || t.cost[to] == UINT64_MAX) return false;
++        // A positive shortest path uses at most n-1 edges of at most 32 bits each.
++        const auto candidate = w + t.cost[to];
++        if (candidate > t.cost[from]) return false;
++        if (candidate == t.cost[from]) {
++            if (id >= t.via[from]) return false;
++            t.via[from] = id; // Upstream distances and local ties are unchanged.
++        } else {
++            t.cost[from] = candidate;
++            t.via[from] = id;
++            pending.emplace(candidate, from);
++        }
++        return true;
++    }
++
++    void propagate(Tree& t, RouteProfile mask) {
++        while (!pending.empty()) {
++            const auto [cost, node] = pending.top();
++            pending.pop();
++            if (cost != t.cost[node]) continue;
++            ++counters.expanded_nodes;
++            for (auto id : incoming[node]) relax(t, id, mask);
++        }
++    }
++
++    void repair(Tree& t, LinkId id, Passage before, RouteProfile mask) {
++        const auto from = edges[id].from;
++        const auto old = weight(before, mask), now = weight(edges[id].passage, mask);
++        if (old == now) return;
++        if (now < old) {
++            if (!relax(t, id, mask)) return;
++        } else {
++            if (t.via[from] != id) return;
++            // Remove just the reverse subtree using this link. Seed a new
++            // search from its boundary, including any still-usable edited link.
++            broken.clear();
++            broken.push_back(from);
++            for (std::size_t i = 0; i < broken.size(); ++i) {
++                const NodeId u = broken[i];
++                t.cost[u] = UINT64_MAX;
++                t.via[u] = no_link;
++                for (auto back : incoming[u]) {
++                    const auto pred = edges[back].from;
++                    if (t.via[pred] == back) broken.push_back(pred);
++                }
++            }
++            counters.invalidated_nodes += broken.size();
++            for (auto u : broken)
++                for (auto out : outgoing[u]) relax(t, out, mask);
++        }
++        ++counters.repaired_trees;
++        propagate(t, mask);
++    }
++};
++
++Routes::Routes(std::uint32_t n, std::vector<Link> links, std::uint32_t limit)
++    : impl_(std::make_unique<Impl>(n, std::move(links), limit)) {}
++Routes::~Routes() = default;
++Routes::Routes(Routes&&) noexcept = default;
++Routes& Routes::operator=(Routes&&) noexcept = default;
++std::uint32_t Routes::nodes() const noexcept {
++    return impl_->incoming.size();
++}
++std::span<const Link> Routes::links() const noexcept { return impl_->edges; }
++CowBlock<std::vector<Link>> Routes::freeze_links() const noexcept {return impl_->storage;}
++LinkRows Routes::incoming() const noexcept {return LinkRows(nodes(),impl_->incoming.data());}
++LinkRows Routes::outgoing() const noexcept {return LinkRows(nodes(),impl_->outgoing.data());}
++RouteStats Routes::stats() const noexcept { return impl_->counters; }
++RegionStats Routes::region_stats() const noexcept { return impl_->regions.stats(); }
++bool Routes::prepare_regions(std::span<const NodeId> sizes,std::span<const RouteProfile> profiles,
++                             RegionOptions options,Executor* workers) {
++    return impl_->regions.prepare(*this,sizes,profiles,options,workers);
++}
++
++bool Routes::prepare_shortcuts(std::uint32_t access, std::span<const LinkId> frequent) {
++    if (!access) return false;
++    return prepare_profiles(std::array{RouteProfile{access,1}},frequent);
++}
++
++bool Routes::prepare_profiles(std::span<const RouteProfile> profiles,std::span<const LinkId> frequent) {
++    if (profiles.empty() || profiles.size()>max_route_profiles)
++        throw std::invalid_argument("invalid profile count");
++    for (auto it=profiles.begin();it!=profiles.end();++it) {
++        if (!it->access || !it->units || std::find(profiles.begin(),it,*it)!=it)
++            throw std::invalid_argument("invalid or repeated route profile");
++    }
++    auto& p = *impl_;
++    if (frequent.size() > detail::Overlay::limit) throw std::invalid_argument("overlay size");
++    for (auto it = frequent.begin(); it != frequent.end(); ++it) {
++        if (*it >= p.edges.size() || std::find(frequent.begin(),it,*it) != it)
++            throw std::invalid_argument("invalid overlay link");
++    }
++    return p.index.prepare(nodes(),p.edges,profiles,frequent,p.counters);
++}
++
++bool Routes::prepare_hubs(std::uint64_t bytes) {
++    return impl_->index.prepare_hubs(impl_->edges,bytes,impl_->counters);
++}
++Hop Routes::next(NodeId start, NodeId dest, std::uint32_t mask, std::uint32_t units) {
++    if (!units) throw std::invalid_argument("zero capacity request");
++    if (start >= nodes() || dest >= nodes()) throw std::out_of_range("route endpoint");
++    if (start == dest) return {no_link, 0};
++    if (!mask) return {};
++    auto& p = *impl_;
++    const Key key{dest,{mask,units}};
++    if (p.regions.active())
++        if (auto result=p.regions.query(*this,start,dest,key.second)) return *result;
++    auto& cached=p.entry(key);
++    if (cached.tree && cached.key==key) {
++        auto& tree=*cached.tree;
++        tree.stamp=++p.clock;
++        ++p.counters.hits;
++        return {tree.via[start],tree.cost[start]};
++    }
++    auto it = p.trees.find(key);
++    if (it == p.trees.end()) {
++        if (p.index.initiated() || (p.trees.size() >= p.limit && nodes() >= 64)) {
++            if (auto result = p.index.query(nodes(),p.edges,start,dest,key.second,p.counters))
++                return *result;
++        }
++        if (p.trees.size() >= p.limit) {
++            auto victim = std::min_element(p.trees.begin(), p.trees.end(),
++                [](const auto& a, const auto& b) { return a.second.stamp < b.second.stamp; });
++            auto& slot=p.entry(victim->first);
++            if (slot.tree==&victim->second) slot.tree=nullptr;
++            p.trees.erase(victim);
++            ++p.counters.evictions;
++        }
++        it = p.trees.try_emplace(key, nodes(), dest).first;
++        p.pending.emplace(0, dest);
++        p.propagate(it->second, key.second);
++        ++p.counters.builds;
++    } else {
++        ++p.counters.hits;
++    }
++    auto& t = it->second;
++    cached={key,&t};
++    t.stamp = ++p.clock;
++    return {t.via[start], t.cost[start]};
++}
++
++bool Routes::set_directions(std::span<const DirectionTable> tables) {
++    std::vector<detail::Binding> bindings;
++    bindings.reserve(tables.size());
++    for (const auto& t:tables) bindings.push_back({t.data_,0});
++    return impl_->bind(std::move(bindings));
++}
++void Routes::inherit_directions(const Routes& old) {
++    if (!old.impl_->directions.empty()) impl_->bind(old.impl_->directions);
++}
++LinkId Routes::first_link(NodeId start,NodeId dest,std::uint32_t mask,std::uint32_t units) {
++    auto& p=*impl_;
++    if (p.counters.active_tables) for (const auto& b:p.directions) {
++        if (b.differences || b.data->profile!=RouteProfile{mask,units}) continue;
++        if (auto id=b.data->get(start,dest)) {
++            ++p.counters.direction_queries;
++            return *id;
++        }
++    }
++    const auto& slot=p.entry({dest,{mask,units}});
++    // A cached key validates the destination and profile. Keep this hot
++    // path independent of the larger search, and avoid touching distances.
++    if (!p.regions.active() && slot.tree && slot.key.first==dest && slot.key.second.access==mask &&
++            slot.key.second.units==units && start<nodes() && start!=dest) {
++        slot.tree->stamp=++p.clock;
++        ++p.counters.hits;
++        return slot.tree->via[start];
++    }
++    return next(start,dest,mask,units).via;
++}
++
++void Routes::suggest(NodeId from,NodeId to) const noexcept {
++    for (const auto& b:impl_->directions) if (!b.differences) {
++        const auto& d=*b.data;
++        if (from<d.source.size() && to<d.row.size() && d.row[to]!=UINT32_MAX && d.source[from].mask) {
++            const auto* location=d.packed.data()+std::size_t{d.row[to]}*d.stride+d.source[from].word;
++#if defined(_M_X64)
++            _mm_prefetch(reinterpret_cast<const char*>(location),_MM_HINT_T0);
++#elif defined(__GNUC__) || defined(__clang__)
++            __builtin_prefetch(location,0,3);
++#else
++            static_cast<void>(location);
++#endif
++            break;
++        }
++    }
++}
++
++void Routes::change(LinkId id, Passage passage) {
+--- a/src/transit.cpp
++++ b/src/transit.cpp
+@@ -257,470 +257,480 @@
+-    static constexpr std::uint64_t contested=std::uint64_t{UINT32_MAX}+1;
+-    std::vector<std::uint64_t> demand;
+-    std::vector<Index> staged;
+-    bool share=false;
+-    std::uint64_t shared=0;
+-    bool ordered=false;
+-    std::uint64_t ranked=0;
+-    // Reuse the short street buckets across ticks. Distant deadlines remain
+-    // sparse, even for the largest 32-bit edge duration. A restored journey
+-    // due right now and one exactly eight ticks away must not share a bucket.
+-    static constexpr unsigned wheel=8;
+-    static_assert(std::has_single_bit(wheel) && wheel<=16);
+-    using Bucket=std::vector<Index>;
+-    std::array<Bucket,wheel> street;
+-    unsigned occupied=0;
+-    std::map<Tick,Bucket> distant;
+-    static unsigned offset(Tick t) noexcept { return static_cast<unsigned>(t)&(wheel-1); }
+-    Bucket& due_at(Tick due) {
+-        if (due-now>=wheel) return distant[due];
+-        const auto k=offset(due);
+-        occupied|=1u<<k;
+-        return street[k];
+-    }
+-    Tick first_exit() const noexcept {
+-        auto first=distant.empty()?UINT64_MAX:distant.begin()->first;
+-        if (!occupied) return first;
+-        const auto bits=(occupied|(occupied<<wheel))>>offset(now);
+-        return std::min(first,now+static_cast<unsigned>(std::countr_zero(bits)));
+-    }
+-    void promote() {
+-        // skip_to() may have advanced several ticks. Promote before taking
+-        // any new decisions so equal deadlines always have one bucket.
+-        while (!distant.empty()) {
+-            auto it=distant.begin();
+-            if (it->first-now>=wheel) return;
+-            const auto k=offset(it->first);
+-            occupied|=1u<<k;
+-            street[k].swap(it->second);
+-            distant.erase(it);
+-        }
+-    }
+-    std::vector<Index> reusable;
+-    std::size_t moving = 0, hint=0;
+-    void reserve_capacity(std::size_t n) {
+-        if (n<=hint) return;
+-        slots.reserve(n);
+-        staged.reserve(n);
+-        free.reserve(n);
+-        reusable.reserve(n);
+-        pending.reserve(n);
+-        by_id.suggest_range(n);
+-        hint=n;
+-    }
+-    std::vector<Arrival> arrivals;
+-
+-    Impl(std::uint32_t nodes, std::vector<Link> links, std::uint32_t cache_limit)
+-        : graph(nodes, std::move(links), cache_limit), limit(cache_limit),
+-          lanes(graph.links().size()),demand(lanes.size()) {}
+-
+-    void set_timetable(Timetable table) {
+-        if (table==Timetable{}) {service.reset();return;}
+-        service=std::make_unique<detail::ScheduledRoutes>(graph,std::move(table),limit);
+-    }
+-    std::optional<Tick> departure(LinkId id,Tick start,std::size_t skip=0) const {
+-        if (id>=lanes.size()) throw std::out_of_range("departure link");
+-        if (!graph.links()[id].passage.capacity) return std::nullopt;
+-        if (service) return service->slot(id,start,skip);
+-        if (skip>UINT64_MAX-start) return std::nullopt;
+-        return start+skip;
+-    }
+-    Rank rank(Index i) const {
+-        auto& j = slots[i];
+-        return {j.request.priority, j.request.units, j.ready, j.request.id, i};
+-    }
+-    void replan(Index i) {
+-        auto& j = slots[i];
+-        j.stage = Stage::pending;
+-        j.link = no_link;
+-        j.entered = j.due = 0;
+-        pending.push(rank(i));
+-    }
+-    void reconsider(LinkId id,Passage before,Passage after) {
+-        if (after.capacity<before.capacity || (before.access & ~after.access)) {
+-            lanes[id].queue.extract(
+-                [&](Index i) {return !admitted(after,slots[i].request);},
+-                [&](Index i) {replan(i);});
+-        }
+-        if (after.capacity && (after.capacity>before.capacity || (after.access & ~before.access))) {
+-            std::size_t retained=0;
+-            for (auto i:blocked) {
+-                const auto& r=slots[i].request;
+-                if (!admitted(before,r) && admitted(after,r)) replan(i);
+-                else blocked[retained++]=i;
+-            }
+-            blocked.resize(retained);
+-        }
+-    }
+-    void swap_routes(Impl& next) noexcept {
+-        std::swap(graph,next.graph);
+-        service.swap(next.service);
+-        std::swap(limit,next.limit);
+-        profiles.swap(next.profiles);
+-        frequent.swap(next.frequent);
+-        std::swap(hub_limit,next.hub_limit);
+-    }
+-    void queue(Index i, LinkId id) {
+-        auto& lane = lanes[id];
+-        demand[id]=contested;
+-        if (!lane.active) {
+-            lane.active = true;
+-            active.push_back(id);
+-        }
+-        auto& j = slots[i];
+-        j.stage = Stage::queued;
+-        j.link = id;
+-        lane.queue.push(rank(i));
+-    }
+-    bool request_valid(const Request& r) const {
+-        return r.origin < graph.nodes() && r.destination < graph.nodes()
+-            && r.access && r.units && !by_id.contains(r.id);
+-    }
+-    void insert(Journey j) {
+-        Index i = slots.size();
+-        if (free.empty()) slots.push_back(j);
+-        else {
+-            i = free.back();
+-            free.pop_back();
+-            slots[i] = j;
+-        }
+-        by_id.emplace(j.request.id, i);
+-        switch (j.stage) {
+-            case Stage::moving: due_at(j.due).push_back(i); ++moving; break;
+-            case Stage::pending: replan(i); break;
+-            case Stage::queued: queue(i, j.link); break;
+-            case Stage::blocked: blocked.push_back(i); break;
+-        }
+-    }
+-    void copy_into(std::vector<Journey>& out) const {
+-        out.clear();
+-        out.reserve(by_id.size());
+-        if (by_id.size() >= slots.size()/4) {
+-            for (const auto& j : slots)
+-                if (j.request.access) out.push_back(j);
+-        } else {
+-            by_id.visit([&](Index i) { out.push_back(slots[i]); });
+-        }
+-    }
+-    void finish(Index i) {
+-        const auto& j = slots[i];
+-        arrivals.push_back({j.request.id, j.start, now, j.waited, j.hops});
+-        by_id.erase(j.request.id);
+-        // Live requests always have a nonzero mask. Marking the slot here
+-        // permits a linear capture without probing a hash table per entry.
+-        slots[i].request.access = 0;
+-        free.push_back(i);
+-    }
+-    void decide(Index i) {
+-        auto& j = slots[i];
+-        if (j.node == j.request.destination) {
+-            j.waited += now - j.ready;
+-            finish(i);
+-            return;
+-        }
+-        const auto& r=j.request;
+-        const auto next=service && service->timed()?
+-            service->plan(j.node,r.destination,now,{r.access,r.units}).via:
+-            graph.first_link(j.node,r.destination,r.access,r.units);
+-        if (next!=no_link) {
+-            staged.push_back(i);
+-            demand[next]=std::min(contested,demand[next]+j.request.units);
+-            j.link=next;
+-        } else {
+-            j.stage = Stage::blocked;
+-            blocked.push_back(i);
+-        }
+-    }
+-    // A cache with exactly one entry. Its whole lifetime is strictly
+-    // inside the decision phase, after edits and before arbitration.
+-    // Compare routing inputs, never passengers' rank, age or capacity
+-    // entitlement. Each of those remains attached to its original slot.
+-    void cohort(const Bucket& group,std::span<const Link> links) {
+-        NodeId start=UINT32_MAX,destination=UINT32_MAX;
+-        std::uint32_t access=0,units=0;
+-        LinkId next=no_link;
+-        std::uint64_t saved=0;
+-        for (auto i:group) {
+-            auto& j=slots[i];
+-            const auto node=links[j.link].to;
+-            j.node=node;
+-            j.ready=now;
+-            const auto& r=j.request;
+-            if (node==r.destination) {finish(i);continue;}
+-            if (node==start && r.destination==destination && r.access==access && r.units==units)
+-                ++saved;
+-            else {
+-                start=node;
+-                destination=r.destination;
+-                access=r.access;
+-                units=r.units;
+-                next=graph.first_link(node,destination,access,units);
+-            }
+-            j.link=next;
+-            j.entered=j.due=0;
+-            if (next==no_link) {
+-                j.stage=Stage::blocked;
+-                blocked.push_back(i);
+-            } else {
+-                staged.push_back(i);
+-                demand[next]=std::min(contested,demand[next]+units);
+-            }
+-        }
+-        shared+=saved;
+-    }
+-    // One frontier entry can stand for journeys with the same motion and
+-    // routing inputs. Hop differences, start, accrued wait and requests (including
+-    // individual priorities) remain private to each member. A queue,
+-    // block or arrival splits them before arbitration or publication.
+-    struct Packs {
+-        struct Member { Index next=SIZE_MAX,count=1; Tick hop_delta{}; };
+-        struct Recent { Tick tick=UINT64_MAX;Index head{}; };
+-        static constexpr Index capacity=1u<<14;
+-        std::vector<Recent> recent;
+-        bool splice{};
+-        std::vector<Member> members;
+-        std::uint64_t saved{};
+-        // A snapshot, find or graph exchange needs concrete Journey
+-        // records. Concurrent readers may share the first materialization
+-        // but never see a partially written record. Mutations are exclusive.
+-        enum State : unsigned { ready, stale, writing };
+-        std::atomic<unsigned> state{ready};
+-        template<class F> void each(Index i,F&& visit) const {
+-            for (auto j=members[i].next;j!=SIZE_MAX;j=members[j].next) visit(j);
+-        }
+-        static void copy_motion(const Journey& a,Journey& b,Tick delta) noexcept {
+-            b.node=a.node;
+-            b.link=a.link;
+-            b.ready=a.ready;
+-            b.entered=a.entered;
+-            b.due=a.due;
+-            b.hops=a.hops+delta;
+-        }
+-        template<class F> void separate(Index i,std::vector<Journey>& trips,F&& visit) {
+-            auto j=members[i].next;
+-            members[i]={};
+-            while (j!=SIZE_MAX) {
+-                const auto next=members[j].next;
+-                copy_motion(trips[i],trips[j],members[j].hop_delta);
+-                members[j]={};
+-                visit(j);
+-                j=next;
+-            }
+-        }
+-        // Same link and entry time imply the same node and exit. Compare
+-        // readiness so the current moving state is also identical. Each
+-        // later direct hop starts with zero new wait. On the first delay
+-        // or decision-budget constraint the group is split.
+-        bool join(Index i,const Journey& j,Index front,const Journey& a) noexcept {
+-            if (a.link!=j.link || a.ready!=j.ready || a.entered!=j.entered ||
+-                a.request.destination!=j.request.destination || a.request.units!=j.request.units ||
+-                a.request.access!=j.request.access || members[front].count>UINT32_MAX-members[i].count) return false;
+-            auto& leader=members[front];
+-            // Always attach to the live leader already in the bucket.
+-            // A bounded walk re-bases every incoming member exactly once.
+-            const auto diff=j.hops-a.hops;
+-            members[i].hop_delta=diff;
+-            auto tail=i;
+-            while (members[tail].next!=SIZE_MAX) {
+-                tail=members[tail].next;
+-                members[tail].hop_delta+=diff;
+-            }
+-            members[tail].next=leader.next;
+-            leader.next=i;
+-            leader.count+=members[i].count;
+-            return true;
+-        }
+-    };
+-    std::unique_ptr<Packs> packs;
+-    template<class F> void buckets(F&& use) {
+-        for (auto& group:street) if (!group.empty()) use(group);
+-        for (auto& entry:distant) use(entry.second);
+-    }
+-    void materialize() noexcept {
+-        if (!packs || packs->state.load(std::memory_order_acquire)==Packs::ready) return;
+-        auto& state=packs->state;
+-        unsigned expected=Packs::stale;
+-        if (state.compare_exchange_strong(expected,Packs::writing,std::memory_order_acquire)) {
+-            buckets([&](const Bucket& group) {
+-                for (auto i:group) packs->each(i,[&](Index j) {Packs::copy_motion(slots[i],slots[j],packs->members[j].hop_delta);});
+-            });
+-            state.store(Packs::ready,std::memory_order_release);
+-            state.notify_all();
+-        } else if (expected==Packs::writing) state.wait(Packs::writing,std::memory_order_acquire);
+-    }
+-    void expand() {
+-        // Reserve first, so a failed allocation leaves the schedule valid.
+-        buckets([&](Bucket& group) {
+-            Index n=0;
+-            for (auto i:group) n+=packs->members[i].count;
+-            group.reserve(n);
+-        });
+-        buckets([&](Bucket& group) {
+-            const auto size=group.size();
+-            for (Index k=0;k<size;++k)
+-                packs->separate(group[k],slots,[&](Index j) {group.push_back(j);});
+-        });
+-        packs->state.store(Packs::ready,std::memory_order_relaxed);
+-    }
+-    void grouped(const Bucket& group,std::span<const Link> links) {
+-        for (auto i:group) {
+-            auto& j=slots[i];
+-            const auto node=links[j.link].to;
+-            j.node=node;
+-            j.ready=now;
+-            const auto& r=j.request;
+-            const auto extra=packs->members[i].count-1;
+-            moving-=extra;
+-            if (node==r.destination) {
+-                packs->separate(i,slots,[&](Index k){finish(k);});
+-                finish(i);
+-                continue;
+-            }
+-            const auto next=graph.first_link(node,r.destination,r.access,r.units);
+-            j.link=next;
+-            j.entered=j.due=0;
+-            if (next==no_link) {
+-                auto block=[&](Index k){slots[k].stage=Stage::blocked;blocked.push_back(k);};
+-                packs->separate(i,slots,block);
+-                block(i);
+-            } else {
+-                staged.push_back(i);
+-                const auto total=std::uint64_t{r.units}*(extra+1);
+-                // At most UINT32_MAX members of at most UINT32_MAX units.
+-                demand[next]=std::min(contested,demand[next]+total);
+-                packs->saved+=extra;
+-            }
+-        }
+-    }
+-    void advance(std::uint32_t budget,bool merge) {
+-        if (!distant.empty()) promote();
+-        const auto at=offset(now);
+-        auto& group=street[at];
+-        auto drain=[&] { pending.take(budget,[&](Index i) {decide(i);}); };
+-        if (group.empty()) {
+-            drain();
+-            return;
+-        }
+-        // Skip building a second copy of the entire arrival cohort when
+-        // every first-hop decision fits. Admission is still deferred until
+-        // all queues have been populated. A constrained tick uses one heap.
+-        const bool direct = pending.size()<=budget && group.size()<=budget-pending.size();
+-        if (direct) drain();
+-        moving -= group.size();
+-        const auto links=graph.links();
+-        if (merge) grouped(group,links);
+-        else if (share && direct && (!service || !service->timed())) cohort(group,links);
+-        else for (auto i : group) {
+-            auto& j = slots[i];
+-            j.node = links[j.link].to;
+-            j.ready = now;
+-            if (j.node == j.request.destination) finish(i);
+-            else if (direct) {
+-                j.link=no_link;
+-                j.entered=j.due=0;
+-                decide(i);
+-            } else replan(i);
+-        }
+-        if (!direct) drain();
+-        occupied&=~(1u<<at);
+-        group.clear();
+-        // A large wave usually advances one intersection per tick. Retain
+-        // just one oversized scratch block instead of eight copies of a peak.
+-        if (group.capacity()>512) {
+-            if (group.capacity()>reusable.capacity()) reusable.swap(group);
+-            Bucket{}.swap(group);
+-        }
+-    }
+-    template<bool trace,bool filter=false,bool merge=false>
+-    void release(std::vector<Admission>* admissions,std::span<const std::uint8_t> mask={}) {
+-        std::size_t size = 0;
+-        const auto links=graph.links();
+-        // Most streets take one tick. Keep the last bucket hot even on
+-        // graphs with different durations. Bucket references remain stable.
+-        Tick last=0;
+-        std::vector<Index>* bucket=nullptr;
+-        auto admit=[&](Index i,Journey& j,Tick due) {
+-            if (last!=due) {
+-                bucket=&due_at(due);
+-                if (due==now+1 && bucket->empty() && reusable.capacity()>bucket->capacity())
+-                    bucket->swap(reusable);
+-                last=due;
+-            }
+-            j.stage=Stage::moving;
+-            j.entered=now;
+-            j.due=due;
+-            if constexpr (trace) {
+-                const Admission record{j.request.id,j.link,j.request.units,now,due};
+-                auto record_admissions=[&] {
+-                    admissions->push_back(record);
+-                    if constexpr (merge) packs->each(i,[&](Index k) {
+-                        admissions->push_back({slots[k].request.id,j.link,j.request.units,now,due});
+-                    });
+-                };
+-                if constexpr (filter) {
+-                    if (mask[j.link]) record_admissions();
+-                } else record_admissions();
+-            }
+-            j.waited+=now-j.ready;
+-            ++j.hops;
+-            if constexpr (merge) {
+-                moving+=packs->members[i].count;
+-                if (!packs->recent.empty()) {
+-                    // Hash collisions merely lose sharing opportunities.
+-                    // Only a live head is remembered through this phase.
+-                    auto& last_move=packs->recent[((j.link*257u)^j.request.destination)&(Packs::capacity-1)];
+-                    if (last_move.tick==now && packs->members[i].count<=(packs->splice?32u:1u) &&
+-                        packs->join(i,j,last_move.head,slots[last_move.head])) return;
+-                    last_move={now,i};
+-                } else if (j.start==now && j.hops==1 && !bucket->empty() &&
+-                    packs->join(i,j,bucket->back(),slots[bucket->back()])) return;
+-            } else ++moving;
+-            bucket->push_back(i);
+-        };
+-        // Decisions are complete before changing any counters. The first
+-        // direct admission clears its lane's demand, so subsequent members
+-        // of this same cohort also take the direct path. Both classes
+-        // preserve the same capacity and no-bypass semantics.
+-        for (auto i:staged) {
+-            auto& j=slots[i];
+-            const auto edge=j.link;
+-            const auto& pass=links[edge].passage;
+-            if (demand[edge]<=pass.capacity && (!service || service->open(edge,now))) {
+-                demand[edge]=0;
+-                admit(i,j,now+pass.ticks);
+-            } else {
+-                if constexpr (merge) packs->separate(i,slots,[&](Index k){queue(k,edge);});
+-                queue(i,edge);
+-            }
+-        }
+-        staged.clear();
+-        for (auto edge:active) {
+-            auto& lane=lanes[edge];
+-            const auto p=links[edge].passage;
+-            if (p.capacity && !lane.queue.empty() && (!service || service->open(edge,now))) {
+-                const auto due=now+p.ticks;
+-                auto release_head=[&](Index i){admit(i,slots[i],due);};
+-                if (ordered) lane.queue.ordered(p.capacity,release_head,ranked);
+-                else lane.queue.take<true>(p.capacity,release_head);
+-            }
+-            lane.active=!lane.queue.empty();
+-            if (lane.active) active[size++]=edge;
+-            else demand[edge]=0;
+-        }
+-        active.resize(size);
+-    }
+-
+-    bool valid(const Journey& j) {
+-        return !by_id.contains(j.request.id) && detail::valid_journey(graph,now,j);
+-    }
+-};
+-
+-Transit::Transit(std::uint32_t n, std::vector<Link> links, std::uint32_t limit)
+-    : impl_(std::make_unique<Impl>(n, std::move(links), limit)) {}
+-Transit::~Transit() = default;
+-Transit::Transit(Transit&&) noexcept = default;
+-Transit& Transit::operator=(Transit&&) noexcept = default;
+-void Transit::reserve_capacity(std::size_t n) { impl_->reserve_capacity(n); }
+-void Transit::prefer_shared_decisions(bool enabled) noexcept {impl_->share=enabled;}
+-std::uint64_t Transit::shared_decisions() const noexcept {return impl_->shared;}
+-void Transit::prefer_packed_moves(MovePacking mode) {
+-    if (mode<MovePacking::disabled || mode>MovePacking::combine)
++    static constexpr std::uint64_t contested=std::uint64_t{UINT32_MAX}+1;
++    std::vector<std::uint64_t> demand;
++    std::vector<Index> staged;
++    unsigned ahead{};
++    bool share=false;
++    std::uint64_t shared=0;
++    bool ordered=false;
++    std::uint64_t ranked=0;
++    // Reuse the short street buckets across ticks. Distant deadlines remain
++    // sparse, even for the largest 32-bit edge duration. A restored journey
++    // due right now and one exactly eight ticks away must not share a bucket.
++    static constexpr unsigned wheel=8;
++    static_assert(std::has_single_bit(wheel) && wheel<=16);
++    using Bucket=std::vector<Index>;
++    std::array<Bucket,wheel> street;
++    unsigned occupied=0;
++    std::map<Tick,Bucket> distant;
++    static unsigned offset(Tick t) noexcept { return static_cast<unsigned>(t)&(wheel-1); }
++    Bucket& due_at(Tick due) {
++        if (due-now>=wheel) return distant[due];
++        const auto k=offset(due);
++        occupied|=1u<<k;
++        return street[k];
++    }
++    Tick first_exit() const noexcept {
++        auto first=distant.empty()?UINT64_MAX:distant.begin()->first;
++        if (!occupied) return first;
++        const auto bits=(occupied|(occupied<<wheel))>>offset(now);
++        return std::min(first,now+static_cast<unsigned>(std::countr_zero(bits)));
++    }
++    void promote() {
++        // skip_to() may have advanced several ticks. Promote before taking
++        // any new decisions so equal deadlines always have one bucket.
++        while (!distant.empty()) {
++            auto it=distant.begin();
++            if (it->first-now>=wheel) return;
++            const auto k=offset(it->first);
++            occupied|=1u<<k;
++            street[k].swap(it->second);
++            distant.erase(it);
++        }
++    }
++    std::vector<Index> reusable;
++    std::size_t moving = 0, hint=0;
++    void reserve_capacity(std::size_t n) {
++        if (n<=hint) return;
++        slots.reserve(n);
++        staged.reserve(n);
++        free.reserve(n);
++        reusable.reserve(n);
++        pending.reserve(n);
++        by_id.suggest_range(n);
++        hint=n;
++    }
++    std::vector<Arrival> arrivals;
++
++    Impl(std::uint32_t nodes, std::vector<Link> links, std::uint32_t cache_limit)
++        : graph(nodes, std::move(links), cache_limit), limit(cache_limit),
++          lanes(graph.links().size()),demand(lanes.size()) {}
++
++    void set_timetable(Timetable table) {
++        if (table==Timetable{}) {service.reset();return;}
++        service=std::make_unique<detail::ScheduledRoutes>(graph,std::move(table),limit);
++    }
++    std::optional<Tick> departure(LinkId id,Tick start,std::size_t skip=0) const {
++        if (id>=lanes.size()) throw std::out_of_range("departure link");
++        if (!graph.links()[id].passage.capacity) return std::nullopt;
++        if (service) return service->slot(id,start,skip);
++        if (skip>UINT64_MAX-start) return std::nullopt;
++        return start+skip;
++    }
++    Rank rank(Index i) const {
++        auto& j = slots[i];
++        return {j.request.priority, j.request.units, j.ready, j.request.id, i};
++    }
++    void replan(Index i) {
++        auto& j = slots[i];
++        j.stage = Stage::pending;
++        j.link = no_link;
++        j.entered = j.due = 0;
++        pending.push(rank(i));
++    }
++    void reconsider(LinkId id,Passage before,Passage after) {
++        if (after.capacity<before.capacity || (before.access & ~after.access)) {
++            lanes[id].queue.extract(
++                [&](Index i) {return !admitted(after,slots[i].request);},
++                [&](Index i) {replan(i);});
++        }
++        if (after.capacity && (after.capacity>before.capacity || (after.access & ~before.access))) {
++            std::size_t retained=0;
++            for (auto i:blocked) {
++                const auto& r=slots[i].request;
++                if (!admitted(before,r) && admitted(after,r)) replan(i);
++                else blocked[retained++]=i;
++            }
++            blocked.resize(retained);
++        }
++    }
++    void swap_routes(Impl& next) noexcept {
++        std::swap(graph,next.graph);
++        service.swap(next.service);
++        std::swap(limit,next.limit);
++        profiles.swap(next.profiles);
++        frequent.swap(next.frequent);
++        std::swap(hub_limit,next.hub_limit);
++    }
++    void queue(Index i, LinkId id) {
++        auto& lane = lanes[id];
++        demand[id]=contested;
++        if (!lane.active) {
++            lane.active = true;
++            active.push_back(id);
++        }
++        auto& j = slots[i];
++        j.stage = Stage::queued;
++        j.link = id;
++        lane.queue.push(rank(i));
++    }
++    bool request_valid(const Request& r) const {
++        return r.origin < graph.nodes() && r.destination < graph.nodes()
++            && r.access && r.units && !by_id.contains(r.id);
++    }
++    void insert(Journey j) {
++        Index i = slots.size();
++        if (free.empty()) slots.push_back(j);
++        else {
++            i = free.back();
++            free.pop_back();
++            slots[i] = j;
++        }
++        by_id.emplace(j.request.id, i);
++        switch (j.stage) {
++            case Stage::moving: due_at(j.due).push_back(i); ++moving; break;
++            case Stage::pending: replan(i); break;
++            case Stage::queued: queue(i, j.link); break;
++            case Stage::blocked: blocked.push_back(i); break;
++        }
++    }
++    void copy_into(std::vector<Journey>& out) const {
++        out.clear();
++        out.reserve(by_id.size());
++        if (by_id.size() >= slots.size()/4) {
++            for (const auto& j : slots)
++                if (j.request.access) out.push_back(j);
++        } else {
++            by_id.visit([&](Index i) { out.push_back(slots[i]); });
++        }
++    }
++    void finish(Index i) {
++        const auto& j = slots[i];
++        arrivals.push_back({j.request.id, j.start, now, j.waited, j.hops});
++        by_id.erase(j.request.id);
++        // Live requests always have a nonzero mask. Marking the slot here
++        // permits a linear capture without probing a hash table per entry.
++        slots[i].request.access = 0;
++        free.push_back(i);
++    }
++    void decide(Index i) {
++        auto& j = slots[i];
++        if (j.node == j.request.destination) {
++            j.waited += now - j.ready;
++            finish(i);
++            return;
++        }
++        const auto& r=j.request;
++        const auto next=service && service->timed()?
++            service->plan(j.node,r.destination,now,{r.access,r.units}).via:
++            graph.first_link(j.node,r.destination,r.access,r.units);
++        if (next!=no_link) {
++            staged.push_back(i);
++            demand[next]=std::min(contested,demand[next]+j.request.units);
++            j.link=next;
++        } else {
++            j.stage = Stage::blocked;
++            blocked.push_back(i);
++        }
++    }
++    // A cache with exactly one entry. Its whole lifetime is strictly
++    // inside the decision phase, after edits and before arbitration.
++    // Compare routing inputs, never passengers' rank, age or capacity
++    // entitlement. Each of those remains attached to its original slot.
++    void cohort(const Bucket& group,std::span<const Link> links) {
++        NodeId start=UINT32_MAX,destination=UINT32_MAX;
++        std::uint32_t access=0,units=0;
++        LinkId next=no_link;
++        std::uint64_t saved=0;
++        for (auto i:group) {
++            auto& j=slots[i];
++            const auto node=links[j.link].to;
++            j.node=node;
++            j.ready=now;
++            const auto& r=j.request;
++            if (node==r.destination) {finish(i);continue;}
++            if (node==start && r.destination==destination && r.access==access && r.units==units)
++                ++saved;
++            else {
++                start=node;
++                destination=r.destination;
++                access=r.access;
++                units=r.units;
++                next=graph.first_link(node,destination,access,units);
++            }
++            j.link=next;
++            j.entered=j.due=0;
++            if (next==no_link) {
++                j.stage=Stage::blocked;
++                blocked.push_back(i);
++            } else {
++                staged.push_back(i);
++                demand[next]=std::min(contested,demand[next]+units);
++            }
++        }
++        shared+=saved;
++    }
++    // One frontier entry can stand for journeys with the same motion and
++    // routing inputs. Hop differences, start, accrued wait and requests (including
++    // individual priorities) remain private to each member. A queue,
++    // block or arrival splits them before arbitration or publication.
++    struct Packs {
++        struct Member { Index next=SIZE_MAX,count=1; Tick hop_delta{}; };
++        struct Recent { Tick tick=UINT64_MAX;Index head{}; };
++        static constexpr Index capacity=1u<<14;
++        std::vector<Recent> recent;
++        bool splice{};
++        std::vector<Member> members;
++        std::uint64_t saved{};
++        // A snapshot, find or graph exchange needs concrete Journey
++        // records. Concurrent readers may share the first materialization
++        // but never see a partially written record. Mutations are exclusive.
++        enum State : unsigned { ready, stale, writing };
++        std::atomic<unsigned> state{ready};
++        template<class F> void each(Index i,F&& visit) const {
++            for (auto j=members[i].next;j!=SIZE_MAX;j=members[j].next) visit(j);
++        }
++        static void copy_motion(const Journey& a,Journey& b,Tick delta) noexcept {
++            b.node=a.node;
++            b.link=a.link;
++            b.ready=a.ready;
++            b.entered=a.entered;
++            b.due=a.due;
++            b.hops=a.hops+delta;
++        }
++        template<class F> void separate(Index i,std::vector<Journey>& trips,F&& visit) {
++            auto j=members[i].next;
++            members[i]={};
++            while (j!=SIZE_MAX) {
++                const auto next=members[j].next;
++                copy_motion(trips[i],trips[j],members[j].hop_delta);
++                members[j]={};
++                visit(j);
++                j=next;
++            }
++        }
++        // Same link and entry time imply the same node and exit. Compare
++        // readiness so the current moving state is also identical. Each
++        // later direct hop starts with zero new wait. On the first delay
++        // or decision-budget constraint the group is split.
++        bool join(Index i,const Journey& j,Index front,const Journey& a) noexcept {
++            if (a.link!=j.link || a.ready!=j.ready || a.entered!=j.entered ||
++                a.request.destination!=j.request.destination || a.request.units!=j.request.units ||
++                a.request.access!=j.request.access || members[front].count>UINT32_MAX-members[i].count) return false;
++            auto& leader=members[front];
++            // Always attach to the live leader already in the bucket.
++            // A bounded walk re-bases every incoming member exactly once.
++            const auto diff=j.hops-a.hops;
++            members[i].hop_delta=diff;
++            auto tail=i;
++            while (members[tail].next!=SIZE_MAX) {
++                tail=members[tail].next;
++                members[tail].hop_delta+=diff;
++            }
++            members[tail].next=leader.next;
++            leader.next=i;
++            leader.count+=members[i].count;
++            return true;
++        }
++    };
++    std::unique_ptr<Packs> packs;
++    template<class F> void buckets(F&& use) {
++        for (auto& group:street) if (!group.empty()) use(group);
++        for (auto& entry:distant) use(entry.second);
++    }
++    void materialize() noexcept {
++        if (!packs || packs->state.load(std::memory_order_acquire)==Packs::ready) return;
++        auto& state=packs->state;
++        unsigned expected=Packs::stale;
++        if (state.compare_exchange_strong(expected,Packs::writing,std::memory_order_acquire)) {
++            buckets([&](const Bucket& group) {
++                for (auto i:group) packs->each(i,[&](Index j) {Packs::copy_motion(slots[i],slots[j],packs->members[j].hop_delta);});
++            });
++            state.store(Packs::ready,std::memory_order_release);
++            state.notify_all();
++        } else if (expected==Packs::writing) state.wait(Packs::writing,std::memory_order_acquire);
++    }
++    void expand() {
++        // Reserve first, so a failed allocation leaves the schedule valid.
++        buckets([&](Bucket& group) {
++            Index n=0;
++            for (auto i:group) n+=packs->members[i].count;
++            group.reserve(n);
++        });
++        buckets([&](Bucket& group) {
++            const auto size=group.size();
++            for (Index k=0;k<size;++k)
++                packs->separate(group[k],slots,[&](Index j) {group.push_back(j);});
++        });
++        packs->state.store(Packs::ready,std::memory_order_relaxed);
++    }
++    template<bool suggest> void grouped(const Bucket& group,std::span<const Link> links) {
++        Index read=ahead;
++        for (auto i:group) {
++            if constexpr (suggest) if (read<group.size()) {
++                const auto& soon=slots[group[read++]];
++                graph.suggest(links[soon.link].to,soon.request.destination);
++            }
++            auto& j=slots[i];
++            const auto node=links[j.link].to;
++            j.node=node;
++            j.ready=now;
++            const auto& r=j.request;
++            const auto extra=packs->members[i].count-1;
++            moving-=extra;
++            if (node==r.destination) {
++                packs->separate(i,slots,[&](Index k){finish(k);});
++                finish(i);
++                continue;
++            }
++            const auto next=graph.first_link(node,r.destination,r.access,r.units);
++            j.link=next;
++            j.entered=j.due=0;
++            if (next==no_link) {
++                auto block=[&](Index k){slots[k].stage=Stage::blocked;blocked.push_back(k);};
++                packs->separate(i,slots,block);
++                block(i);
++            } else {
++                staged.push_back(i);
++                const auto total=std::uint64_t{r.units}*(extra+1);
++                // At most UINT32_MAX members of at most UINT32_MAX units.
++                demand[next]=std::min(contested,demand[next]+total);
++                packs->saved+=extra;
++            }
++        }
++    }
++    void advance(std::uint32_t budget,bool merge) {
++        if (!distant.empty()) promote();
++        const auto at=offset(now);
++        auto& group=street[at];
++        auto drain=[&] { pending.take(budget,[&](Index i) {decide(i);}); };
++        if (group.empty()) {
++            drain();
++            return;
++        }
++        // Skip building a second copy of the entire arrival cohort when
++        // every first-hop decision fits. Admission is still deferred until
++        // all queues have been populated. A constrained tick uses one heap.
++        const bool direct = pending.size()<=budget && group.size()<=budget-pending.size();
++        if (direct) drain();
++        moving -= group.size();
++        const auto links=graph.links();
++        if (merge) {
++            if (ahead) grouped<true>(group,links);
++            else grouped<false>(group,links);
++        }
++        else if (share && direct && (!service || !service->timed())) cohort(group,links);
++        else for (auto i : group) {
++            auto& j = slots[i];
++            j.node = links[j.link].to;
++            j.ready = now;
++            if (j.node == j.request.destination) finish(i);
++            else if (direct) {
++                j.link=no_link;
++                j.entered=j.due=0;
++                decide(i);
++            } else replan(i);
++        }
++        if (!direct) drain();
++        occupied&=~(1u<<at);
++        group.clear();
++        // A large wave usually advances one intersection per tick. Retain
++        // just one oversized scratch block instead of eight copies of a peak.
++        if (group.capacity()>512) {
++            if (group.capacity()>reusable.capacity()) reusable.swap(group);
++            Bucket{}.swap(group);
++        }
++    }
++    template<bool trace,bool filter=false,bool merge=false>
++    void release(std::vector<Admission>* admissions,std::span<const std::uint8_t> mask={}) {
++        std::size_t size = 0;
++        const auto links=graph.links();
++        // Most streets take one tick. Keep the last bucket hot even on
++        // graphs with different durations. Bucket references remain stable.
++        Tick last=0;
++        std::vector<Index>* bucket=nullptr;
++        auto admit=[&](Index i,Journey& j,Tick due) {
++            if (last!=due) {
++                bucket=&due_at(due);
++                if (due==now+1 && bucket->empty() && reusable.capacity()>bucket->capacity())
++                    bucket->swap(reusable);
++                last=due;
++            }
++            j.stage=Stage::moving;
++            j.entered=now;
++            j.due=due;
++            if constexpr (trace) {
++                const Admission record{j.request.id,j.link,j.request.units,now,due};
++                auto record_admissions=[&] {
++                    admissions->push_back(record);
++                    if constexpr (merge) packs->each(i,[&](Index k) {
++                        admissions->push_back({slots[k].request.id,j.link,j.request.units,now,due});
++                    });
++                };
++                if constexpr (filter) {
++                    if (mask[j.link]) record_admissions();
++                } else record_admissions();
++            }
++            j.waited+=now-j.ready;
++            ++j.hops;
++            if constexpr (merge) {
++                moving+=packs->members[i].count;
++                if (!packs->recent.empty()) {
++                    // Hash collisions merely lose sharing opportunities.
++                    // Only a live head is remembered through this phase.
++                    auto& last_move=packs->recent[((j.link*257u)^j.request.destination)&(Packs::capacity-1)];
++                    if (last_move.tick==now && packs->members[i].count<=(packs->splice?32u:1u) &&
++                        packs->join(i,j,last_move.head,slots[last_move.head])) return;
++                    last_move={now,i};
++                } else if (j.start==now && j.hops==1 && !bucket->empty() &&
++                    packs->join(i,j,bucket->back(),slots[bucket->back()])) return;
++            } else ++moving;
++            bucket->push_back(i);
++        };
++        // Decisions are complete before changing any counters. The first
++        // direct admission clears its lane's demand, so subsequent members
++        // of this same cohort also take the direct path. Both classes
++        // preserve the same capacity and no-bypass semantics.
++        for (auto i:staged) {
++            auto& j=slots[i];
++            const auto edge=j.link;
++            const auto& pass=links[edge].passage;
++            if (demand[edge]<=pass.capacity && (!service || service->open(edge,now))) {
++                demand[edge]=0;
++                admit(i,j,now+pass.ticks);
++            } else {
++                if constexpr (merge) packs->separate(i,slots,[&](Index k){queue(k,edge);});
++                queue(i,edge);
++            }
++        }
++        staged.clear();
++        for (auto edge:active) {
++            auto& lane=lanes[edge];
++            const auto p=links[edge].passage;
++            if (p.capacity && !lane.queue.empty() && (!service || service->open(edge,now))) {
++                const auto due=now+p.ticks;
++                auto release_head=[&](Index i){admit(i,slots[i],due);};
++                if (ordered) lane.queue.ordered(p.capacity,release_head,ranked);
++                else lane.queue.take<true>(p.capacity,release_head);
++            }
++            lane.active=!lane.queue.empty();
++            if (lane.active) active[size++]=edge;
++            else demand[edge]=0;
++        }
++        active.resize(size);
++    }
++
++    bool valid(const Journey& j) {
++        return !by_id.contains(j.request.id) && detail::valid_journey(graph,now,j);
++    }
++};
++
++Transit::Transit(std::uint32_t n, std::vector<Link> links, std::uint32_t limit)
++    : impl_(std::make_unique<Impl>(n, std::move(links), limit)) {}
++Transit::~Transit() = default;
++Transit::Transit(Transit&&) noexcept = default;
++Transit& Transit::operator=(Transit&&) noexcept = default;
++void Transit::reserve_capacity(std::size_t n) { impl_->reserve_capacity(n); }
++void Transit::prefer_shared_decisions(bool enabled) noexcept {impl_->share=enabled;}
++void Transit::suggest_distance(unsigned distance) noexcept {impl_->ahead=distance;}
++std::uint64_t Transit::shared_decisions() const noexcept {return impl_->shared;}
++void Transit::prefer_packed_moves(MovePacking mode) {
++    if (mode<MovePacking::disabled || mode>MovePacking::combine)
+--- a/labs/temporal_parts.cpp
++++ b/labs/temporal_parts.cpp
+@@ -19,111 +19,112 @@
+-    auto c=type==1?city::Capital::reference()->create():Crossing{43};
+-    Shipments goods;
+-    if (method&1) c.prepare_alternative();
+-    if (method&2) c.transport.prefer_shared_decisions(true);
+-    if (method&4) c.transport.prefer_ordered_queues(true);
+-    using Packing=Transit::MovePacking;
+-    if (method&24) c.transport.prefer_packed_moves((method&16)?
+-        ((method&32)?Packing::combine:Packing::converge):Packing::departures);
+-    Trial t;
+-    const auto cpu=bench::cpu_ms();
+-    const auto start=ThreadWork::sample();
+-    Stopwatch watch;
+-    for (U32 d=0;d<days;++d) {
+-        if (d) c.edit(false);
+-        for (Tick i=0;i<Crossing::cycle;++i) {
+-            if (i==Crossing::close_at) c.edit(true);
+-            const auto from=c.sent;
+-            auto receipts=c.step(false);
+-            goods.step(c,from,receipts);
+-        }
+-        require(c.sent==c.delivered && c.sent==Crossing::requests && !c.transport.counts().total() &&
+-                (!c.back || c.back->arrived==c.sent),"missing city trip");
+-    }
+-    const auto ms=watch.ms();
+-    const auto work=ThreadWork::since(start);
+-    const auto used=bench::cpu_ms()-cpu;
+-    t.visits=Tick{days}*Crossing::cycle;
+-    t.batches=t.visits;
+-    t.objects=Tick{days}*Crossing::requests*(c.back?2u:1u);
+-    t.events=c.hops+(c.back?c.back->hops:0);
+-    t.digest=mix64(c.digest+c.wait_total+goods.audit()+(c.back?c.back->digest+c.back->wait:0));
+-    std::cout<<"avoided_queries="<<c.transport.shared_decisions()<<" ordered_releases="<<c.transport.ordered_releases()<<" packed_moves="<<c.transport.packed_moves()<<'\n';
+-    result(run,method,t,ms,used,work);
+-    return t;
+-}
+-// Same migrations, ledger, traffic, ownership and final census as Year.
+-// No roster work: these transfers use handles, never the row payload.
+-Trial regional(const Population& residents,Executor& pool,U32 days,U32 method,U32 run) {
+-    const auto bands=Scenario::residence(30'000'000,4,true);
+-    regions::Fabric f(30'000'000,4,true,true,true,bands.offsets);
+-    f.initialize(residents);
+-    if (method&1) require(f.prepare_hubs(),"route index unavailable");
+-    f.reuse_transfers((method&6)!=0,(method&4)!=0);
+-    Trial t;
+-    t.batches=t.visits=Tick{days}*Population::period;
+-    regions::Fabric::Timing sum;
+-    const auto cpu=bench::cpu_ms();
+-    const auto start=ThreadWork::sample();
+-    Stopwatch watch;
+-    for (Tick at=1;at<=t.visits;++at) {
+-        regions::Fabric::Timing sample;
+-        f.step(at,pool,nullptr,&sample);
+-        sum.departure+=sample.departure;
+-        sum.traffic+=sample.traffic;
+-        sum.integral+=sample.integral;
+-        sum.ownership+=sample.ownership;
+-    }
+-    const auto ms=watch.ms();
+-    const auto work=ThreadWork::since(start);
+-    const auto used=bench::cpu_ms()-cpu;
+-    t.digest=f.audit(residents,f.signature());
+-    t.events=f.delivered_hops();
+-    t.objects=f.unloaded();
+-    std::cout<<"dep_ms="<<sum.departure<<" traffic_ms="<<sum.traffic
+-             <<" integral_ms="<<sum.integral<<" ownership_ms="<<sum.ownership
+-             <<" indexed_transfers="<<f.indexed_transfers()<<'\n';
+-    result(run,method,t,ms,used,work);
+-    return t;
+-}
+-Trial local(Executor& pool,U32 width,U32 days,U32 method,U32 run) {
+-    using namespace daily;
+-    Settlements towns(basin_bands({30'000'000,30'000,4,40,solar_spread}));
+-    Methods{8,37}.apply(towns);
+-    towns.active_mask((method&1)!=0,(method&16)!=0);
+-    if (method&2) towns.reuse_networks(true);
+-    if (method&4) towns.plan_method(PlanMethod::attributes);
+-    if (method&8) towns.plan_method(PlanMethod::departures);
+-    Trial t;
+-    const auto cpu=bench::cpu_ms();
+-    const auto start=ThreadWork::sample();
+-    Stopwatch watch;
+-    const auto end=Tick{days}*Population::period;
+-    while (towns.now()<end) {
+-        ++t.batches;
+-        const auto portion=towns.window(pool,std::min(towns.now()+width,end));
+-        t.visits+=portion.wakes;
+-        t.objects+=portion.owners;
+-    }
+-    const auto ms=watch.ms();
+-    const auto work=ThreadWork::since(start);
+-    const auto used=bench::cpu_ms()-cpu;
+-    require(towns.now()==end && t.visits==towns.visited(),"town visits");
+-    t.digest=towns.audit();
+-    t.events=towns.admissions();
+-    result(run,method,t,ms,used,work);
+-    return t;
+-}
+-}
+-int main(int argc,char** argv) try {
+-    using namespace lab;
+-    require(argc>=8,"usage: temporal_parts kind lanes days width repeats reference method...");
+-    const auto kind=number(argv[1],0,3),lanes=number(argv[2],1,32),days=number(argv[3],1,360);
+-    const auto width=number(argv[4],1,256),repeats=number(argv[5],1,100);
+-    require(!kind || lanes==1,"individual city needs one lane");
+-    Executor pool(lanes);
+-    std::vector<U32> methods;
+-    for (int i=6;i<argc;++i) {
+-        const auto option=number(argv[i],0,kind==3?7:kind?63:27);
+-        methods.push_back(option);
+-    }
+-    std::cout<<"micro="<<kind<<" lanes="<<lanes<<" days="<<days<<" width="<<width
++    auto c=type==1?city::Capital::reference()->create():Crossing{43};
++    Shipments goods;
++    if (method&1) c.prepare_alternative();
++    c.transport.suggest_distance(method>>6);
++    if (method&2) c.transport.prefer_shared_decisions(true);
++    if (method&4) c.transport.prefer_ordered_queues(true);
++    using Packing=Transit::MovePacking;
++    if (method&24) c.transport.prefer_packed_moves((method&16)?
++        ((method&32)?Packing::combine:Packing::converge):Packing::departures);
++    Trial t;
++    const auto cpu=bench::cpu_ms();
++    const auto start=ThreadWork::sample();
++    Stopwatch watch;
++    for (U32 d=0;d<days;++d) {
++        if (d) c.edit(false);
++        for (Tick i=0;i<Crossing::cycle;++i) {
++            if (i==Crossing::close_at) c.edit(true);
++            const auto from=c.sent;
++            auto receipts=c.step(false);
++            goods.step(c,from,receipts);
++        }
++        require(c.sent==c.delivered && c.sent==Crossing::requests && !c.transport.counts().total() &&
++                (!c.back || c.back->arrived==c.sent),"missing city trip");
++    }
++    const auto ms=watch.ms();
++    const auto work=ThreadWork::since(start);
++    const auto used=bench::cpu_ms()-cpu;
++    t.visits=Tick{days}*Crossing::cycle;
++    t.batches=t.visits;
++    t.objects=Tick{days}*Crossing::requests*(c.back?2u:1u);
++    t.events=c.hops+(c.back?c.back->hops:0);
++    t.digest=mix64(c.digest+c.wait_total+goods.audit()+(c.back?c.back->digest+c.back->wait:0));
++    std::cout<<"avoided_queries="<<c.transport.shared_decisions()<<" ordered_releases="<<c.transport.ordered_releases()<<" packed_moves="<<c.transport.packed_moves()<<'\n';
++    result(run,method,t,ms,used,work);
++    return t;
++}
++// Same migrations, ledger, traffic, ownership and final census as Year.
++// No roster work: these transfers use handles, never the row payload.
++Trial regional(const Population& residents,Executor& pool,U32 days,U32 method,U32 run) {
++    const auto bands=Scenario::residence(30'000'000,4,true);
++    regions::Fabric f(30'000'000,4,true,true,true,bands.offsets);
++    f.initialize(residents);
++    if (method&1) require(f.prepare_hubs(),"route index unavailable");
++    f.reuse_transfers((method&6)!=0,(method&4)!=0);
++    Trial t;
++    t.batches=t.visits=Tick{days}*Population::period;
++    regions::Fabric::Timing sum;
++    const auto cpu=bench::cpu_ms();
++    const auto start=ThreadWork::sample();
++    Stopwatch watch;
++    for (Tick at=1;at<=t.visits;++at) {
++        regions::Fabric::Timing sample;
++        f.step(at,pool,nullptr,&sample);
++        sum.departure+=sample.departure;
++        sum.traffic+=sample.traffic;
++        sum.integral+=sample.integral;
++        sum.ownership+=sample.ownership;
++    }
++    const auto ms=watch.ms();
++    const auto work=ThreadWork::since(start);
++    const auto used=bench::cpu_ms()-cpu;
++    t.digest=f.audit(residents,f.signature());
++    t.events=f.delivered_hops();
++    t.objects=f.unloaded();
++    std::cout<<"dep_ms="<<sum.departure<<" traffic_ms="<<sum.traffic
++             <<" integral_ms="<<sum.integral<<" ownership_ms="<<sum.ownership
++             <<" indexed_transfers="<<f.indexed_transfers()<<'\n';
++    result(run,method,t,ms,used,work);
++    return t;
++}
++Trial local(Executor& pool,U32 width,U32 days,U32 method,U32 run) {
++    using namespace daily;
++    Settlements towns(basin_bands({30'000'000,30'000,4,40,solar_spread}));
++    Methods{8,37}.apply(towns);
++    towns.active_mask((method&1)!=0,(method&16)!=0);
++    if (method&2) towns.reuse_networks(true);
++    if (method&4) towns.plan_method(PlanMethod::attributes);
++    if (method&8) towns.plan_method(PlanMethod::departures);
++    Trial t;
++    const auto cpu=bench::cpu_ms();
++    const auto start=ThreadWork::sample();
++    Stopwatch watch;
++    const auto end=Tick{days}*Population::period;
++    while (towns.now()<end) {
++        ++t.batches;
++        const auto portion=towns.window(pool,std::min(towns.now()+width,end));
++        t.visits+=portion.wakes;
++        t.objects+=portion.owners;
++    }
++    const auto ms=watch.ms();
++    const auto work=ThreadWork::since(start);
++    const auto used=bench::cpu_ms()-cpu;
++    require(towns.now()==end && t.visits==towns.visited(),"town visits");
++    t.digest=towns.audit();
++    t.events=towns.admissions();
++    result(run,method,t,ms,used,work);
++    return t;
++}
++}
++int main(int argc,char** argv) try {
++    using namespace lab;
++    require(argc>=8,"usage: temporal_parts kind lanes days width repeats reference method...");
++    const auto kind=number(argv[1],0,3),lanes=number(argv[2],1,32),days=number(argv[3],1,360);
++    const auto width=number(argv[4],1,256),repeats=number(argv[5],1,100);
++    require(!kind || lanes==1,"individual city needs one lane");
++    Executor pool(lanes);
++    std::vector<U32> methods;
++    for (int i=6;i<argc;++i) {
++        const auto option=number(argv[i],0,kind==3?7:kind?4095:27);
++        methods.push_back(option);
++    }
++    std::cout<<"micro="<<kind<<" lanes="<<lanes<<" days="<<days<<" width="<<width

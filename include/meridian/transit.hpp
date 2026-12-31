@@ -108,6 +108,11 @@ public:
     // the same decision phase is identical. Share only that query.
     // Every individual admission still competes with the entire queue.
     void prefer_shared_decisions(bool enable) noexcept;
+    // Reuse a matching direction table within one packed decision phase.
+    // Other profiles, missing rows, timetables and edits keep the general
+    // solver. This hint is never persisted as part of travel state.
+    void prefer_batched_directions(bool enabled) noexcept;
+    [[nodiscard]] std::uint64_t batched_directions() const noexcept;
     [[nodiscard]] std::uint64_t shared_decisions() const noexcept;
     // Waiting time, priority and hop count stay individual. Every
     // journey counts against capacity and emits its own events. A limited
