@@ -1,6 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict');
 const path=require('node:path');
+const fs=require('node:fs');
 const {readGroup}=require('./check-ss.cjs');
 const {check}=require('./check-temporal.cjs');
 const dir=path.join(__dirname,'..','docs','benchmarks','Temporal','raw');
@@ -303,4 +304,71 @@ const historicalFile=k=>readGroup(path.resolve(dir,'../../Runtime/raw/'+k+'.sslo
 const runHistory=(extended,horizon)=>report.longRun(measurements('candidate-long'),extended,horizon,measured.years[0]);
 expectFailure(()=>runHistory(historicalFile('sdk-extended'),historicalFile('sdk-horizon')));
 expectFailure(()=>runHistory(historicalFile('sdk-extended'),historicalFile('sdk-horizon').slice(0,1)));
+// Recreate the printed verdict from the process logs before touching the
+// saved summary. The 20/14 masks have different outcomes on this machine.
+const bundle=path.resolve(dir,'..');
+const loadJson=file=>JSON.parse(fs.readFileSync(path.join(bundle,file),'utf8'));
+const receiptFile=path.join(bundle,'manifest.json');
+const collected=report.report(receiptFile);
+const brief=report.brief(collected);
+assert.match(brief,/10000 22\/24 仅均值/);
+assert.match(brief,/10000 24\/24 通过/);
+assert.match(brief,/20000 至少需提高 67\.91%/);
+assert.match(brief,/逐事件复核 16 次，差异 0/);
+assert.match(brief,/合成分配 48 步不限速 .* 30\/30 日/);
+assert.match(brief,/合成分配 8 步不限速 .* 29\/30 日/);
+assert.deepEqual(JSON.parse(JSON.stringify(collected)),loadJson('summary.json'));
+const delivery=loadJson('manifest.json');
+const published=Object.fromEntries(Object.entries(delivery.groups).map(([k,v])=>[k,readGroup(path.join(bundle,v))]));
+const env=loadJson(delivery.environments);
+const rejectEnv=fields=>expectFailure(()=>report.summarize(published,{...env,pairs:{...env.pairs,...fields}}));
+rejectEnv({utc:env.years.utc});
+rejectEnv({utc:published.pairs[0].info.utc});
+rejectEnv({freeKiB:env.pairs.ramKiB+1});
+rejectEnv({power:''});
+rejectEnv({logical:env.pairs.cores-1});
+rejectEnv({flags:env.pairs.flags.join(' ')});
+rejectEnv({compiler:'different compiler'});
+rejectEnv({dirty:true});
+const {extended,horizon}=published;
+assert.equal(collected.history.segments,18);
+assert.equal(collected.history.townBoundaries,32);
+assert.equal(collected.history.restart.compared_steps,'64');
+for (const [key,value] of [
+  [/^history_end=180000 .*\n/m,''],
+  [/^history_first_load_ms=.*\n/m,''],
+  [/^history_restart=.*\n/m,''],
+  [/^history_end=360000 (.*)history_crc=\d+/m,'history_end=360000 $1history_crc=7'],
+  [/^history_end=180000 (.*)future=\d+/m,'history_end=180000 $1future=25'],
+  [/^history_end=540000 (.*)villages=\d+/m,'history_end=540000 $1villages=12'],
+  [/^history_restart=(.*)post_bytes=\d+/m,'history_restart=$1post_bytes=256'],
+  [/^history_restart=(.*)post_crc=\d+/m,'history_restart=$1post_crc=3737'],
+  [/^history_restart=(.*)admissions=\d+/m,'history_restart=$1admissions=811661'],
+  [/^history_restart=(.*)compared_steps=64/m,'history_restart=$1compared_steps=63'],
+  [/^history_restart=(.*)differences=0/m,'history_restart=$1differences=1']]) {
+  const damaged=corrupt(extended[0],key,value);
+  expectFailure(()=>runHistory([damaged],horizon));
+}
+const alterTown=(key,value)=>horizon.map(entry=>entry.info.program==='settlements'?corrupt(entry,key,value):entry);
+for (const [key,value] of [
+  [/^local_boundary=18000000 .*\n/m,''],
+  [/^local_boundary=36000000 (.*)receipt=\d+/m,'local_boundary=36000000 $1receipt=42'],
+  [/^local_boundary=54000000 (.*)history=\d+/m,'local_boundary=54000000 $1history=42']]) {
+  const damaged=alterTown(key,value);
+  expectFailure(()=>runHistory(extended,damaged));
+}
+assert.equal(collected.history.regionalSegments,18);
+assert.equal(collected.history.regionalRestart.compared_steps,'64');
+for (const [pattern,value] of [
+  [/^history_end=180000 .*\n/m,''],
+  [/^history_end=540000 (.*)cities=\d+/m,'history_end=540000 $1cities=11'],
+  [/^history_end=720000 (.*)freight=\d+/m,'history_end=720000 $1freight=53'],
+  [/^history_end=3060000 (.*)future=\d+/m,'history_end=3060000 $1future=0'],
+  [/^history_end=3078000 (.*)jobs=\d+/m,'history_end=3078000 $1jobs=42'],
+  [/^history_end=3078000 (.*)villages=\d+/m,'history_end=3078000 $1villages=12'],
+  [/^history_restart=(.*)compared_steps=64/m,'history_restart=$1compared_steps=32'],
+  [/^history_restart=(.*)differences=0/m,'history_restart=$1differences=1']]) {
+  const damaged=horizon.map(entry=>entry.info.program==='combined'?corrupt(entry,pattern,value):entry);
+  expectFailure(()=>runHistory(extended,damaged));
+}
 console.log('invalid_measurements_rejected='+bad);

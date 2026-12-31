@@ -335,9 +335,16 @@ function longRun(entries,extended,horizon,configuration) {
   ss.equalRun(planet.data,ref.data);
   const history=t.history(planet.data);
   assert.deepEqual(history,t.history(ref.data),'different segment, checkpoint or continuation');
+  // The smaller 513-day fixture changes regional traffic, workshops and
+  // settlement sizes. Its four cities, freight and command calendar are
+  // unchanged. Cross-check only those shared parts at every boundary.
+  const smaller=t.history(regional.data);
+  const common=rows=>rows.map(({history_end,cities,freight,future})=>({history_end,cities,freight,future}));
+  assert.deepEqual(common(smaller.segments),common(history.segments),'shared city or freight history changed');
   const cuts=t.townBoundaries(town.data);
   assert.deepEqual(cuts,t.townBoundaries(local.data),'different local boundary');
   return {planet:planet.row,segments:history.segments.length,restart:history.restart,
+    regional:regional.row,regionalSegments:smaller.segments.length,regionalRestart:smaller.restart,
     planetReference:ref.row,town:town.row,townBoundaries:cuts.length,townReference:local.row};
 }
 const runs=['pairs','fixed','years','proof','endpoints','decisions','flight','owners','long','confirm','features'];

@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "groups": {
+    "original": "raw/v040-year.sslog",
+    "originalFlight": "raw/v040-flight.sslog",
+    "originalOwners": "raw/v040-owners.sslog",
+    "pairs": "raw/candidate-pairs.sslog",
+    "fixed": "raw/candidate-fixed.sslog",
+    "years": "raw/candidate-years.sslog",
+    "proof": "raw/candidate-proof.sslog",
+    "endpoints": "raw/candidate-endpoints.sslog",
+    "decisions": "raw/candidate-decisions.sslog",
+    "flight": "raw/candidate-flight.sslog",
+    "owners": "raw/candidate-owners.sslog",
+    "long": "raw/candidate-long.sslog",
+    "reserve": "raw/candidate-reserve.sslog",
+    "reserveProof": "raw/candidate-reserve-proof.sslog",
+    "confirm": "raw/candidate-confirm.sslog",
+    "features": "raw/candidate-features.sslog",
+    "flightShort": "raw/candidate-flightShort.sslog",
+    "ownersShort": "raw/candidate-ownersShort.sslog",
+    "pinned": "raw/candidate-pinned.sslog",
+    "pinnedProof": "raw/candidate-pinnedProof.sslog",
+    "classes": "raw/candidate-classes.sslog",
+    "classesProof": "raw/candidate-classesProof.sslog",
+    "extended": "legacy/sdk-extended.sslog",
+    "horizon": "legacy/sdk-horizon.sslog"
+  },
+  "environments": "environments.json"
+}

@@ -494,7 +494,9 @@ function history(data) {
     integer(r.future);
     return r;
   });
-  match(rows.at(-1),{future:0,arrived:one(data,'districts=').arrived});
+  const final=one(data,'districts=');
+  match(rows.at(-1),{future:0,sent:final.sent,arrived:final.arrived,villages:final.arrival_digest,
+                     jobs:one(data,'workshops=').work_digest});
   const {commits,check_ms,...restart}=one(data,'history_restart=');
   const checkpoint=integer(h.checkpoint_tick),steps=Math.min(64,days*6000-checkpoint);
   match(restart,{history_restart:checkpoint,compared_steps:steps,uninterrupted_lanes:4,restored_lanes:1,differences:0});
