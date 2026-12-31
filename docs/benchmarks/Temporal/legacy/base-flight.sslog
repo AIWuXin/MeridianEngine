@@ -1,0 +1,70 @@
+@@run {"name":"gpu","program":"observe","args":"30000000 4 3 2 1 1 0 1 1 1 1920 1 0 1 2400 8 6 8 37 10 60 1 12288 1 0 0","exit":0,"wall":159.5704489,"cpu":242.734375,"peakBytes":3180826624,"utc":"2026-12-31T16:50:00.4805934Z"}
+observe rows=30000000 cities=4 seed=464384013 regions=2 workshops=1 local=1 basins=1 capital=1 ticks=60000 viewport=1920x1080 warmup_frames=0 paced_initial_frames=1 stress=3 days=10 town_lanes=6 wall_publish=1 audit_lanes=0 recycle=0 daily_timing=1 grain=8 flags=37
+mode=headless lanes=1 checked_ticks=60000 digest=5474814384866897885
+regions=30000 geography=11038280257852382619 anchored_commuters=12000000 trips=106868 passenger_moves=1709888 peak_passengers_in_transit=6752 units_delivered=5129664 hops=3618309 integrated_person_ticks=1800000000000 windows=1287443 equivalent_member_updates=22687273256
+workshops=7500000 layout=1 arrivals=1600000 team_jobs=400000 deadline=800 late_jobs=223580 independent_jobs=74600000 unused_work=298997690 work_digest=15477468814428714786
+districts=29996 agents=11840000 share=40 stagger=250 signature=2984762840032913761 sent=236727459 arrived=236578162 hops=722871643 travel_ticks=9011368528 wait_ticks=5310778763 changed=70246997 arrival_digest=8058792476164269336
+visited=50352900 possible=1799760000 peak_active=188914 peak_queued=112954 memory_bytes=94720000 idle_payload_bytes=0 choice_bytes=0
+sim n=60000 mean_ms=1.982096 p50_ms=1.584200 p95_ms=4.327300 p99_ms=6.539500 max_ms=15.637100 worst_index=42188
+process working_set_bytes=2875891712 peak_working_set_bytes=2877431808 private_bytes=2896908288
+adapter=NVIDIA GeForce RTX 4060
+prime_ms=222.289600 initial_pages=380 initial_inherited=0 initial_fallbacks=0 initial_active=58
+initial_tick=0 initial_extract_ms=0.127400 initial_record_ms=6.921800 initial_frame_ms=11.383700 load_to_frame_ms=3675.045300 initial_sprites=26
+mode=paced compact=1 buffered=1 save_mib_s=0 lanes=8 target_ticks_hz=2400 target_frames_hz=60 elapsed_s=25.017032 high_resolution=1 last_read_sequence=1730 skipped_publications=0 missed_frame_slots=1 frame_slots=1501 digest=5474814384866897885 byte_equal=2362173295
+paced_ticks=60000 initialize_ms=3069.500000 advance_ms=25001.182600 advance_cpu_ms=107156.250000 actual_hz=2399.886476 with_save_drain_hz=2398.366041 publish_hz=60 published=1730 frames=1500 fresh_frames=1499 repeat_frames=1 longest_gap_ms=29.918200 last_boundary=59981 displayed_fps=59.959151 full_slots_before_end=1501 missed_before_end=1 target_step_ms=0.416667 final_lag_ms=1.182400
+paced_day=1 day_boundary=6000 day_wall_ms=2794.037500 day_hz=2147.430018 day_engine_ms=2682.791600 day_publication_ms=98.247000 day_end_lag_ms=294.037500
+paced_day=2 day_boundary=12000 day_wall_ms=2206.374200 day_hz=2719.393655 day_engine_ms=1773.906500 day_publication_ms=44.444800 day_end_lag_ms=0.411700
+paced_day=3 day_boundary=18000 day_wall_ms=2500.336200 day_hz=2399.677291 day_engine_ms=1767.145500 day_publication_ms=44.496000 day_end_lag_ms=0.747900
+paced_day=4 day_boundary=24000 day_wall_ms=2499.593000 day_hz=2400.390784 day_engine_ms=1823.782100 day_publication_ms=47.284200 day_end_lag_ms=0.340900
+paced_day=5 day_boundary=30000 day_wall_ms=2500.803400 day_hz=2399.228984 day_engine_ms=2324.709500 day_publication_ms=79.599500 day_end_lag_ms=1.144300
+paced_day=6 day_boundary=36000 day_wall_ms=2499.667400 day_hz=2400.319338 day_engine_ms=2230.105200 day_publication_ms=73.672500 day_end_lag_ms=0.811700
+paced_day=7 day_boundary=42000 day_wall_ms=2500.453600 day_hz=2399.564623 day_engine_ms=1976.261500 day_publication_ms=58.716700 day_end_lag_ms=1.265300
+paced_day=8 day_boundary=48000 day_wall_ms=2499.652700 day_hz=2400.333454 day_engine_ms=1809.623000 day_publication_ms=47.973900 day_end_lag_ms=0.918000
+paced_day=9 day_boundary=54000 day_wall_ms=2499.887600 day_hz=2400.107909 day_engine_ms=1975.503900 day_publication_ms=57.520700 day_end_lag_ms=0.805600
+paced_day=10 day_boundary=60000 day_wall_ms=2500.377000 day_hz=2399.638135 day_engine_ms=1753.540500 day_publication_ms=46.340400 day_end_lag_ms=1.182400
+probe=resident_selection issued=229 confirmed=229 pending=0 pending_ms=0.000000 end=gpu_wait
+input_to_boundary n=229 mean_ms=0.385131 p50_ms=0.260200 p95_ms=1.076000 p99_ms=1.837800 max_ms=4.092700 worst_index=2
+input_to_render n=229 mean_ms=18.740517 p50_ms=18.529400 p95_ms=20.514900 p99_ms=21.549000 max_ms=25.530000 worst_index=9
+paced_engine n=60000 mean_ms=0.335289 p50_ms=0.257800 p95_ms=0.769900 p99_ms=1.645600 max_ms=16.647100 worst_index=1069
+paced_deadline_lag n=60000 mean_ms=134.159344 p50_ms=14.903034 p95_ms=550.299834 p99_ms=788.637367 max_ms=837.960334 worst_index=1074
+team_frames=268 watch_id=34232
+workshops=7500000 layout=1 arrivals=1600000 team_jobs=400000 deadline=800 late_jobs=223580 independent_jobs=74600000 unused_work=298997690 work_digest=15477468814428714786
+districts=29996 agents=11840000 share=40 stagger=250 signature=2984762840032913761 sent=236727459 arrived=236578162 hops=722871643 travel_ticks=9011368528 wait_ticks=5310778763 changed=70246997 arrival_digest=8058792476164269336
+visited=50352900 possible=1799760000 peak_active=188914 peak_queued=112954 memory_bytes=94720000 idle_payload_bytes=0 choice_bytes=0
+observed_district=43 street_frames=3
+capital_frames=471 riders_visible=229 queues_visible=113 homeward_arrived=40000 capital_plan=13423725946605692340
+terrain_window=first_second frames=60 checked=5460 soft_samples=0 hard_samples=0 focus_misses=0 inherited_samples=0 stale_samples=0 affected_frames=0 worst_sample_px=0.961273 worst_focus_px=0.961273 holes=0
+terrain_window=after_first_second frames=1440 checked=112186 soft_samples=0 hard_samples=0 focus_misses=0 inherited_samples=13 stale_samples=0 affected_frames=0 worst_sample_px=1.408508 worst_focus_px=1.359958 holes=0
+ground_check n=1500 mean_ms=0.033770 p50_ms=0.014300 p95_ms=0.098600 p99_ms=0.134100 max_ms=0.288100 worst_index=1024
+cache_capacity=16384 retained=5535 retained_bytes=22671360 ram_hits=303 ram_misses=5558 ram_replaced=0 ram_invalid=0
+checkpoint_byte_equal=2373744391 physical_bytes=491994901 tick=110 capture_ms=5.240700 capture_submit_ms=5.353100 finish_seen_ms=1134.214900 completed_at_tick=1079 save_join_ms=0.002000 missed_slots_while_saving=1 empty_snapshot_slots=0 fallback_frames=12 limited_frames=0 forecast_hits=3996
+rush_peak_active_trips=28054 rush_peak_sprites=8656 initial_pose=crossing
+census_frames=839 peak_bins=757 empty_census=0 frames_with_links=459
+over_sim_budget=9679 late_sim_completions=50896
+step_index=1069 total_ms=16.958000 simulation_ms=16.648300 publish_ms=0.309100 save_bytes=491994901
+step_index=112 total_ms=8.733500 simulation_ms=7.533100 publish_ms=1.196600 save_bytes=0
+step_index=109 total_ms=7.762100 simulation_ms=2.408100 publish_ms=0.000600 save_bytes=0
+step_index=110 total_ms=6.429800 simulation_ms=5.779600 publish_ms=0.646400 save_bytes=0
+step_index=24198 total_ms=6.343900 simulation_ms=4.475400 publish_ms=1.868300 save_bytes=491994901
+step_index=168 total_ms=5.135800 simulation_ms=3.870000 publish_ms=1.264300 save_bytes=69206016
+frame_slot=76 snapshot=1053 total_ms=18.436200 record_ms=17.704500 gpu_wait_ms=0.731700 sprites=15796 save_bytes=491994901
+frame_slot=60 snapshot=615 total_ms=16.055300 record_ms=14.687600 gpu_wait_ms=1.367700 sprites=27657 save_bytes=394264576
+frame_slot=62 snapshot=672 total_ms=9.106600 record_ms=8.102800 gpu_wait_ms=1.003800 sprites=26052 save_bytes=394264576
+frame_slot=61 snapshot=642 total_ms=8.887700 record_ms=8.027800 gpu_wait_ms=0.859900 sprites=26733 save_bytes=394264576
+frame_slot=64 snapshot=718 total_ms=8.270100 record_ms=7.456400 gpu_wait_ms=0.813700 sprites=24343 save_bytes=394264576
+frame_slot=68 snapshot=813 total_ms=7.680800 record_ms=6.839100 gpu_wait_ms=0.841700 sprites=21284 save_bytes=444596224
+paced_sim_only n=60000 mean_ms=0.335424 p50_ms=0.257900 p95_ms=0.770100 p99_ms=1.645700 max_ms=16.648300 worst_index=1069
+paced_publication n=60000 mean_ms=0.009972 p50_ms=0.000100 p95_ms=0.000200 p99_ms=0.357200 max_ms=1.868300 worst_index=24198
+paced_record n=1500 mean_ms=1.700340 p50_ms=1.458600 p95_ms=3.347700 p99_ms=5.366100 max_ms=17.704500 worst_index=76
+paced_submit_to_wait n=1500 mean_ms=0.448664 p50_ms=0.430600 p95_ms=0.644500 p99_ms=0.798500 max_ms=1.367700 worst_index=60
+sim_plus_extract n=60000 mean_ms=0.345561 p50_ms=0.260200 p95_ms=0.808700 p99_ms=1.766200 max_ms=16.958000 worst_index=1069
+ms_since_planned_start n=60000 mean_ms=134.560556 p50_ms=15.319200 p95_ms=550.716100 p99_ms=789.053334 max_ms=838.376700 worst_index=1074
+paced_frame n=1500 mean_ms=2.150560 p50_ms=1.904700 p95_ms=3.920800 p99_ms=5.909900 max_ms=18.437400 worst_index=76
+opening_slots n=60 mean_ms=3.965048 p50_ms=3.885200 p95_ms=5.805300 p99_ms=6.173800 max_ms=6.173800 worst_index=32
+later_slots n=1440 mean_ms=2.074956 p50_ms=1.861200 p95_ms=3.487200 p99_ms=5.671000 max_ms=18.437400 worst_index=16
+retained=1 reused_frames=0 first_reused=0 first_missed=0 first_upload=38908264 first_issued=336422 detail_bytes=8294400
+paced_rush_frame n=29 mean_ms=4.161314 p50_ms=4.094800 p95_ms=5.909900 p99_ms=6.125200 max_ms=6.125200 worst_index=27
+ticks_during_save n=969 mean_ms=1.163449 p50_ms=0.741200 p95_ms=3.341200 p99_ms=4.557200 max_ms=16.957700 worst_index=959
+frames_during_save n=67 mean_ms=5.105754 p50_ms=4.573300 p95_ms=8.889100 p99_ms=18.437000 max_ms=18.437000 worst_index=66
+process working_set_bytes=2924838912 peak_working_set_bytes=3180826624 private_bytes=3088441344
+reference_bytes tick_110=2373744391 tick_60000=2362173295 result=PASS

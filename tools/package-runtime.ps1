@@ -163,6 +163,8 @@ foreach ($name in 'ctest-Release','ctest-Debug') {
 function Test-ReviewContents([string]$Folder) {
     node "$Folder/source/tools/check-boundaries.cjs" "$Folder/sdk"
     if ($LASTEXITCODE) {throw 'Package boundaries'}
+    node "$Folder/source/tools/check-temporal-legacy.cjs"
+    if ($LASTEXITCODE) {throw 'Legacy matrices, older save files or data workloads differ'}
     node "$Folder/source/tools/temporal-charts.cjs" --check "$Folder/source/docs/benchmarks/Temporal"
     if ($LASTEXITCODE) {throw 'Temporal report, measurements or charts differ from the packaged logs'}
     node "$Folder/source/tools/check-runtime.cjs" "$Folder/evidence" --window --rule --diagnostics > "$release/offline.json"
@@ -216,6 +218,8 @@ Meridian Engine 0.5.0 · Windows x64
    if ($LASTEXITCODE) { throw "verification" }
    node source/tools/temporal-charts.cjs --check source/docs/benchmarks/Temporal
    if ($LASTEXITCODE) { throw "temporal validation" }
+   node source/tools/check-temporal-legacy.cjs
+   if ($LASTEXITCODE) { throw "legacy validation" }
 5. 运行 ./verify-windows.ps1，或在 exact_windows/README.md 按步骤构建两个无图形的 C++20 示例。
    第一个例子演示命令截断，第二个验证逐步事件和不同线程数下的存档恢复。
 

@@ -28,6 +28,7 @@ const names = {
   'docs/benchmarks/Temporal/README.html':'复现时间推进实验',
   'docs/benchmarks/Temporal/PROFILE.html':'成本剖析与基线',
   'docs/benchmarks/Temporal/EXPERIMENTS.html':'优化取舍与复原实验',
+  'docs/benchmarks/Temporal/CHANGES.html':'0.5.0 源码差量',
   'docs/benchmarks/Temporal/MEASUREMENTS.html':'逐窗、逐日与分配数据',
   'docs/RUNTIME.html':'运行时与安装包接入',
   'examples/runtime_sandbox/README.html':'双岸粮运操作与改规则',
