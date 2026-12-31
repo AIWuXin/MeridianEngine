@@ -2,15 +2,26 @@
 
 [验收结论](../../TEMPORAL-REPORT.md) · [接入 SDK](../../TEMPORAL.md) · [复现命令](README.md) · [失败实验与补丁](EXPERIMENTS.md)
 
-从审查基准 `1e535d5b949a6b84f6c53eb436f7830db181475f` 到正式测量源 `274cafa653cdd8edbfce41f9faac4b1c915dd120`，构建、引擎、客户端、实验和测试的非 Markdown 源文件共 **70** 个，增加 **5,424** 行，删除 **306** 行。以 Git 的 numstat 统计。v0.4.0 与审查基准仅差 README。测量后补充了一个只链接安装版 Core 的[变速宿主示例](../../../examples/exact_windows/host.cpp)和[对应 CMake 目标](../../../examples/exact_windows/CMakeLists.txt)。这两个文件不参与引擎或基准程序构建。手册、校验脚本和发布工具另列。
+从审查基准 `1e535d5b949a6b84f6c53eb436f7830db181475f` 到集成验证源 `696ff5f804c3571baac1581ab50f077cd190d04c`，构建、引擎、客户端、实验和测试的非 Markdown 源文件共 **72** 个，增加 **5,629** 行，删除 **306** 行。以 Git 的 numstat 统计。v0.4.0 与审查基准仅差 README。手册、校验脚本和发布工具另列。
 
-在仓库内复核时，第一条命令列出表中数据，第二条只列出测量后增加的客户端差量。第三条检查当前版本相对测量版本的引擎差异。输出为空且退出码为零表示这些源码一致。最后两条分别列出工具和所有路径。需有相应 Git 历史。
+主要性能实验用 `274cafa653cdd8edbfce41f9faac4b1c915dd120`，当时为 70 个文件，增加 5,424 行，删除 306 行。之后增加了安装包中的变速宿主示例，以及只在显式选择时生效的 Windows 逐路绑定实验。两个版本的构建入口、SDK 头文件、库实现和测试源码完全一致。下表给出两个版本间的全部受测源码差量，后续各节列出相对审查基准的总差量。
+
+| 从 274cafa 到 696ff5f | 增加 | 删除 | 用途 |
+| --- | ---: | ---: | --- |
+| [examples/exact_windows/CMakeLists.txt](../../../examples/exact_windows/CMakeLists.txt) | 2 | 1 | 声明第三个客户端 |
+| [examples/exact_windows/host.cpp](../../../examples/exact_windows/host.cpp) | 138 | 0 | 用安装版 Core 演示变速、暂停和交付 |
+| [labs/combined.cpp](../../../labs/combined.cpp) | 7 | 3 | 无画面布局参数 |
+| [labs/lane_placement.hpp](../../../labs/lane_placement.hpp) | 43 | 0 | 从可用核拓扑生成每路的掩码 |
+| [labs/replay.cpp](../../../labs/replay.cpp) | 20 | 1 | 将同一布局应用于受测回放 |
+
+复核需要相应 Git 历史。前两条 diff 分别列出总差量和五项后续改动，接下来两条命令应无输出且返回零。最后两条列出工具和所有路径。
 
 ```powershell
 $code = 'CMakeLists.txt','cmake','examples','include','src','labs','tests',':(exclude)**/*.md'
-git diff --numstat 1e535d5 274cafa -- $code
-git diff --numstat 274cafa HEAD -- examples/exact_windows ':(exclude)**/*.md'
-git diff --exit-code 274cafa HEAD -- $code ':(exclude)examples/exact_windows/host.cpp' ':(exclude)examples/exact_windows/CMakeLists.txt'
+git diff --numstat 1e535d5 696ff5f -- $code
+git diff --numstat 274cafa 696ff5f -- $code
+git diff --exit-code 274cafa 696ff5f -- CMakeLists.txt cmake include src tests
+git diff --exit-code 696ff5f HEAD -- $code
 git diff --stat 1e535d5 HEAD -- tools
 git diff --name-status 1e535d5 HEAD
 ```
@@ -65,19 +76,20 @@ git diff --name-status 1e535d5 HEAD
 
 ## 仓库外客户端
 
-原客户端更新查包版本。两个窗口示例只链接安装后的 Core。Windows 沙盒保留独立规则与自身的存档版本。
+原客户端更新查包版本。三个窗口示例只链接安装后的 Core。Windows 沙盒保留独立规则与自身的存档版本。
 
 | 源码 | 增加 | 删除 |
 | --- | ---: | ---: |
 | [examples/consumer/CMakeLists.txt](../../../examples/consumer/CMakeLists.txt) | 1 | 1 |
-| [examples/exact_windows/CMakeLists.txt](../../../examples/exact_windows/CMakeLists.txt) | 16 | 0 |
+| [examples/exact_windows/CMakeLists.txt](../../../examples/exact_windows/CMakeLists.txt) | 17 | 0 |
+| [examples/exact_windows/host.cpp](../../../examples/exact_windows/host.cpp) | 138 | 0 |
 | [examples/exact_windows/main.cpp](../../../examples/exact_windows/main.cpp) | 98 | 0 |
 | [examples/exact_windows/streams.cpp](../../../examples/exact_windows/streams.cpp) | 119 | 0 |
 | [examples/runtime_sandbox/CMakeLists.txt](../../../examples/runtime_sandbox/CMakeLists.txt) | 3 | 3 |
 | [examples/runtime_sandbox/main.cpp](../../../examples/runtime_sandbox/main.cpp) | 1 | 1 |
 | [examples/runtime_sandbox/trace.cpp](../../../examples/runtime_sandbox/trace.cpp) | 1 | 1 |
 | [examples/runtime_sandbox/window.cpp](../../../examples/runtime_sandbox/window.cpp) | 1 | 1 |
-| 小计，8 个文件 | 240 | 7 |
+| 小计，9 个文件 | 379 | 7 |
 
 ## 实验与独立参考
 
@@ -87,15 +99,16 @@ git diff --name-status 1e535d5 HEAD
 | --- | ---: | ---: |
 | [labs/allocation_audit.hpp](../../../labs/allocation_audit.hpp) | 102 | 0 |
 | [labs/city_streams.hpp](../../../labs/city_streams.hpp) | 93 | 0 |
-| [labs/combined.cpp](../../../labs/combined.cpp) | 91 | 2 |
+| [labs/combined.cpp](../../../labs/combined.cpp) | 95 | 2 |
 | [labs/compact_allocation.hpp](../../../labs/compact_allocation.hpp) | 64 | 14 |
 | [labs/competition.cpp](../../../labs/competition.cpp) | 70 | 8 |
 | [labs/decision_checks.cpp](../../../labs/decision_checks.cpp) | 81 | 0 |
+| [labs/lane_placement.hpp](../../../labs/lane_placement.hpp) | 43 | 0 |
 | [labs/observe.cpp](../../../labs/observe.cpp) | 220 | 48 |
 | [labs/population.hpp](../../../labs/population.hpp) | 47 | 0 |
 | [labs/regional_fabric.hpp](../../../labs/regional_fabric.hpp) | 28 | 4 |
 | [labs/registered_scenario.hpp](../../../labs/registered_scenario.hpp) | 225 | 18 |
-| [labs/replay.cpp](../../../labs/replay.cpp) | 97 | 20 |
+| [labs/replay.cpp](../../../labs/replay.cpp) | 116 | 20 |
 | [labs/replay_check.hpp](../../../labs/replay_check.hpp) | 8 | 1 |
 | [labs/scenario.hpp](../../../labs/scenario.hpp) | 26 | 13 |
 | [labs/settlements.cpp](../../../labs/settlements.cpp) | 6 | 0 |
@@ -111,7 +124,7 @@ git diff --name-status 1e535d5 HEAD
 | [labs/window_receipts.hpp](../../../labs/window_receipts.hpp) | 58 | 0 |
 | [labs/worker_placement.hpp](../../../labs/worker_placement.hpp) | 32 | 4 |
 | [labs/workshops.hpp](../../../labs/workshops.hpp) | 28 | 9 |
-| 小计，26 个文件 | 2427 | 145 |
+| 小计，27 个文件 | 2493 | 145 |
 
 ## 自动测试
 
