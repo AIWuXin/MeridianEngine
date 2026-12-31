@@ -278,10 +278,12 @@ function verify(root) {
   for (const branch of app) assert.equal(hashes[branch.branch+'.bin'],branch.sha256);
   const traces={A:read('../trace-A.txt'),B:read('../trace-B.txt')};
   const runtimeImages=upgrade(read('upgrade.txt'),hashes,traces);
+  const reference=ss.readGroup(path.join(root,'raw/candidate-classesProof.sslog'))[0].info;
+  const divergence=require('./temporal-difference.cjs').validate(JSON.parse(read('divergence.json')),reference);
   const asanUbsan=sanitizer(read('linux-address.txt'),'address,undefined');
   const tsan=sanitizer(read('linux-thread.txt'),'thread');
   assert.deepEqual(asanUbsan.labs,tsan.labs,'different lab state under instrumentation');
-  return {windows:windows(read),runtimeImages,linux:posix(read('linux-release.txt'),hashes),
+  return {windows:windows(read),runtimeImages,divergence,linux:posix(read('linux-release.txt'),hashes),
     asanUbsan,tsan,prefix:{asanUbsan:prefixSanitizer(read('prefix-address.txt'),'address,undefined'),
       tsan:prefixSanitizer(read('prefix-thread.txt'),'thread')},viewer:viewer(read('viewer.txt')),result:'PASS'};
 }

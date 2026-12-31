@@ -1,0 +1,26 @@
+{
+  "os": "Microsoft Windows 11 专业版",
+  "build": "26300",
+  "cpu": "Intel(R) Core(TM) i5-14600KF",
+  "cores": 14,
+  "logical": 20,
+  "ramKiB": 33328116,
+  "gpu": [
+    "OrayIddDriver Device",
+    "Todesk Virtual Display Adapter",
+    "NVIDIA GeForce RTX 4060"
+  ],
+  "affinity": 1048575,
+  "power": "电源方案 GUID: 8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c  (高性能)",
+  "loadPct": 2,
+  "freeKiB": 16627664,
+  "compiler": "set(CMAKE_CXX_COMPILER_VERSION \"19.31.31106.2\")",
+  "flags": [
+    "CMAKE_CXX_FLAGS:STRING=/DWIN32 /D_WINDOWS /EHsc",
+    "CMAKE_CXX_FLAGS_RELEASE:STRING=/O2 /Ob2 /DNDEBUG"
+  ],
+  "configuration": "Release x64 MERIDIAN_BUILD_LABS=ON MERIDIAN_STRICT=ON BUILD_TESTING=ON",
+  "base": "ffd3723661164b0f0ede6685871d99fc7ce3fdaf",
+  "dirty": false,
+  "utc": "2026-12-31T23:21:47.3730648Z"
+}

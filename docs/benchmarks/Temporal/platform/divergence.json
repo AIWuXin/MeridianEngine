@@ -1,0 +1,123 @@
+{
+  "binary": "B9602C780DAA0ABC9FC037B37D9354F2933FA32ED2F52FD71D48C93391211A24",
+  "runs": [
+    {
+      "args": [
+        "600000",
+        "4",
+        "1",
+        "3",
+        "120",
+        "8",
+        "37",
+        "2",
+        "--drop-event",
+        "--temporal",
+        "515815",
+        "128",
+        "--runtime"
+      ],
+      "status": 1,
+      "stdout": "ss_replay version=1 seed=464384013 rows=600000 cities=4 days=1 until=120 reference_lanes=1 lanes=4 camera=3 grain=8 flags=37 town_lanes=2 exhaustive=0 input=bridge_cycle_v1\ntemporal_mask=515815 max_width=128\ncheckpoint=0 crc=2370554819 byte_equal=54499227\n",
+      "stderr": "commit=ffd3723661164b0f0ede6685871d99fc7ce3fdaf scene=bridge_cycle_v1 seed=464384013 expected_boundary=1 actual_boundary=1 replay tick=0 last_equal_snapshot=0 recent_input=initial rows=600000 lanes=4 days=1 camera=3 until=120 grain=8 flags=37 town_lanes=2\nreproduce=meridian_replay 600000 4 1 3 1 8 37 2 --drop-event --temporal 515815 128 --runtime\nversion=1 seed=464384013 divergence_tick=0 checkpoint=0 phase=admission_size object=0 index=199 field=0 expected=200 actual=199 recent_input=initial subject=199\n"
+    },
+    {
+      "args": [
+        "600000",
+        "4",
+        "1",
+        "3",
+        "1",
+        "8",
+        "37",
+        "2",
+        "--drop-event",
+        "--temporal",
+        "515815",
+        "128",
+        "--runtime"
+      ],
+      "status": 1,
+      "stdout": "ss_replay version=1 seed=464384013 rows=600000 cities=4 days=1 until=1 reference_lanes=1 lanes=4 camera=3 grain=8 flags=37 town_lanes=2 exhaustive=0 input=bridge_cycle_v1\ntemporal_mask=515815 max_width=128\ncheckpoint=0 crc=2370554819 byte_equal=54499227\n",
+      "stderr": "commit=ffd3723661164b0f0ede6685871d99fc7ce3fdaf scene=bridge_cycle_v1 seed=464384013 expected_boundary=1 actual_boundary=1 replay tick=0 last_equal_snapshot=0 recent_input=initial rows=600000 lanes=4 days=1 camera=3 until=1 grain=8 flags=37 town_lanes=2\nreproduce=meridian_replay 600000 4 1 3 1 8 37 2 --drop-event --temporal 515815 128 --runtime\nversion=1 seed=464384013 divergence_tick=0 checkpoint=0 phase=admission_size object=0 index=199 field=0 expected=200 actual=199 recent_input=initial subject=199\n"
+    },
+    {
+      "args": [
+        "600000",
+        "4",
+        "1",
+        "3",
+        "1",
+        "8",
+        "37",
+        "2",
+        "--temporal",
+        "515815",
+        "128",
+        "--runtime"
+      ],
+      "status": 0,
+      "stdout": "ss_replay version=1 seed=464384013 rows=600000 cities=4 days=1 until=1 reference_lanes=1 lanes=4 camera=3 grain=8 flags=37 town_lanes=2 exhaustive=0 input=bridge_cycle_v1\ntemporal_mask=515815 max_width=128\ncheckpoint=0 crc=2370554819 byte_equal=54499227\ncheckpoint=1 crc=1569573271 byte_equal=54645851\ncompared_event_steps=1 observations=1 fast_ranges=0 fast_ticks=0 grouped_town_calls=0\ncity_streams=1 skipped_city_ticks=0 consumed_arrivals=0\nruntime_steps=1 runtime_boundary=1 archive_schema=3844 reattached=0 primary=2 independent=2 joins=1 fallback_steps=0 system_10=1 system_20=1 system_30=1 system_40=1 system_50=1\nprocess working_set_bytes=281935872 peak_working_set_bytes=289681408 private_bytes=322101248\nsteps=1 batches=1 pauses=0 publications=0 snapshots=2 compared_bytes=109145078 reads=0 departures=816 admissions=816 arrivals=0 settlements=1632 moves=256 completions=28 differences=0 result=PASS\n",
+      "stderr": ""
+    },
+    {
+      "args": [
+        "600000",
+        "4",
+        "1",
+        "3",
+        "120",
+        "8",
+        "37",
+        "2",
+        "--drop-event",
+        "--temporal",
+        "515815",
+        "128",
+        "--runtime-ss"
+      ],
+      "status": 1,
+      "stdout": "ss_replay version=1 seed=464384013 rows=600000 cities=4 days=1 until=120 reference_lanes=4 lanes=4 camera=3 grain=8 flags=37 town_lanes=2 exhaustive=0 input=bridge_cycle_v1\ntemporal_mask=515815 max_width=128\ncheckpoint=0 crc=2370554819 byte_equal=54499227\n",
+      "stderr": "commit=ffd3723661164b0f0ede6685871d99fc7ce3fdaf scene=bridge_cycle_v1 seed=464384013 expected_boundary=1 actual_boundary=1 replay tick=0 last_equal_snapshot=0 recent_input=initial rows=600000 lanes=4 days=1 camera=3 until=120 grain=8 flags=37 town_lanes=2\nreproduce=meridian_replay 600000 4 1 3 1 8 37 2 --drop-event --temporal 515815 128 --runtime-ss\nversion=1 seed=464384013 divergence_tick=0 checkpoint=0 phase=admission_size object=0 index=199 field=0 expected=200 actual=199 recent_input=initial subject=199\n"
+    },
+    {
+      "args": [
+        "600000",
+        "4",
+        "1",
+        "3",
+        "1",
+        "8",
+        "37",
+        "2",
+        "--drop-event",
+        "--temporal",
+        "515815",
+        "128",
+        "--runtime-ss"
+      ],
+      "status": 1,
+      "stdout": "ss_replay version=1 seed=464384013 rows=600000 cities=4 days=1 until=1 reference_lanes=4 lanes=4 camera=3 grain=8 flags=37 town_lanes=2 exhaustive=0 input=bridge_cycle_v1\ntemporal_mask=515815 max_width=128\ncheckpoint=0 crc=2370554819 byte_equal=54499227\n",
+      "stderr": "commit=ffd3723661164b0f0ede6685871d99fc7ce3fdaf scene=bridge_cycle_v1 seed=464384013 expected_boundary=1 actual_boundary=1 replay tick=0 last_equal_snapshot=0 recent_input=initial rows=600000 lanes=4 days=1 camera=3 until=1 grain=8 flags=37 town_lanes=2\nreproduce=meridian_replay 600000 4 1 3 1 8 37 2 --drop-event --temporal 515815 128 --runtime-ss\nversion=1 seed=464384013 divergence_tick=0 checkpoint=0 phase=admission_size object=0 index=199 field=0 expected=200 actual=199 recent_input=initial subject=199\n"
+    },
+    {
+      "args": [
+        "600000",
+        "4",
+        "1",
+        "3",
+        "1",
+        "8",
+        "37",
+        "2",
+        "--temporal",
+        "515815",
+        "128",
+        "--runtime-ss"
+      ],
+      "status": 0,
+      "stdout": "ss_replay version=1 seed=464384013 rows=600000 cities=4 days=1 until=1 reference_lanes=4 lanes=4 camera=3 grain=8 flags=37 town_lanes=2 exhaustive=0 input=bridge_cycle_v1\ntemporal_mask=515815 max_width=128\ncheckpoint=0 crc=2370554819 byte_equal=54499227\ncheckpoint=1 crc=1569573271 byte_equal=54645851\ncompared_event_steps=1 observations=1 fast_ranges=0 fast_ticks=0 grouped_town_calls=0\ncity_streams=1 skipped_city_ticks=0 consumed_arrivals=0\nruntime_steps=1 runtime_boundary=1 archive_schema=3844 reattached=0 primary=2 independent=2 joins=1 fallback_steps=0 system_10=1 system_20=1 system_30=1 system_40=1 system_50=1\nprocess working_set_bytes=278126592 peak_working_set_bytes=285872128 private_bytes=319922176\nsteps=1 batches=1 pauses=0 publications=0 snapshots=2 compared_bytes=109145078 reads=0 departures=816 admissions=816 arrivals=0 settlements=1632 moves=256 completions=28 differences=0 result=PASS\n",
+      "stderr": ""
+    }
+  ]
+}

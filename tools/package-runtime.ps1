@@ -169,6 +169,8 @@ function Test-ReviewContents([string]$Folder) {
     if ($LASTEXITCODE) {throw 'Missing platform, SDK, detector or Viewer evidence'}
     node "$Folder/source/tools/temporal-allocation-trials.cjs" > $null
     if ($LASTEXITCODE) {throw 'Allocation trial validation'}
+    node "$Folder/source/tools/check-temporal-repeats.cjs"
+    if ($LASTEXITCODE) {throw 'Interactive and daily allocation repeat validation'}
     node "$Folder/source/tools/temporal-charts.cjs" --check "$Folder/source/docs/benchmarks/Temporal"
     if ($LASTEXITCODE) {throw 'Temporal report, measurements or charts differ from the packaged logs'}
     node "$Folder/source/tools/check-runtime.cjs" "$Folder/evidence" --window --rule --diagnostics > "$release/offline.json"
@@ -224,6 +226,8 @@ Meridian Engine 0.5.0 · Windows x64
    if ($LASTEXITCODE) { throw "temporal validation" }
    node source/tools/temporal-allocation-trials.cjs
    if ($LASTEXITCODE) { throw "allocation trials" }
+   node source/tools/check-temporal-repeats.cjs
+   if ($LASTEXITCODE) { throw "repeat measurements" }
    node source/tools/check-temporal-legacy.cjs
    if ($LASTEXITCODE) { throw "legacy validation" }
    node source/tools/check-temporal-platform.cjs

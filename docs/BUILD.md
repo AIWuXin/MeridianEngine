@@ -75,7 +75,7 @@ int main() {
 
 ### 验证已安装开发包
 
-已下载 Windows SDK 包的用户可在解压目录中运行 `./verify-windows.ps1`。脚本将 SDK 和示例复制到新的临时目录，再核对 Release 和 Debug 的命令边界、回调数、全部事件和存档。还可用 `./verify-rule.ps1` 在副本中把双岸示例的工时从 4 步改成 6 步，检验两条路线、旧配方拒绝和跨路数复跑。包内 `README.md` 提供入口，`api` 目录可离线查阅接口说明。
+已下载 Windows SDK 包的用户可在解压目录中运行 `./verify-windows.ps1`。脚本将 SDK 和示例复制到新的临时目录，再核对 Release 和 Debug 的命令边界、回调数、全部事件和存档。添加 `-WithManual` 可一并编译由手册代码片段组成的独立程序，核对边界 37 保存、读回后 213 步的事件与回退次数。还可用 `./verify-rule.ps1` 在副本中把双岸示例的工时从 4 步改成 6 步，检验两条路线、旧配方拒绝和跨路数复跑。包内 `README.md` 提供入口，`api` 目录可离线查阅接口说明。
 
 若同时保留了可信的 0.4.0 和 0.5.0 SDK 发布包，在 0.5.0 解压目录执行 `./verify-upgrade.ps1 -PreviousKit ../kit-040`。脚本用两个包自带的 `Rivergate` 工程分别编译，再保持旧版 C++ 源码不变，只更新副本中的 CMake 版本要求，用新 SDK 重编。测试比较四份存档、两条完整轨迹、11 个边界的双向读回、同边界重存和跨路数续跑。在下载包以外指定全新输出目录时可加 `-OutputDir`。仅需验证当前版时可以省略此项。
 
@@ -143,14 +143,14 @@ Linux 或无图形安装将 `WITH_D3D11` 设为 `OFF`，可以用 `-DCMAKE_PREFI
 
 Windows 开发包是静态库，仍需匹配架构、编译器 ABI、配置及 C++ 运行库。默认 Release 用 `/MD`，Debug 用 `/MDd` 且库名有 `d` 后缀。公开编译特性包含 C++20。发布目录的 SDK 同时带有 Release 和 Debug 库，按构建配置选择。其他平台从源码重建。源码默认构建的 Windows 查看器依赖系统图形组件和 Microsoft Visual C++ 2015–2022 x64 运行库。单独分发的 `viewer` 用 `/MT` 静态链接运行库，仍需要系统的 D3D11 与 D3DCompiler 47。无窗口运行不创建图形设备。
 
-`cmake --install` 只复制库、公开头文件和 CMake 配置。发布的 SDK ZIP 将这棵安装树放在 `sdk/`，并在同级附带 `exact_windows/`、`Rivergate/`、`api/` 和验收脚本。应用只需要指向 `sdk/`。合成负载、图集、查看器和参考存档另行分发。安装后的 CMake 目标通过自身路径相对定位头文件和库。若存在多个 ABI 或版本的开发包，请为它们使用各自的安装根和独立的 CMake 缓存。
+`cmake --install` 只复制库、公开头文件和 CMake 配置。发布的 SDK ZIP 将这棵安装树放在 `sdk/`，并在同级附带 `exact_windows/`、`manual/`、`Rivergate/`、`api/` 和验收脚本。应用只需要指向 `sdk/`。合成负载、图集、查看器和参考存档另行分发。安装后的 CMake 目标通过自身路径相对定位头文件和库。若存在多个 ABI 或版本的开发包，请为它们使用各自的安装根和独立的 CMake 缓存。
 
 ### 使用 0.5.0 的四份发布包
 
 | 压缩包 | 解压后从哪里开始 |
 | --- | --- |
 | Review · Windows x64 | 打开 `index.html` 查看离线手册和实测图表，或运行 `bin/rivergate_view.exe`。此包包含 SDK、源码、示例和证据 |
-| SDK · MSVC x64 | 在 `exact_windows` 和 `Rivergate` 中分别构建时间推进和双岸粮运。头文件、两套静态库及 CMake 目标位于 `sdk` |
+| SDK · MSVC x64 | 在 `exact_windows`、`manual` 和 `Rivergate` 中分别构建时间推进示例、手册项目和双岸粮运。头文件、两套静态库及 CMake 目标位于 `sdk` |
 | Source | 在 `source` 目录用 CMake 构建。旧版工作树对照需要含相应标签和历史提交的 Git 仓库 |
 | Viewer · Windows x64 | 运行 `viewer/meridian_viewer.exe`，保留同目录的 `coast.atlas` |
 
@@ -176,7 +176,7 @@ if (!$checked) { throw 'no listed ZIP found' }
 ./tools/package-runtime.ps1 -Acceptance ../validation/acceptance -ViewerDirectory out/viewer-ship/Release -Destination ../kits-0.5.0
 ```
 
-脚本核对安装树、系统接口、外部运行结果和时间推进报告，重放分支，并逐个读回 ZIP 成员验证内容。省略 `-ViewerDirectory` 仅生成 SDK 和 Review。每次都要使用新输出目录。
+脚本核对安装树、系统接口、外部运行结果和时间推进报告，重放分支，检查离线导览中的本地文件和章节链接，并逐个读回 ZIP 成员验证内容。省略 `-ViewerDirectory` 仅生成 SDK 和 Review。每次都要使用新输出目录。
 
 ### 另行构建的带影片离线目录
 

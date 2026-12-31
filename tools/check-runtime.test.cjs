@@ -99,3 +99,24 @@ test('the standalone manual builds its project from the published code blocks',(
   assert.throws(()=>manualProject('',window,alarm),/SDK link/);
   assert.throws(()=>manualProject(link,window,alarm.replace('if (optIn)','if (false)')),/alarm example changed/);
 });
+
+test('offline review resolves anchors, scripts and exact-case files after conversion',()=>{
+  const {navigation}=require('./verify-package.cjs');
+  const page='guide/docs/SDK.html';
+  const routes={
+    'index.html':'<a href="'+page+'#%E7%AA%97%E5%8F%A3">SDK</a><script>const example=\'<a href="\'+url+\'">\';</script>',
+    [page]:'<script src="../site.js" defer></script><h2 id="窗口">SDK</h2><a href="../../index.html">Home</a>',
+    'guide/site.js':''
+  };
+  const check=files=>navigation(Object.keys(files),name=>files[name]);
+  assert.deepEqual(check(routes),{links:3,pages:2});
+  for(const bad of [
+    routes[page].replace('窗口','旧版'),
+    routes[page]+'<div id="窗口"></div>',
+    routes[page].replace('site.js','Site.js'),
+    routes[page].replace('../site.js','https://example.org/a.js'),
+    routes[page].replace('../site.js','%2Fsite.js'),
+    routes[page].replace('../../index.html','../../../index.html')
+  ]) assert.throws(()=>check({...routes,[page]:bad}));
+  assert.throws(()=>check({...routes,'index.html':'<script>__PROOF_DATA__</script>'}));
+});

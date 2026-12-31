@@ -1,6 +1,6 @@
 # 复现时间推进与 SDK 验收
 
-[结果与边界](../../TEMPORAL-REPORT.md) · [关键路径剖析](PROFILE.md) · [优化取舍与复原实验](EXPERIMENTS.md) · [源码差量](CHANGES.md) · [逐日时间账](MEASUREMENTS.md) · [SDK 指南](../../TEMPORAL.md) · [SS 契约](../../SS-CONTRACT.md)
+[结果与边界](../../TEMPORAL-REPORT.md) · [关键路径剖析](PROFILE.md) · [优化取舍与复原实验](EXPERIMENTS.md) · [源码差量](CHANGES.md) · [逐日时间账](MEASUREMENTS.md) · [交互与全员分配复测](CONFIRMATION.md) · [SDK 指南](../../TEMPORAL.md) · [SS 契约](../../SS-CONTRACT.md)
 
 ## 只核对已有结果
 
@@ -17,13 +17,15 @@ node tools/check-temporal-platform.cjs
 if ($LASTEXITCODE) { throw 'platform validation' }
 node tools/temporal-allocation-trials.cjs
 if ($LASTEXITCODE) { throw 'experimental allocation results' }
+node tools/check-temporal-repeats.cjs
+if ($LASTEXITCODE) { throw 'repeat measurements' }
 node tools/temporal-tail.cjs
 if ($LASTEXITCODE) { throw "instrumented diagnostic logs" }
 node tools/test-temporal.cjs
 if ($LASTEXITCODE) { throw "negative controls" }
 ```
 
-`--brief` 输出每种布局各自的平均、最慢窗口、各档通过窗口数和距下一档的差距。另列飞行帧复用和全员分配逐日通过数。改用 `--report` 可输出完整 JSON。两种形式都要先核验原始证据。
+`--brief` 输出每种布局各自的平均、最慢窗口、各档通过窗口数和距下一档的差距。另列将同步存读加回实际首窗与全年后的吞吐和档位、全进程均值、飞行帧复用和全员分配逐日通过数。改用 `--report` 可输出完整 JSON。两种形式都要先核验原始证据。
 
 [清单](manifest.json)引用未折叠的进程记录和环境样本。[机器可读汇总](summary.json)包含每一窗的墙钟和 CPU、逐日分配、输入样本数、判定及不足窗口。
 对照脚本会检查负载、顺序、独立进程、引擎版本、可执行文件指纹、已提交边界、窗口覆盖、档位、双参考、分配核账、限速和存读。性能低于目标时仍会输出可用报告。证据缺失或内部不一致会以非零状态退出。
@@ -32,6 +34,8 @@ if ($LASTEXITCODE) { throw "negative controls" }
 
 也可以用 `node tools/check-temporal.cjs docs/benchmarks/Temporal/raw/v040-year.sslog` 核对单个原始包。
 `node tools/temporal-charts.cjs --emit docs/benchmarks/Temporal out/tables` 在新目录产生四个文件。程序不会覆盖已有图表。
+
+[复测脚本](../../../tools/check-temporal-repeats.cjs)另读宽度 4 的 10 日飞行、宽度 48 的第二轮 30 日全员分配及[分段生成实验](EXPERIMENTS.md)。它会比对源版本、线程布局、编译环境、所有逐日数据与首测口径，确认两次分配按同一配置运行，再从原始记录重算[复测表格](CONFIRMATION.md)。加 `--json` 可取得完整数据。只有未加补丁的程序进入跨轮判定。复测不改变主清单里的结果和图表。
 
 ## 小规模快速检查
 
@@ -46,6 +50,8 @@ if (!$? -or $LASTEXITCODE) { throw "SDK" }
 ```
 
 `Quick` 自动构建所需 Release 目标，运行窗口、预约、调度、成员迁移、交通、分配、错误注入和恢复等测试。
+其中[漏事件检查](../../../tools/temporal-difference.cjs)会各用一路通用参考和原 SS 求解器比较 60 万行的场景。每种参考分别请求 120 步、按诊断缩短到 1 步，再关闭注入执行 1 步。六次调用的参数、退出码和两个输出流留在 `$run/Quick/divergence.json`。要只核对[随附的记录](platform/divergence.json)，可运行 `node tools/temporal-difference.cjs`。平台检查还会比对全规模参考实验的程序指纹与提交号。
+
 随后在 60 万行上分别用一路和分组执行回放，另用 8 万人核对申请与分配。第二条脚本安装并搬迁 SDK，在引擎仓库外编译[三个独立客户端](../../../examples/exact_windows/README.md)。
 已有安装包则可以直接用示例目录的 CMake 命令，不需要实验程序和 Git 历史。
 
@@ -88,6 +94,7 @@ if (!$? -or $LASTEXITCODE) { throw "hybrid acceptance" }
 | Long | 单镇 96,000 日和三千万人 513 日，和保留路径的模块记录及续跑结果对照 |
 | Flight、Owners | 同场景分别限速与不限速，10 日飞行、30 日每日重建分配。每次均绘制、保存并检验恢复 |
 | FlightInteractive、OwnersInteractive | 默认 48 步请求在 2,400 步/秒下可占 20 ms，长于一帧。两种工作负载都以宽度 8 复测限速与不限速，比较回显、复用帧、吞吐和日界等待 |
+| FlightExtra、OwnersExtra | 主窗口为 48 步时，补跑 4 步飞行和第二轮 48 步分配，分别测限速与不限速。跨轮结果独立写到 `repeats.json` |
 | older、old040、legacy040 | v0.3.0 参考程序、原 SS 和运行时矩阵、旧版本 SDK 拒绝、存档互读和数据测试 |
 
 ## 分段运行
@@ -120,7 +127,17 @@ $masks = 515815,515814,515813,515811,515687,515303,513767,511719,483047,450279,3
 ./tools/temporal.ps1 -Suite Flight @params -Label Interactive -GraphicWidth 8
 ./tools/temporal.ps1 -Suite Owners @params -Lanes 11 -TownLanes 7 -Placement 5 -ServeSelection
 ./tools/temporal.ps1 -Suite Owners @params -Label Interactive -Lanes 11 -TownLanes 7 -Placement 5 -ServeSelection -GraphicWidth 8
+
+# 两个补充组单独运行，保留首轮数据。需与上面的首测使用相同硬件和发布配置。
+./tools/temporal.ps1 -Suite Flight @params -Label Extra -GraphicWidth 4
+if (!$? -or $LASTEXITCODE) { throw "FlightExtra" }
+./tools/temporal.ps1 -Suite Owners @params -Label Extra -Lanes 11 -TownLanes 7 -Placement 5 -ServeSelection -GraphicWidth 48
+if (!$? -or $LASTEXITCODE) { throw "OwnersExtra" }
+node tools/check-temporal-repeats.cjs --fresh $run > "$run/repeats.json"
+if ($LASTEXITCODE) { throw "repeat measurements" }
 ```
+
+`--fresh` 只读取新目录里的 Flight、FlightInteractive、FlightExtra、Owners 和 OwnersExtra，检查十个进程来自同一干净版本、同一程序和同一硬件。结果中的 `stability` 按限速和不限速分别统计两次合计的达标日数、最慢日与稳定性。两轮必须各自达成 30/30。发布时的历史进程和补丁成绩均不计入这次判定。
 
 每个目录写入环境记录、标准输出、标准错误和进程统计。组名与 `-Label` 合成目录名。
 重新测量要用新标签或新目录。打包示例为 `node tools/check-temporal.cjs --pack "$run/years.sslog" "$run/Year"`。

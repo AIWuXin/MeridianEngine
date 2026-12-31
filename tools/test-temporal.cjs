@@ -332,6 +332,23 @@ assert.match(brief,/逐事件复核 16 次，差异 0/);
 assert.match(brief,/合成分配 48 步不限速 .* 30\/30 日/);
 assert.match(brief,/合成分配 8 步不限速 .* 29\/30 日/);
 assert.deepEqual(JSON.parse(JSON.stringify(collected)),loadJson('summary.json'));
+const pausedYears=require('./runtime-tour.cjs').checkpointEvidence(collected);
+assert.equal(pausedYears.year.length,tour.benchmark[0].length);
+for (const [i,row] of pausedYears.year.entries()) {
+  const first=tour.benchmark[0][i];
+  assert.ok(row.mean<first.mean && row.rates[0]<first.rates[0]);
+  assert.deepEqual(first.rates.slice(1),row.rates.slice(1));
+}
+assert.deepEqual(pausedYears.year.slice(-2).map(y=>y.rates[0].toFixed(2)),['9011.79','9176.01']);
+assert.deepEqual(pausedYears.year.slice(-2).map(y=>y.mean.toFixed(2)),['12445.73','12167.92']);
+assert.ok(pausedYears.layouts.every(g=>g.tiers[0].sustained && !g.tiers[1].sustained));
+assert.equal(pausedYears.layouts.at(-1).min,pausedYears.year.at(-2).rates[0]);
+assert.deepEqual(require('./runtime-tour.cjs').scaleEvidence(collected),tour);
+assert.match(brief,/含同步存读的年均 12445\.73 \/ 12167\.92 .*首窗 9011\.79 \/ 9176\.01/);
+assert.match(brief,/首窗 9011\.79 \/ 9176\.01 .*\n  计入同步存读 +5000 24\/24 通过 +10000 22\/24 仅均值 +20000 0\/24 未通过/);
+const firstYear=collected.classes.years[0];
+for (const checkpoint_excluded_ms of [-1,1,1e7])
+  expectFailure(()=>report.withCheckpoint({...firstYear,time:{...firstYear.time,checkpoint_excluded_ms}}));
 const delivery=loadJson('manifest.json');
 const published=Object.fromEntries(Object.entries(delivery.groups).map(([k,v])=>[k,readGroup(path.join(bundle,v))]));
 const env=loadJson(delivery.environments);
@@ -536,4 +553,117 @@ for (const [index,pattern,replacement] of [
 expectFailure(()=>checkDaily(dailyTrials.slice(1)));
 expectFailure(()=>checkDaily([dailyTrials[1],dailyTrials[0],...dailyTrials.slice(2)]));
 expectFailure(()=>checkDaily(integratedTrials));
+function checkOmissionLog() {
+  // Do not accept a generic failing process, a different first event, or
+  // a successful rerun that failed to exercise the same reference.
+  const divergence=require('./temporal-difference.cjs');
+  const omission=JSON.parse(platformLog('divergence.json'));
+  const replayBinary=classProof[0].info;
+  const diagnostic=divergence.validate(omission,replayBinary);
+  assert.equal(diagnostic.negative,4);
+  assert.equal(diagnostic.positive,2);
+  assert.deepEqual(diagnostic,receipt.divergence);
+  function damagedDiagnostic(mutate) {
+    const altered=structuredClone(omission);
+    mutate(altered.runs,altered);
+    assert.notDeepEqual(altered,omission);
+    expectFailure(()=>divergence.validate(altered,replayBinary));
+  }
+  damagedDiagnostic((_,o)=>o.binary='0'.repeat(64));
+  damagedDiagnostic(r=>r.pop());
+  damagedDiagnostic(r=>r[0].stderr='error\n');
+  damagedDiagnostic(r=>r[0].status=139);
+  damagedDiagnostic(r=>r[1].args[4]='2');
+  damagedDiagnostic(r=>r[3].args[12]='--runtime');
+  damagedDiagnostic(r=>r[4].stderr=r[4].stderr.replace(/subject=/,'subject=9'));
+  damagedDiagnostic(r=>r[3].stderr=r[3].stderr.replace(/expected_boundary=1/,'expected_boundary=2'));
+  damagedDiagnostic(r=>r[0].stderr=r[0].stderr.replace(/reproduce=meridian_replay 600000 4 1 3 1 /,'reproduce=meridian_replay 600000 4 1 3 2 '));
+  damagedDiagnostic(r=>r[0].stderr=r[0].stderr.replace(/^version=.+$/m,''));
+  damagedDiagnostic(r=>r[1].stderr=r[1].stderr.replace(/^commit=\S+/,'commit='+'f'.repeat(40)));
+  damagedDiagnostic(r=>r[3].stdout+='result=PASS\n');
+  damagedDiagnostic(r=>r[5].stdout=r[2].stdout);
+  damagedDiagnostic(r=>r[2].status=1);
+  damagedDiagnostic(r=>r[2].stderr='unexpected warning\n');
+  damagedDiagnostic(r=>r[5].stdout=r[5].stdout.replace('differences=0','differences=1'));
+  damagedDiagnostic(r=>r[2].stdout=r[2].stdout.replace(/checkpoint=1 crc=\d+/,'checkpoint=1 crc=1'));
+}
+checkOmissionLog();
+function checkDisplayRepetition() {
+  const extra=require('./check-temporal-repeats.cjs');
+  const extraDir=path.resolve(dir,'..');
+  const repeatedEvidence=extra.verify(extraDir);
+  assert.equal(repeatedEvidence.result,'PASS');
+  for (const [stem,original,seat,width] of [['flightextra','flightShort',false,4],['ownersextra','owners',true,48]]) {
+    const test=extra.load(extraDir,stem,original);
+    const prove=(set=test.data,env=test.environment)=>extra.repeat(set,test.original,env,test.hardware,seat,width);
+    expectFailure(()=>prove([test.data[0],test.data[0]]));
+    expectFailure(()=>prove(test.data,{...test.environment,dirty:true}));
+    expectFailure(()=>prove(test.data,{...test.environment,flags:['/O1']}));
+    expectFailure(()=>prove(test.data,{...test.environment,freeKiB:-1}));
+    expectFailure(()=>prove(test.data,{...test.environment,utc:test.data[1].info.utc}));
+    expectFailure(()=>prove([test.data[1],test.data[0]]));
+    const altered=delta=>[{...test.data[0],info:{...test.data[0].info,...delta}},test.data[1]];
+    expectFailure(()=>prove(altered({binary:'0'.repeat(64)})));
+    expectFailure(()=>prove(altered({name:test.data[1].info.name})));
+    if (seat) {
+      expectFailure(()=>prove([corrupt(test.data[0],/block_avx2=1/,'block_avx2=0'),test.data[1]]));
+      expectFailure(()=>prove([corrupt(test.data[0],/input_lanes=4 /,'generation_ms=3 input_lanes=4 '),test.data[1]]));
+    }
+    expectFailure(()=>prove([test.original[0],test.data[1]]));
+    for(const [pattern,value] of [
+      [/compared_boundaries=\d+/,'compared_boundaries=42'],
+      [/physical_bytes=491994901/,'physical_bytes=100'],
+      [/^recovery_ms=.*\n/m,''],
+      [/^paced_day=1 .*\n/m,'']]) {
+      const damaged=corrupt(test.data[1],pattern,value);
+      expectFailure(()=>prove([test.data[0],damaged]));
+    }
+  }
+  const {repeatEvidence}=require('./runtime-tour.cjs');
+  const details=repeatEvidence(repeatedEvidence);
+  const original=require('./temporal-charts.cjs').series(JSON.parse(fs.readFileSync(path.resolve(extraDir,'summary.json'),'utf8')))[1];
+  for (const i of [0,1]) {
+    assert.deepEqual(details.repeated[i].rates,original[i+1].rates);
+    assert.deepEqual(details.repeated[i].waits,original[i+1].waits);
+    assert.deepEqual(details.flight[i].map(r=>r.width),[4,8,48]);
+  }
+  expectFailure(()=>repeatEvidence({...repeatedEvidence,courses:repeatedEvidence.courses.slice(4)}));
+  expectFailure(()=>repeatEvidence({...repeatedEvidence,flight:repeatedEvidence.flight.slice(1)}));
+  expectFailure(()=>repeatEvidence({...repeatedEvidence,stability:repeatedEvidence.stability.map(v=>({...v,passing:61}))}));
+  // The public archive spans two known builds. The --fresh reader accepts
+  // only one build. Exercise that flow on in-memory test doubles and keep
+  // process stdout unchanged. These fixtures are never used in a report.
+  {
+    const four=extra.load(extraDir,'flightextra','flightShort');
+    const jobs=extra.load(extraDir,'ownersextra','owners');
+    const sample=JSON.parse(fs.readFileSync(path.resolve(extraDir,'environments.json'),'utf8'));
+    const data={Flight:measurements('candidate-flight'),FlightInteractive:four.original,
+      FlightExtra:four.data,Owners:jobs.original,OwnersExtra:jobs.data};
+    const records={Flight:sample.flight,FlightInteractive:sample.flightShort,FlightExtra:four.environment,
+      Owners:sample.owners,OwnersExtra:jobs.environment};
+    assert.deepEqual(extra.compareGroups(data).stability,repeatedEvidence.stability);
+    expectFailure(()=>extra.fresh(data,records));
+    const all=structuredClone(data),env=structuredClone(records);
+    for (const name of Object.keys(all)) {
+      env[name].base='a'.repeat(40);
+      for (const {info} of all[name]) {
+        info.revision=env[name].base;
+        info.binary='A'.repeat(64);
+      }
+    }
+    const checked=extra.fresh(all,env);
+    assert.equal(checked.courses.length,4);
+    assert.equal(checked.flight.length,6);
+    assert.deepEqual(checked.stability,repeatedEvidence.stability);
+    expectFailure(()=>extra.fresh({...all,FlightExtra:all.FlightInteractive},env));
+    expectFailure(()=>extra.fresh({...all,OwnersExtra:all.Owners},env));
+    expectFailure(()=>extra.fresh(all,{...env,OwnersExtra:{...env.OwnersExtra,power:'another profile'}}));
+    expectFailure(()=>extra.fresh(all,{...env,FlightExtra:{...env.FlightExtra,utc:env.Flight.utc}}));
+    expectFailure(()=>extra.fresh({...all,Flight:all.Flight.slice(1)},env));
+    const different=structuredClone(all.OwnersExtra);
+    different[1].info.binary='F'.repeat(64);
+    expectFailure(()=>extra.fresh({...all,OwnersExtra:different},env));
+  }
+}
+checkDisplayRepetition();
 console.log('invalid_measurements_rejected='+bad);

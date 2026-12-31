@@ -30,6 +30,7 @@ const names = {
   'docs/benchmarks/Temporal/EXPERIMENTS.html':'优化取舍与复原实验',
   'docs/benchmarks/Temporal/CHANGES.html':'0.5.0 源码差量',
   'docs/benchmarks/Temporal/MEASUREMENTS.html':'逐窗、逐日与分配数据',
+  'docs/benchmarks/Temporal/CONFIRMATION.html':'交互窗口与全员分配复测',
   'docs/RUNTIME.html':'运行时与安装包接入',
   'examples/runtime_sandbox/README.html':'双岸粮运操作与改规则',
   'docs/RUNTIME-REPORT.html':'0.4.0 运行时验收与性能',

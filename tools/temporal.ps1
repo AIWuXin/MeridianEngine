@@ -176,6 +176,7 @@ function Invoke-Suite([string]$Kind) {
         Invoke-Checked ctest @('--test-dir',$Build,'-C','Release','--output-on-failure','--no-tests=error','-R',$filter)
         Invoke-Checked node @("$PSScriptRoot/check-boundaries.cjs")
         Invoke-Checked node @("$PSScriptRoot/test-temporal.cjs")
+        Invoke-Checked node @("$PSScriptRoot/temporal-difference.cjs",'--capture',"$Build/Release/meridian_replay.exe","$group/divergence.json")
     }
     if (Test-Path "$Build/CMakeCache.txt") {
         Get-EnvironmentRecord | ConvertTo-Json | Set-Content -LiteralPath "$group/environment.json" -Encoding utf8

@@ -104,6 +104,12 @@ try {
     if ($GraphicWidth -gt 8) {
         Invoke-TemporalGroup Owners ($allocation+@{Label='Interactive';GraphicMask=$GraphicMask;GraphicWidth=8;JobMode=$JobMode})
     }
+    if ($GraphicWidth -eq 48) {
+        Invoke-TemporalGroup Flight @{Label='Extra';GraphicMask=$GraphicMask;GraphicWidth=4}
+        Invoke-TemporalGroup Owners ($display+$allocation+@{Label='Extra'})
+        node tools/check-temporal-repeats.cjs --fresh $report > "$report/repeats.json"
+        if ($LASTEXITCODE) {throw 'Display confirmation failed'}
+    }
     foreach ($suite in 'Baseline','OldSdk','Proof','Pairs','Years','Graphics','Extended','Allocation','Data') {
         Invoke-HistoricalGroup $suite
     }

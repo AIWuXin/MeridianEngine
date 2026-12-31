@@ -10,7 +10,7 @@
 *{box-sizing:border-box}body{margin:0;background:var(--sand);color:var(--ink);font:16px/1.7 "Segoe UI","Microsoft YaHei",system-ui,sans-serif}
 a{color:var(--sea);text-underline-offset:4px}button,input{font:inherit;cursor:pointer}button{padding:7px 17px;border:none;background:#ebe1ca;color:var(--ink);font-weight:650}
 button:hover{background:#e0d3b6}button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #c36720;outline-offset:4px}
-button[aria-pressed=true]{background:var(--gold);color:var(--ink);box-shadow:0 3px 0 #a15423}
+button[aria-pressed=true],.tabs button[aria-pressed=true]{background:var(--gold);color:var(--ink);box-shadow:0 3px 0 #a15423}
 .wrap{max-width:1296px;width:91%;margin:auto}header{background:var(--ink);color:#faf4e4}
 header .wrap,.rule,.tabs,.linkbar,footer .wrap{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
 header .wrap,footer .wrap{padding:17px 0;justify-content:space-between}
@@ -24,7 +24,7 @@ h2{font-size:clamp(23px,2.4vw,33px);margin-bottom:13px}p{max-width:60em}
 .stage{background:var(--deep);padding:10px;box-shadow:0 5px 0 #c7bca3}
 .stage img{display:block;width:100%;height:auto;image-rendering:pixelated}
 .bar{display:flex;gap:15px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:5px 5px 14px}
-.bar a{font-size:14px;color:#b2e2d8}.tabs{gap:7px}.tabs button{background:#294960;color:white}.tabs button:hover{background:#3e5c71}
+.bar a{font-size:14px;color:#b2e2d8}.tabs{gap:7px}.tabs button{background:#294960;color:white}.tabs button:not([aria-pressed=true]):hover{background:#3e5c71}
 figcaption{padding:10px 6px 2px;color:#d8e8e9;font-size:14px}
 section{margin:46px 0}.rule{justify-content:space-between;gap:18px}.rule h2{margin:0}
 .slider{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:18px;padding:18px 0;margin:10px 0}
@@ -42,13 +42,13 @@ table{border-collapse:collapse;width:100%;text-align:center;margin-bottom:12px}t
 .summary{padding:16px 0 0}.hint{font-size:14px;color:#4e6171}.links{border-top:1px solid var(--rule);padding-top:24px}
 .linkbar{gap:8px 22px;margin:15px 0}.note{background:#e6eee3;padding:16px 20px;border-left:4px solid var(--sea)}
 .inspect{margin:0 auto 40px;max-width:964px;border-top:3px solid var(--ink);padding-top:17px}
-.inspect .grid{display:block;overflow-x:auto}.inspect table{min-width:570px;text-align:right}
+.inspect .grid{display:block;overflow-x:auto}.inspect .grid:focus-visible{outline:3px solid var(--sea);outline-offset:3px}.inspect table{min-width:570px;text-align:right}
 .inspect th,.inspect td{padding:7px 10px;white-space:nowrap}.inspect td{font-size:17px}
 .inspect th:first-child{text-align:left}.inspect th[scope="row"]{font-weight:700}
 .inspect tr:last-child>*{border-bottom:0}.inspect .below{background:#ffdfbb;color:#873719}
 .inspect .slider{padding:8px 0}.inspect output{font:700 16px/1.4 "Segoe UI","Microsoft YaHei",sans-serif}
 .inspect .pick{padding:5px 12px;border:1px solid var(--rule);background:#fffaf1}
-.inspect .note{margin:9px 0 4px}.inspect .pick:hover{border-color:var(--sea)}.inspect .pick:focus-visible{outline-offset:0}
+.inspect .note{margin:9px 0 10px}.inspect .pick:hover{border-color:var(--sea)}.inspect .pick:focus-visible{outline-offset:0}
 code{overflow-wrap:anywhere;font:600 15px Consolas,monospace}footer{background:var(--ink);font-size:14px}
 @media(max-width:820px){.grid{grid-template-columns:1fr}.tag{display:none}.hero{padding-top:22px}.wrap{width:94%}.stage{padding:5px}.tabs button{padding:6px 10px}article{padding:15px}.bar{padding:6px 0 11px}.slider{gap:11px}section{margin:32px 0}}
 </style>
@@ -89,6 +89,7 @@ code{overflow-wrap:anywhere;font:600 15px Consolas,monospace}footer{background:v
 <img style="display:block;width:100%;max-width:964px;margin:24px auto" src="source/docs/benchmarks/Temporal/year.svg" alt="连续 360 天推进吞吐">
 <div class="inspect">
 <div class="rule"><h3>逐窗比较</h3><div id="tiers" class="tabs" role="group" aria-label="每秒逻辑步数目标"><button>5,000</button><button>10,000</button><button>20,000</button></div></div>
+<div class="rule"><span>计时范围</span><div id="timing" class="tabs" role="group" aria-label="无画面计时范围"><button>只计推进</button><button>计入同步存读</button></div></div>
 <p class="note" id="tier-summary" aria-live="polite"></p>
 <div class="slider"><label for="month">窗口</label><input type="range" min="1" max="12" value="12" id="month"><output for="month" id="month-label"></output></div>
 <div class="grid" role="region" aria-label="全年结果" tabindex="0"><table><thead><tr><th>运行 · 总路数/乡镇</th><th>本窗步/秒</th><th>全年步/秒</th><th>最慢窗 ↙</th><th>达到目标</th></tr></thead><tbody id="year-rows"></tbody></table></div>
@@ -96,18 +97,27 @@ code{overflow-wrap:anywhere;font:600 15px Consolas,monospace}footer{background:v
 </div>
 <img style="display:block;width:100%;max-width:964px;margin:24px auto" src="source/docs/benchmarks/Temporal/daily.svg" alt="30 天全员名额竞争吞吐">
 <div class="inspect">
+<div class="rule"><h3>逐日分配</h3><div id="groups" class="tabs" role="group" aria-label="分配测试组"><button>图中五组</button><button>48 步两轮对照</button></div></div>
+<p class="note" id="repeat-summary" aria-live="polite"></p>
 <div class="slider"><label for="day">分配日</label><input type="range" min="1" max="30" value="1" id="day"><output for="day" id="day-label"></output></div>
 <div class="grid" role="region" aria-label="每日分配" tabindex="0"><table><thead><tr><th>运行</th><th>当日步/秒</th><th>交付等待 ms</th><th>最慢日 ↙</th><th>达到 2,000</th></tr></thead><tbody id="day-rows"></tbody></table></div>
-<p class="hint">等待和后台求解有重叠。低于目标的样本保留在表内，以浅橙色标出。分配未写回城市。</p>
+<p class="hint">低于目标的样本以浅橙色标出。等待与后台求解有重叠。日界等待时，选择回显可以来自上一份已提交的画面。分配未写回城市。</p>
+</div>
+<div class="inspect">
+<div class="rule"><h3>交互时一次推进多少步？</h3><div id="limiter" class="tabs" role="group" aria-label="飞行测试限速策略"><button>限速 2,400</button><button>不限速</button></div></div>
+<p class="note" id="flight-summary" aria-live="polite"></p>
+<div class="grid" role="region" aria-label="三千万人十日飞行" tabindex="0"><table><thead><tr><th>请求上限</th><th>步/秒</th><th>回显 P99</th><th>提交 P99</th><th>绘制 / 复用 / 错过</th><th>推进 CPU 秒</th></tr></thead><tbody id="flight-rows"></tbody></table></div>
+<p class="hint">三千万人、1080p 离屏绘制、60 Hz 发布、后台存档，持续 10 日。没有每日名额分配。P99 均为毫秒。提交只测引擎调用，回显从发起选择计到绘制完成。复用帧已包含在绘制总数中。</p>
 </div>
 <div class="linkbar"><a href="guide/examples/runtime_sandbox/README.html">操作说明</a><a href="guide/docs/RUNTIME.html">SDK 接入</a><a href="guide/docs/TEMPORAL.html">时间窗口</a><a href="guide/examples/exact_windows/README.html">三个独立示例</a><a href="guide/docs/TEMPORAL-REPORT.html">本轮验收</a>
-<a href="guide/docs/benchmarks/Temporal/MEASUREMENTS.html">测量表格</a><a href="guide/docs/benchmarks/Temporal/README.html">复测方法</a></div>
+<a href="guide/docs/benchmarks/Temporal/MEASUREMENTS.html">测量表格</a><a href="guide/docs/benchmarks/Temporal/CONFIRMATION.html">交互与分配复测</a><a href="guide/docs/benchmarks/Temporal/README.html">复测方法</a></div>
 </section>
 </main>
 <footer><div class="wrap">Meridian Engine　·　离线验收包　/　Windows x64<a href="#top">返回顶部 ↑</a></div></footer>
 <script>
 'use strict';
-const {cases,pics,resumed,fps,benchmark,layouts}=__PROOF_DATA__;
+const {cases,pics,resumed,fps,benchmark,layouts:primary,repeated,stability,flight,checkpoint}=__PROOF_DATA__;
+let layouts=primary,withSave=false;
 const el=id=>document.getElementById(id);
 let recipe=0;
 function choose(group,index) {
@@ -150,7 +160,32 @@ function update() {
 Array.from(el('recipes').children).forEach((b,i)=>{b.onclick=()=>{recipe=i;choose(el('recipes'),i);update();};});
 el('boundary').oninput=update;
 picture(0);update();
-let targetIndex=1;
+let targetIndex=1,compareRuns=false;
+const fmt=v=>v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+function showFlight(index) {
+  choose(el('limiter'),index);
+  const body=el('flight-rows');
+  body.replaceChildren();
+  for (const v of flight[index]) {
+    const row=body.insertRow(),label=document.createElement('th');
+    label.scope='row';label.textContent=v.width+' 步';row.appendChild(label);
+    for (const value of [fmt(v.hz),fmt(v.p99),fmt(v.commit),[v.frames,v.reused,v.dropped].join(' / '),fmt(v.cpu)])
+      row.insertCell().textContent=value;
+  }
+  const best=flight[index].reduce((a,b)=>(index?a.hz>b.hz:a.p99<b.p99)?a:b);
+  el('flight-summary').textContent=index?
+    '保留绘制和存档，解除模拟限速。本次吞吐最高的是 '+best.width+' 步，每秒 '+fmt(best.hz)+' 步。':
+    '目标为每秒 2,400 步。本次回显 P99 最短的是 '+best.width+' 步，为 '+fmt(best.p99)+' ms。还要结合复用帧和 CPU 开销选择请求上限。';
+}
+function showGroup(index) {
+  choose(el('groups'),index);
+  compareRuns=!!index;
+  el('repeat-summary').textContent=compareRuns?
+    '两次各 30 日，同一组参数。'+stability.map(s=>(s.uncapped?'不限速':'限速')+'达到目标的有 '+s.passing+
+      ' / 60 天，最慢日 '+fmt(s.slowest)+' 步/秒。').join(''):
+    '每日重建 1.2 亿个志愿，每天至少推进 2,000 步/秒才算整轮通过。切换到两轮对照，可核对 48 步配置的重复表现。';
+  timeline(true);
+}
 function showTier(target) {
   const winners=layouts.filter(g=>g.tiers[targetIndex].sustained);
   const best=layouts.reduce((a,b)=>a.min>=b.min?a:b);
@@ -159,7 +194,8 @@ function showTier(target) {
   const minimum=best.min.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
   const gain=best.tiers[targetIndex].requiredSpeedup;
   const gap=gain>1?'达到这档还需提升 '+((gain-1)*100).toFixed(2)+'% 吞吐。':'';
-  el('tier-summary').textContent=name+'。'+status+'按最慢窗口比较，'+best.name+
+  const scope=withSave?'计入边界 110 的同步保存、读回和重建。只有第一窗和全年均值受影响。':'按上图口径，只计推进时间。';
+  el('tier-summary').textContent=scope+name+'。'+status+'按最慢窗口比较，'+best.name+
       ' 表现最好，'+best.windows+' 个窗口中最低为 '+minimum+' 步/秒。'+gap;
 }
 function timeline(day) {
@@ -176,7 +212,8 @@ function timeline(day) {
   const focus=document.activeElement;
   const active=body.contains(focus)?focus.getAttribute('data-row'):null;
   body.replaceChildren();
-  benchmark[index].forEach(({name,mean,rates,waits},i)=>{
+  const series=day?(compareRuns?repeated:benchmark[index]):(withSave?checkpoint.year:benchmark[index]);
+  series.forEach(({name,mean,rates,waits},i)=>{
     const tr=document.createElement('tr'),label=document.createElement('th');
     label.scope='row';label.textContent=name;tr.appendChild(label);
     const cell=(value,alert=false)=>{
@@ -186,7 +223,6 @@ function timeline(day) {
       tr.appendChild(td);
       return td;
     };
-    const fmt=v=>v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
     cell(fmt(rates[pos]),rates[pos]<target);
     cell(fmt(day?waits[pos]:mean),!day && mean<target);
     const min=Math.min(...rates),jump=document.createElement('button');
@@ -203,8 +239,16 @@ function timeline(day) {
 }
 Array.from(el('tiers').children).forEach((b,i)=>{b.onclick=()=>{targetIndex=i;showTier(layouts[0].tiers[i].target);timeline(false);};});
 el('month').oninput=()=>timeline(false);el('day').oninput=()=>timeline(true);
+Array.from(el('timing').children).forEach((b,i)=>{b.onclick=()=>{
+  withSave=!!i;layouts=withSave?checkpoint.layouts:primary;
+  choose(el('timing'),i);el('month').value=1;
+  showTier(layouts[0].tiers[targetIndex].target);timeline(false);
+};});
+choose(el('timing'),0);
 showTier(layouts[0].tiers[targetIndex].target);
-timeline(false);timeline(true);
+Array.from(el('groups').children).forEach((b,i)=>{b.onclick=()=>showGroup(i);});
+Array.from(el('limiter').children).forEach((b,i)=>{b.onclick=()=>showFlight(i);});
+timeline(false);showGroup(0);showFlight(0);
 </script>
 </body>
 </html>

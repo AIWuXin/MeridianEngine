@@ -138,6 +138,7 @@ function year(entry,original) {
   assert.equal(row.digest,'10000152939697370900');
   ss.equalRun(data,ss.parse(original.raw));
   count(row.windows,12,'year windows');
+  assert.equal(+(data.row('combined ').checkpoint_tick??110),110,'standard Year save boundary');
   const counters=numbers(data.row('window_exec='),'ranges singles range_ticks primary_ticks batch_calls batch_ticks town_owners town_wakes town_blocks assisted_ranges loans runtime_events');
   const phase=numbers(data.row('phase_totals_ms='),'input people city region jobs primary town tail_wait finish');
   const cuts=data.row('window_cuts=');
@@ -504,13 +505,33 @@ function summarize(input,env) {
 }
 // A human-readable view of the validated report. Never read the saved
 // summary here. Each topology keeps its own evidence and verdict.
+// The standard Year host performs exactly one synchronous round trip
+// at tick 110. Charge the whole pause to the window that experienced it.
+// The process rate also includes launch, initialization, audit and cleanup.
+function withCheckpoint(year) {
+  const {windows,time,steps,wall}=year;
+  assert.equal(steps,n);
+  count(windows,12,'checkpoint windows');
+  const pause=num(time.checkpoint_excluded_ms);
+  assert.ok(pause>0 && pause+.1>=time.save_ms+time.load_ms);
+  assert.ok(wall*1000+5>=time.advance_wall_ms+pause);
+  const windowSteps=steps/windows.length;
+  const rates=windows.slice();
+  // The old tag records rates to six decimal places. Later runs also
+  // retain the measured duration of each window at full precision.
+  const first=year.host?year.host[0].wall_ms:windowSteps*1000/rates[0];
+  rates[0]=windowSteps*1000/(first+pause);
+  const hz=steps*1000/(time.advance_wall_ms+pause);
+  assert.ok(hz<year.hz && rates[0]<windows[0]);
+  return {hz,windows:rates,process:steps/wall};
+}
 function brief(r) {
   const layouts=[r,r.reserve,r.pinned,r.classes].filter(Boolean);
   const trials=layouts.flatMap(x=>x.trials);
   const hz=v=>v.toFixed(2);
   const out=[
     r.hardware.cpu+' · 30,000,000 人 · 20 Hz · 6,000 步/日',
-    '无画面 360 日，单位为步/秒。每轮平均和全部 30 日窗口均需达标。',
+    '无画面 360 日，单位为步/秒。每轮平均和全部 30 日窗口均需达标。档位按推进时间判定，边界 110 的同步存读另列。',
     '原 8/6 单次对照    v0.4.0 '+hz(r.original.hz)+'    v0.5.0 '+hz(r.fixed.hz)
   ];
   for (const group of layouts) {
@@ -519,12 +540,17 @@ function brief(r) {
     const placement=v.classes?'按核类型':v.pinned?'逐路绑定':v.physical?'主组分核':'默认调度';
     const minimum=Math.min(...years.flatMap(y=>y.windows));
     const windows=years.length*12;
-    const scores=tiers.map(t=>t.target+' '+(windows-t.misses.length)+'/'+windows+
-      (t.sustained?' 通过':t.average?' 仅均值':' 未通过'));
+    const scores=levels=>levels.map(t=>t.target+' '+(windows-t.misses.length)+'/'+windows+
+      (t.sustained?' 通过':t.average?' 仅均值':' 未通过')).join('    ');
     out.push(v.lanes+'/'+v.side+' '+placement+'    年均 '+years.map(y=>hz(y.hz)).join(' / ')+
-      '    最慢窗 '+hz(minimum),'  '+scores.join('    '));
+      '    最慢窗 '+hz(minimum),'  '+scores(tiers));
     const next=tiers.find(t=>!t.sustained);
     if (next) out.push('  达到 '+next.target+' 至少需提高 '+hz(100*(next.requiredSpeedup-1))+'% 吞吐');
+    const inclusive=years.map(withCheckpoint);
+    out.push('  含同步存读的年均 '+inclusive.map(y=>hz(y.hz)).join(' / ')+
+      '    首窗 '+inclusive.map(y=>hz(y.windows[0])).join(' / ')+
+      '    全进程均值 '+inclusive.map(y=>hz(y.process)).join(' / '),
+      '  计入同步存读    '+scores(judge(inclusive).tiers));
   }
   out.push('单日逐事件复核 '+trials.length+' 次，差异 '+trials.reduce((n,t)=>n+t.differences,0)+
     '。三千万人 513 日核对 '+r.history.segments+' 段，千人单镇 96,000 日核对 '+r.history.townBoundaries+' 段。');
@@ -572,4 +598,4 @@ function report(file) {
   assert.deepEqual(Object.keys(env).sort(),expected.sort(),'unexpected environment records');
   return summarize(input,env);
 }
-module.exports={report,brief,evidencePaths,chronology,controlYear,groups,runs,confirmation,features,judge,repeated,year,baseline,shortPairs,proofs,decisions,displays,interactive,oldDisplay,longRun,executions,summarize};
+module.exports={report,brief,withCheckpoint,evidencePaths,chronology,environment,controlYear,groups,runs,confirmation,features,judge,repeated,year,baseline,shortPairs,proofs,decisions,displays,groupMetrics,interactive,oldDisplay,longRun,executions,summarize};

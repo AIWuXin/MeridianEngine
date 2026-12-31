@@ -36,6 +36,54 @@ function digest(file) {
   assert(size>0,'empty '+file);
   return h.digest('hex');
 }
+// Both the Runtime Review archive and the separate film edition use
+// the same handbook. Check the final HTML including decoded fragments
+// and exact filename case, not just the Markdown source filenames.
+function navigation(list,read) {
+  assert(list.includes('index.html') && list.some(f=>/^guide\/.+\.html$/.test(f)),'missing guide');
+  const nav=new Map();
+  for (const file of list.filter(n=>n==='index.html' || /^guide\/.+\.html$/.test(n))) {
+    const html=read(file);
+    // Check <script src> too. The tour validates its dynamic images and
+    // traces as it generates the index. JS string literals are not markup.
+    const source=html.replace(/(<script\b[^>]*>)[\s\S]*?<\/script>/gi,'$1</script>');
+    // Only the landing page is a template. Markdown may describe literal
+    // log delimiters such as @@run. Match the named tokens in guide.cjs.
+    const unexpanded=file==='index.html' ? html.includes('@@') || html.includes('__PROOF_DATA__') : /@@[A-Z]+@@/.test(source);
+    assert(!unexpanded && !html.includes('\uFFFD'),'template error or encoding '+file);
+    const ids=new Set();
+    for (const item of source.matchAll(/\bid="([^"]+)"/g)) {
+      assert(!ids.has(item[1]),'duplicate ID in '+file+' '+item[1]);
+      ids.add(item[1]);
+    }
+    nav.set(file,{source,ids});
+  }
+  const present=new Set(list);
+  for (const item of list) {
+    let parent=path.posix.dirname(item);
+    while (parent!=='.') {present.add(parent);parent=path.posix.dirname(parent);}
+  }
+  let links=0;
+  for (const [file,{source}] of nav) {
+    for (const m of source.matchAll(/\b(?:href|src|poster)="([^"]+)"/g)) {
+      const [to,anchor]=m[1].split('#');
+      const decoded=decodeURIComponent(to);
+      assert(!/^(?:\w+:|\/)|\\/.test(decoded),file+' nonlocal link '+to);
+      const norm=to?path.posix.normalize(path.posix.join(path.posix.dirname(file),decoded)):file;
+      const dest=norm.replace(/\/$/,'');
+      assert(present.has(dest),file+' -> '+dest+' missing');
+      if (anchor) assert(nav.get(dest)?.ids.has(decodeURIComponent(anchor)),file+' invalid anchor '+anchor);
+      ++links;
+    }
+    for (const item of source.matchAll(/data-(?:img|late)="([\w-]+)"/g))
+      assert(present.has('source/docs/figures/'+item[1]+'.png'),'missing gallery '+item[1]);
+  }
+  return {links,pages:nav.size};
+}
+function verifyNavigation(dir) {
+  const root=path.resolve(dir);
+  return navigation(files(root),file=>fs.readFileSync(path.join(root,file),'utf8'));
+}
 function verify(dir,seal=false) {
   const root=path.resolve(dir);
   const list=files(root);
@@ -58,6 +106,7 @@ function verify(dir,seal=false) {
     'guide/examples/exact_windows/README.html','source/examples/exact_windows/CMakeLists.txt',
     'source/examples/exact_windows/main.cpp','source/examples/exact_windows/streams.cpp','source/examples/exact_windows/host.cpp',
     'source/tools/check-temporal.cjs','source/tools/temporal-report.cjs','source/tools/temporal.ps1',
+    'source/tools/temporal-difference.cjs','source/docs/benchmarks/Temporal/platform/divergence.json',
     'source/tools/temporal-all.ps1','source/tools/temporal-sdk.ps1','sdk/include/meridian/window_stream.hpp',
     'guide/docs/RUNTIME.html','guide/docs/RUNTIME-REPORT.html',
     'guide/examples/runtime_sandbox/README.html','guide/docs/benchmarks/Runtime/README.html',
@@ -106,38 +155,7 @@ function verify(dir,seal=false) {
   }
   assert.equal(list.filter(file=>file.endsWith('.zip')).length,3);
   require('./temporal-charts.cjs').publish(path.join(root,'source/docs/benchmarks/Temporal'));
-  const nav=new Map();
-  for (const file of list.filter(n=>n==='index.html' || /^guide\/.+\.html$/.test(n))) {
-    const source=read(file);
-    // Only the landing page is a template. Markdown may describe literal
-    // log delimiters such as @@run. Match the named tokens in guide.cjs.
-    const unexpanded=file==='index.html' ? source.includes('@@') : /@@[A-Z]+@@/.test(source);
-    assert(!unexpanded && !source.includes('\uFFFD'),'template error or encoding '+file);
-    const ids=new Set();
-    for (const item of source.matchAll(/\bid="([^"]+)"/g)) {
-      assert(!ids.has(item[1]),'duplicate ID in '+file+' '+item[1]);
-      ids.add(item[1]);
-    }
-    nav.set(file,{source,ids});
-  }
-  const present=new Set([...list,sums]);
-  for (const item of list) {
-    let parent=path.posix.dirname(item);
-    while (parent!=='.') {present.add(parent);parent=path.posix.dirname(parent);}
-  }
-  let links=0;
-  for (const [file,{source}] of nav) {
-    for (const m of source.matchAll(/\b(?:href|src|poster)="([^"]+)"/g)) {
-      const [to,anchor]=m[1].split('#');
-      const norm=to?path.posix.normalize(path.posix.join(path.posix.dirname(file),decodeURIComponent(to))):file;
-      const dest=norm.replace(/\/$/,'');
-      assert(present.has(dest),file+' -> '+dest+' missing');
-      if (anchor) assert(nav.get(dest)?.ids.has(decodeURIComponent(anchor)),file+' invalid anchor '+anchor);
-      ++links;
-    }
-    for (const item of source.matchAll(/data-(?:img|late)="([\w-]+)"/g))
-      assert(present.has('source/docs/figures/'+item[1]+'.png'),'missing gallery '+item[1]);
-  }
+  const {links,pages}=navigation([...list,sums],read);
   const hashes=new Map(list.map(file=>[file,digest(path.join(root,file))]));
   const same=(a,b)=>assert(hashes.has(a) && hashes.get(a)===hashes.get(b),'content mismatch '+a+' vs '+b);
   same('viewer/coast.atlas','source/labs/fixtures/coast.atlas');
@@ -164,7 +182,7 @@ function verify(dir,seal=false) {
         .map(line=>line.slice(66)).join(', '));
     }
   }
-  return {files:list.length,links,pages:nav.size};
+  return {files:list.length,links,pages};
 }
 if (require.main===module) {
   const [, ,root,flag,...other]=process.argv;
@@ -173,4 +191,4 @@ if (require.main===module) {
   const info=verify(root,flag==='--seal');
   console.log('files='+info.files+' web_links='+info.links+' pages='+info.pages+' result=PASS');
 }
-module.exports={verify};
+module.exports={verify,navigation,verifyNavigation};
