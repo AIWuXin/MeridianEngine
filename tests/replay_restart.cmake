@@ -7,7 +7,7 @@ execute_process(COMMAND "${REPLAY}" 600000 4 1 0 99 8 37 2 --export "${snapshot}
 if(NOT "${exported}" STREQUAL "0" OR NOT first MATCHES "steps=99 .*differences=0 result=PASS")
     message(FATAL_ERROR "Failed to export the agreed boundary: ${first}")
 endif()
-execute_process(COMMAND "${REPLAY}" 600000 8 1 3 110 4 293 6 --from "${snapshot}" 1
+execute_process(COMMAND "${REPLAY}" 600000 8 1 3 110 4 293 6 --from "${snapshot}" 1 ${RESTART_MODE}
     RESULT_VARIABLE resumed OUTPUT_VARIABLE second)
 file(REMOVE "${snapshot}")
 if(NOT "${resumed}" STREQUAL "0" OR NOT second MATCHES "replay_from=99 interval=1"
@@ -15,3 +15,6 @@ if(NOT "${resumed}" STREQUAL "0" OR NOT second MATCHES "replay_from=99 interval=
     message(FATAL_ERROR "Replay did not narrow to steps 99 through 109: ${second}")
 endif()
 message(STATUS "${second}")
+if(RESTART_MODE AND NOT second MATCHES "runtime_steps=11 runtime_boundary=110 .*system_50=11")
+    message(FATAL_ERROR "Restart bypassed registered systems")
+endif()

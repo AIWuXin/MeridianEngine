@@ -9,6 +9,10 @@
 int main(int argc, char** argv) try {
     using namespace lab;
     Stopwatch process;
+#ifndef MERIDIAN_SS_REFERENCE
+    const bool registered=argc>1 && std::string_view(argv[argc-1])=="--runtime";
+    if (registered) --argc;
+#endif
     namespace fs = std::filesystem;
     auto rows = argc > 1 ? number(argv[1],100'000,60'000'000) : 1'200'000u;
     auto n = argc > 2 ? number(argv[2],1,16) : 1u;
@@ -54,7 +58,7 @@ int main(int argc, char** argv) try {
 #ifdef MERIDIAN_SS_REFERENCE
     Executor pool(lanes);
 #else
-    Execution dispatch(lanes,town_lanes);
+    Execution dispatch(lanes,town_lanes,registered);
     auto& pool=dispatch.main;
 #endif
     auto w = std::make_unique<Scenario>();
@@ -140,6 +144,7 @@ int main(int argc, char** argv) try {
             auto next = Scenario::load(reader);
 #ifndef MERIDIAN_SS_REFERENCE
             methods.apply(*next);
+            dispatch.attach(*next);
 #endif
             if (prepared) for (auto& c:next->cities) c.prepare_alternative();
             std::cout << "load_ms=" << read.ms() << '\n';
@@ -280,6 +285,9 @@ int main(int argc, char** argv) try {
               << " trips=" << U64{n} * Crossing::requests * days << " digest=" << digest << '\n';
     memory();
     std::cout<<"program_ms="<<process.ms()<<" process_cpu_ms="<<bench::cpu_ms()<<'\n';
+#ifndef MERIDIAN_SS_REFERENCE
+    dispatch.report(steps,*w);
+#endif
     measured.print();
 } catch (const std::exception& e) {
     std::cerr << e.what() << '\n';

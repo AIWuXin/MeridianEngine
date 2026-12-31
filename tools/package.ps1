@@ -70,27 +70,8 @@ if (!$SkipConsumerCheck) {
     & (Join-Path $PSScriptRoot 'check-sdk.ps1') -SdkDirectory $sdk -OutputDir $consumerCheck
 }
 # Collect the finite set of sources before creating the destination.
-$sourceFiles=[Collections.Generic.List[string]]::new()
-foreach ($item in @('.gitignore','.gitattributes','README.md','ARCHITECTURE.md','CMakeLists.txt')) { $sourceFiles.Add($item) }
-$include=[ordered]@{
-    include=@('.hpp')
-    src=@('.cpp','.hpp')
-    tests=@('.cpp','.hpp','.cmake')
-    labs=@('.cpp','.hpp','.atlas','.cjs','.srt','.ffmeta','.manifest')
-    examples=@('.cpp','.hpp','.txt')
-    cmake=@('.in','.cmake')
-    shaders=@('.hlsl')
-    docs=@('.md','.png','.txt','.json','.svg','.sslog')
-    tools=@('.cjs','.ps1','.html','.css','.js','.md','.sh')
-}
-foreach ($folder in $include.Keys) {
-    foreach ($item in Get-ChildItem -LiteralPath (Join-Path $root $folder) -Recurse -File) {
-        if ($item.Extension -notin $include[$folder]) {throw "Review unexpected source asset ($($item.Name))"}
-        $relative=[IO.Path]::GetRelativePath($root,$item.FullName).Replace('\','/')
-        if ($relative -match '(^|/)(out|build|release|node_modules|\.git|\.vs)(/|$)') {throw "Unexpected generated folder ($relative)"}
-        $sourceFiles.Add($relative)
-    }
-}
+. "$PSScriptRoot/source-files.ps1"
+$sourceFiles=Get-MeridianSourceFiles $root
 $installed=Get-ChildItem -LiteralPath $sdk -File -Recurse
 foreach ($file in $installed) {
     $path=[IO.Path]::GetRelativePath($sdk,$file.FullName).Replace('\','/')

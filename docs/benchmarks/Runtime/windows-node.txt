@@ -1,0 +1,898 @@
+TAP version 13
+# Subtest: library sources and installed examples respect the module boundary
+ok 1 - library sources and installed examples respect the module boundary
+  ---
+  duration_ms: 178.2514
+  type: 'test'
+  ...
+# Subtest: the manual images map to distinct captures and compare in top-down RGB order
+ok 2 - the manual images map to distinct captures and compare in top-down RGB order
+  ---
+  duration_ms: 20.4737
+  type: 'test'
+  ...
+# Subtest: the paced comparison retains both controls, every missed slot and all four trials
+ok 3 - the paced comparison retains both controls, every missed slot and all four trials
+  ---
+  duration_ms: 27.1097
+  type: 'test'
+  ...
+# Subtest: Chinese headings preserve their names through offline conversion
+ok 4 - Chinese headings preserve their names through offline conversion
+  ---
+  duration_ms: 2.2767
+  type: 'test'
+  ...
+# Subtest: handoffs preserve the original, rebuilt and final byte counts
+ok 5 - handoffs preserve the original, rebuilt and final byte counts
+  ---
+  duration_ms: 8.2303
+  type: 'test'
+  ...
+# Subtest: late-year replays follow the original time indices, traffic and audit
+ok 6 - late-year replays follow the original time indices, traffic and audit
+  ---
+  duration_ms: 159.237
+  type: 'test'
+  ...
+# Subtest: service queue and command suffix survive three separate restarts
+ok 7 - service queue and command suffix survive three separate restarts
+  ---
+  duration_ms: 7.1263
+  type: 'test'
+  ...
+# Subtest: network guide displays the recorded passenger counts and costs
+ok 8 - network guide displays the recorded passenger counts and costs
+  ---
+  duration_ms: 10.4518
+  type: 'test'
+  ...
+# Subtest: year plot shows all windows, preserving missing stage details
+ok 9 - year plot shows all windows, preserving missing stage details
+  ---
+  duration_ms: 11.6762
+  type: 'test'
+  ...
+# Subtest: complete archive, all commands present
+ok 10 - complete archive, all commands present
+  ---
+  duration_ms: 142.5795
+  type: 'test'
+  ...
+# Subtest: why catches /result=PASS/
+ok 11 - why catches /result=PASS/
+  ---
+  duration_ms: 1.3337
+  type: 'test'
+  ...
+# Subtest: detail-hd catches /pixels=//d+/
+ok 12 - detail-hd catches /pixels=//d+/
+  ---
+  duration_ms: 0.9946
+  type: 'test'
+  ...
+# Subtest: detail-uhd catches /mismatches=0/
+ok 13 - detail-uhd catches /mismatches=0/
+  ---
+  duration_ms: 0.7549
+  type: 'test'
+  ...
+# Subtest: detail-hd catches /hits=//d+/
+ok 14 - detail-hd catches /hits=//d+/
+  ---
+  duration_ms: 0.5402
+  type: 'test'
+  ...
+# Subtest: detail-uhd catches /retained_submitted=//d+/
+ok 15 - detail-uhd catches /retained_submitted=//d+/
+  ---
+  duration_ms: 0.3832
+  type: 'test'
+  ...
+# Subtest: detail-off-a catches /reused_frames=//d+/
+ok 16 - detail-off-a catches /reused_frames=//d+/
+  ---
+  duration_ms: 2.4536
+  type: 'test'
+  ...
+# Subtest: detail-on-a catches /first_reused=//d+/
+ok 17 - detail-on-a catches /first_reused=//d+/
+  ---
+  duration_ms: 2.3095
+  type: 'test'
+  ...
+# Subtest: detail-on-b catches /detail_bytes=//d+/
+ok 18 - detail-on-b catches /detail_bytes=//d+/
+  ---
+  duration_ms: 1.7467
+  type: 'test'
+  ...
+# Subtest: detail-off-b catches /first_missed=//d+/
+ok 19 - detail-off-b catches /first_missed=//d+/
+  ---
+  duration_ms: 1.2159
+  type: 'test'
+  ...
+# Subtest: record-solo catches /words=//d+/
+ok 20 - record-solo catches /words=//d+/
+  ---
+  duration_ms: 0.879
+  type: 'test'
+  ...
+# Subtest: record-solo catches /commands=//d+/
+ok 21 - record-solo catches /commands=//d+/
+  ---
+  duration_ms: 0.775
+  type: 'test'
+  ...
+# Subtest: record-parallel catches /sorted_inputs=//d+/
+ok 22 - record-parallel catches /sorted_inputs=//d+/
+  ---
+  duration_ms: 0.9142
+  type: 'test'
+  ...
+# Subtest: record-parallel catches /mid_equal=//d+/
+ok 23 - record-parallel catches /mid_equal=//d+/
+  ---
+  duration_ms: 1.0532
+  type: 'test'
+  ...
+# Subtest: record-solo catches /checkpoint_compact=//d+/
+ok 24 - record-solo catches /checkpoint_compact=//d+/
+  ---
+  duration_ms: 1.1525
+  type: 'test'
+  ...
+# Subtest: record-solo catches /suffix_crc=//d+/
+ok 25 - record-solo catches /suffix_crc=//d+/
+  ---
+  duration_ms: 1.0644
+  type: 'test'
+  ...
+# Subtest: record-solo catches /final_equal=//d+/
+ok 26 - record-solo catches /final_equal=//d+/
+  ---
+  duration_ms: 1.1503
+  type: 'test'
+  ...
+# Subtest: record-parallel catches /compared=//d+/
+ok 27 - record-parallel catches /compared=//d+/
+  ---
+  duration_ms: 1.1418
+  type: 'test'
+  ...
+# Subtest: record-parallel catches /queue_area=//d+/
+ok 28 - record-parallel catches /queue_area=//d+/
+  ---
+  duration_ms: 1.0928
+  type: 'test'
+  ...
+# Subtest: record-parallel catches /base_equal=1/
+ok 29 - record-parallel catches /base_equal=1/
+  ---
+  duration_ms: 0.7725
+  type: 'test'
+  ...
+# Subtest: turn catches /holes=0/
+ok 30 - turn catches /holes=0/
+  ---
+  duration_ms: 0.8754
+  type: 'test'
+  ...
+# Subtest: ultra catches /view=3840x2160/
+ok 31 - ultra catches /view=3840x2160/
+  ---
+  duration_ms: 0.956
+  type: 'test'
+  ...
+# Subtest: edge-ultra catches /hard_samples=0/
+ok 32 - edge-ultra catches /hard_samples=0/
+  ---
+  duration_ms: 0.8494
+  type: 'test'
+  ...
+# Subtest: edge catches /settle_frames=//d+/
+ok 33 - edge catches /settle_frames=//d+/
+  ---
+  duration_ms: 0.9182
+  type: 'test'
+  ...
+# Subtest: edge-after catches /variant=1/
+ok 34 - edge-after catches /variant=1/
+  ---
+  duration_ms: 0.6207
+  type: 'test'
+  ...
+# Subtest: zoom catches /max_cursor_drift_px=//S+/
+ok 35 - zoom catches /max_cursor_drift_px=//S+/
+  ---
+  duration_ms: 0.4987
+  type: 'test'
+  ...
+# Subtest: lookup-uhd catches /mismatches=0/
+ok 36 - lookup-uhd catches /mismatches=0/
+  ---
+  duration_ms: 0.8079
+  type: 'test'
+  ...
+# Subtest: lookup-hd catches /local_steps=0/
+ok 37 - lookup-hd catches /local_steps=0/
+  ---
+  duration_ms: 0.7476
+  type: 'test'
+  ...
+# Subtest: lookup-uhd catches /deliberate_holes=//d+/
+ok 38 - lookup-uhd catches /deliberate_holes=//d+/
+  ---
+  duration_ms: 0.7519
+  type: 'test'
+  ...
+# Subtest: lookup-hd catches /pixels_checked=//d+/
+ok 39 - lookup-hd catches /pixels_checked=//d+/
+  ---
+  duration_ms: 0.6515
+  type: 'test'
+  ...
+# Subtest: local-combined catches /integrated_person_ticks=//d+/
+ok 40 - local-combined catches /integrated_person_ticks=//d+/
+  ---
+  duration_ms: 0.8157
+  type: 'test'
+  ...
+# Subtest: basin-combined catches /first_min=100/
+ok 41 - basin-combined catches /first_min=100/
+  ---
+  duration_ms: 0.7648
+  type: 'test'
+  ...
+# Subtest: basin-solo catches /empty_area_pct=//S+/
+ok 42 - basin-solo catches /empty_area_pct=//S+/
+  ---
+  duration_ms: 1.3489
+  type: 'test'
+  ...
+# Subtest: basin-view catches /basins=1/
+ok 43 - basin-view catches /basins=1/
+  ---
+  duration_ms: 2.978
+  type: 'test'
+  ...
+# Subtest: basin-uhd catches /viewport=3840x2160/
+ok 44 - basin-uhd catches /viewport=3840x2160/
+  ---
+  duration_ms: 1.856
+  type: 'test'
+  ...
+# Subtest: basin-uhd catches /inherited_samples=//d+/
+ok 45 - basin-uhd catches /inherited_samples=//d+/
+  ---
+  duration_ms: 1.9165
+  type: 'test'
+  ...
+# Subtest: full catches /terrain_window=after_first_second/
+ok 46 - full catches /terrain_window=after_first_second/
+  ---
+  duration_ms: 1.4819
+  type: 'test'
+  ...
+# Subtest: basin-capture catches /profile=3/
+ok 47 - basin-capture catches /profile=3/
+  ---
+  duration_ms: 1.6265
+  type: 'test'
+  ...
+# Subtest: basin-capture catches /verified=//d+/
+ok 48 - basin-capture catches /verified=//d+/
+  ---
+  duration_ms: 1.857
+  type: 'test'
+  ...
+# Subtest: capital-release catches /retained_pages=0/
+ok 49 - capital-release catches /retained_pages=0/
+  ---
+  duration_ms: 1.7286
+  type: 'test'
+  ...
+# Subtest: capital-capture catches /resume_200 n=90/
+ok 50 - capital-capture catches /resume_200 n=90/
+  ---
+  duration_ms: 1.8471
+  type: 'test'
+  ...
+# Subtest: capital-uhd catches /empty_snapshot_slots=0/
+ok 51 - capital-uhd catches /empty_snapshot_slots=0/
+  ---
+  duration_ms: 1.9408
+  type: 'test'
+  ...
+# Subtest: capital-view catches /initial_tick=0/
+ok 52 - capital-view catches /initial_tick=0/
+  ---
+  duration_ms: 1.6483
+  type: 'test'
+  ...
+# Subtest: capital-uhd catches ///bframe_slots=//d+/
+ok 53 - capital-uhd catches ///bframe_slots=//d+/
+  ---
+  duration_ms: 1.7665
+  type: 'test'
+  ...
+# Subtest: basin-session catches /basins=1/
+ok 54 - basin-session catches /basins=1/
+  ---
+  duration_ms: 0.6255
+  type: 'test'
+  ...
+# Subtest: year-local catches /passenger_moves=//d+/
+ok 55 - year-local catches /passenger_moves=//d+/
+  ---
+  duration_ms: 1.8329
+  type: 'test'
+  ...
+# Subtest: year catches /through_day=30//b/
+ok 56 - year catches /through_day=30//b/
+  ---
+  duration_ms: 2.4687
+  type: 'test'
+  ...
+# Subtest: year-jobs catches /window_ticks=180000/
+ok 57 - year-jobs catches /window_ticks=180000/
+  ---
+  duration_ms: 1.5182
+  type: 'test'
+  ...
+# Subtest: year-basins catches /window_mean_ms=//S+/
+ok 58 - year-basins catches /window_mean_ms=//S+/
+  ---
+  duration_ms: 1.6259
+  type: 'test'
+  ...
+# Subtest: year-capital catches /window_over=//d+/
+ok 59 - year-capital catches /window_over=//d+/
+  ---
+  duration_ms: 1.7377
+  type: 'test'
+  ...
+# Subtest: year-capital catches /slow_tick=//d+/
+ok 60 - year-capital catches /slow_tick=//d+/
+  ---
+  duration_ms: 1.9867
+  type: 'test'
+  ...
+# Subtest: year catches /roster=//S+/
+ok 61 - year catches /roster=//S+/
+  ---
+  duration_ms: 1.7859
+  type: 'test'
+  ...
+# Subtest: year-jobs catches /through_day=30 (.*)//r?//nprocess working_set_bytes=//d+/
+ok 62 - year-jobs catches /through_day=30 (.*)//r?//nprocess working_set_bytes=//d+/
+  ---
+  duration_ms: 2.1371
+  type: 'test'
+  ...
+# Subtest: year-local catches /barrier_tail=//S+/
+ok 63 - year-local catches /barrier_tail=//S+/
+  ---
+  duration_ms: 1.9137
+  type: 'test'
+  ...
+# Subtest: year-basins catches /peak_synthetic_backlog_ms=//S+/
+ok 64 - year-basins catches /peak_synthetic_backlog_ms=//S+/
+  ---
+  duration_ms: 1.3492
+  type: 'test'
+  ...
+# Subtest: town-all catches /tail_pending=//d+/
+ok 65 - town-all catches /tail_pending=//d+/
+  ---
+  duration_ms: 0.7509
+  type: 'test'
+  ...
+# Subtest: range-one catches /splits=0/
+ok 66 - range-one catches /splits=0/
+  ---
+  duration_ms: 0.7216
+  type: 'test'
+  ...
+# Subtest: linked-wide catches /matched_entries=//d+/
+ok 67 - linked-wide catches /matched_entries=//d+/
+  ---
+  duration_ms: 3.9101
+  type: 'test'
+  ...
+# Subtest: linked-wide catches /mixed_departures=//d+/
+ok 68 - linked-wide catches /mixed_departures=//d+/
+  ---
+  duration_ms: 4.5473
+  type: 'test'
+  ...
+# Subtest: linked-open catches /bypass_east=0/
+ok 69 - linked-open catches /bypass_east=0/
+  ---
+  duration_ms: 4.4125
+  type: 'test'
+  ...
+# Subtest: linked-trunk catches /local_edit=0/
+ok 70 - linked-trunk catches /local_edit=0/
+  ---
+  duration_ms: 3.7376
+  type: 'test'
+  ...
+# Subtest: linked-local catches /trunk_edit=0/
+ok 71 - linked-local catches /trunk_edit=0/
+  ---
+  duration_ms: 4.0164
+  type: 'test'
+  ...
+# Subtest: linked-shut catches /region_rebuilds=4/
+ok 72 - linked-shut catches /region_rebuilds=4/
+  ---
+  duration_ms: 4.5128
+  type: 'test'
+  ...
+# Subtest: linked-solo catches /separate_hits=//d+/
+ok 73 - linked-solo catches /separate_hits=//d+/
+  ---
+  duration_ms: 3.8022
+  type: 'test'
+  ...
+# Subtest: linked-one catches /wait_integral=//d+/
+ok 74 - linked-one catches /wait_integral=//d+/
+  ---
+  duration_ms: 2.2985
+  type: 'test'
+  ...
+# Subtest: linked-shut catches /byte_equal=//d+/
+ok 75 - linked-shut catches /byte_equal=//d+/
+  ---
+  duration_ms: 2.3571
+  type: 'test'
+  ...
+# Subtest: linked-shut catches /trace_moving //d+,/
+ok 76 - linked-shut catches /trace_moving //d+,/
+  ---
+  duration_ms: 4.358
+  type: 'test'
+  ...
+# Subtest: linked-wide catches /trace_waiting /
+ok 77 - linked-wide catches /trace_waiting /
+  ---
+  duration_ms: 5.6789
+  type: 'test'
+  ...
+# Subtest: range-four catches /evictions=0/
+ok 78 - range-four catches /evictions=0/
+  ---
+  duration_ms: 1.2887
+  type: 'test'
+  ...
+# Subtest: port-four-4t catches /trees_per_port=6/
+ok 79 - port-four-4t catches /trees_per_port=6/
+  ---
+  duration_ms: 0.7176
+  type: 'test'
+  ...
+# Subtest: range-four catches /replanned=//d+/
+ok 80 - range-four catches /replanned=//d+/
+  ---
+  duration_ms: 0.7449
+  type: 'test'
+  ...
+# Subtest: range-parallel catches ///blanes=4/
+ok 81 - range-parallel catches ///blanes=4/
+  ---
+  duration_ms: 0.6889
+  type: 'test'
+  ...
+# Subtest: port-burst-8t catches /peak_active=30000000/
+ok 82 - port-burst-8t catches /peak_active=30000000/
+  ---
+  duration_ms: 0.6075
+  type: 'test'
+  ...
+# Subtest: port-burst catches /wait_integral=//d+/
+ok 83 - port-burst catches /wait_integral=//d+/
+  ---
+  duration_ms: 0.5195
+  type: 'test'
+  ...
+# Subtest: port-four-4t catches /byte_equal=//d+/
+ok 84 - port-four-4t catches /byte_equal=//d+/
+  ---
+  duration_ms: 0.5644
+  type: 'test'
+  ...
+# Subtest: port-wide catches /compared=30000000/
+ok 85 - port-wide catches /compared=30000000/
+  ---
+  duration_ms: 0.6589
+  type: 'test'
+  ...
+# Subtest: district-general catches /compact=0/
+ok 86 - district-general catches /compact=0/
+  ---
+  duration_ms: 0.8142
+  type: 'test'
+  ...
+# Subtest: district-compact catches /basins=1/
+ok 87 - district-compact catches /basins=1/
+  ---
+  duration_ms: 0.5539
+  type: 'test'
+  ...
+# Subtest: local-view catches /street_frames=//d+/
+ok 88 - local-view catches /street_frames=//d+/
+  ---
+  duration_ms: 2.1013
+  type: 'test'
+  ...
+# Subtest: full catches ///bbyte_equal=//d+/
+ok 89 - full catches ///bbyte_equal=//d+/
+  ---
+  duration_ms: 1.8783
+  type: 'test'
+  ...
+# Subtest: session-jobs catches /active_frame_unchanged=1/
+ok 90 - session-jobs catches /active_frame_unchanged=1/
+  ---
+  duration_ms: 0.7769
+  type: 'test'
+  ...
+# Subtest: patch catches /marked_leaves=//d+/
+ok 91 - patch catches /marked_leaves=//d+/
+  ---
+  duration_ms: 0.6086
+  type: 'test'
+  ...
+# Subtest: patch-group catches /shared_pages=//d+/
+ok 92 - patch-group catches /shared_pages=//d+/
+  ---
+  duration_ms: 0.5526
+  type: 'test'
+  ...
+# Subtest: mip catches /equal_pixels=1/
+ok 93 - mip catches /equal_pixels=1/
+  ---
+  duration_ms: 0.7784
+  type: 'test'
+  ...
+# Subtest: blocks-large catches /original_intact=1/
+ok 94 - blocks-large catches /original_intact=1/
+  ---
+  duration_ms: 0.748
+  type: 'test'
+  ...
+# Subtest: blocks-large catches /max_error_px=//S+/
+ok 95 - blocks-large catches /max_error_px=//S+/
+  ---
+  duration_ms: 0.8643
+  type: 'test'
+  ...
+# Subtest: city-hd catches /equal_images=27/
+ok 96 - city-hd catches /equal_images=27/
+  ---
+  duration_ms: 0.6145
+  type: 'test'
+  ...
+# Subtest: city-uhd catches /camera_rebakes=0/
+ok 97 - city-uhd catches /camera_rebakes=0/
+  ---
+  duration_ms: 0.3897
+  type: 'test'
+  ...
+# Subtest: street-shut catches /closed=1/
+ok 98 - street-shut catches /closed=1/
+  ---
+  duration_ms: 0.4996
+  type: 'test'
+  ...
+# Subtest: street-open catches /arrived_at_sample=//d+/
+ok 99 - street-open catches /arrived_at_sample=//d+/
+  ---
+  duration_ms: 1.8099
+  type: 'test'
+  ...
+# Subtest: street-reload catches /canonical=1/
+ok 100 - street-reload catches /canonical=1/
+  ---
+  duration_ms: 0.9782
+  type: 'test'
+  ...
+# Subtest: street-wide catches /main_quota=26/
+ok 101 - street-wide catches /main_quota=26/
+  ---
+  duration_ms: 0.771
+  type: 'test'
+  ...
+# Subtest: street-proof catches /strides=//d+/
+ok 102 - street-proof catches /strides=//d+/
+  ---
+  duration_ms: 0.781
+  type: 'test'
+  ...
+# Subtest: street-proof catches /shared_door_trips=20/
+ok 103 - street-proof catches /shared_door_trips=20/
+  ---
+  duration_ms: 0.8193
+  type: 'test'
+  ...
+# Subtest: street-hd catches /equal_archive=1/
+ok 104 - street-hd catches /equal_archive=1/
+  ---
+  duration_ms: 0.9565
+  type: 'test'
+  ...
+# Subtest: street-uhd catches /followed_frames=//d+/
+ok 105 - street-uhd catches /followed_frames=//d+/
+  ---
+  duration_ms: 1.3664
+  type: 'test'
+  ...
+# Subtest: capital-case catches /team_delay=//d+/
+ok 106 - capital-case catches /team_delay=//d+/
+  ---
+  duration_ms: 0.6904
+  type: 'test'
+  ...
+# Subtest: street-tables catches /table_queries=//d+/
+ok 107 - street-tables catches /table_queries=//d+/
+  ---
+  duration_ms: 0.9761
+  type: 'test'
+  ...
+# Subtest: street-jobs catches /table_closed_rows=//d+/
+ok 108 - street-jobs catches /table_closed_rows=//d+/
+  ---
+  duration_ms: 0.8519
+  type: 'test'
+  ...
+# Subtest: street-trace catches /trace_frames=//d+/
+ok 109 - street-trace catches /trace_frames=//d+/
+  ---
+  duration_ms: 2.001
+  type: 'test'
+  ...
+# Subtest: district-rush catches /queue_integral=//d+/
+ok 110 - district-rush catches /queue_integral=//d+/
+  ---
+  duration_ms: 1.5989
+  type: 'test'
+  ...
+# Subtest: district-rush catches /independent_ticks=//d+/
+ok 111 - district-rush catches /independent_ticks=//d+/
+  ---
+  duration_ms: 1.2352
+  type: 'test'
+  ...
+# Subtest: district-sun catches /begin=600//b/
+ok 112 - district-sun catches /begin=600//b/
+  ---
+  duration_ms: 0.9492
+  type: 'test'
+  ...
+# Subtest: district-8t catches /finished=6000/
+ok 113 - district-8t catches /finished=6000/
+  ---
+  duration_ms: 1.0741
+  type: 'test'
+  ...
+# Subtest: capital-case catches /first_wait=294/
+ok 114 - capital-case catches /first_wait=294/
+  ---
+  duration_ms: 0.8551
+  type: 'test'
+  ...
+# Subtest: capital-case catches /member_2=243/
+ok 115 - capital-case catches /member_2=243/
+  ---
+  duration_ms: 0.6292
+  type: 'test'
+  ...
+# Subtest: capital-case catches /target=2146/
+ok 116 - capital-case catches /target=2146/
+  ---
+  duration_ms: 0.6484
+  type: 'test'
+  ...
+# Subtest: capital-combined catches /homeward_trips=//d+/
+ok 117 - capital-combined catches /homeward_trips=//d+/
+  ---
+  duration_ms: 1.7293
+  type: 'test'
+  ...
+# Subtest: capital-session catches /street_loaded=1/
+ok 118 - capital-session catches /street_loaded=1/
+  ---
+  duration_ms: 0.8373
+  type: 'test'
+  ...
+# Subtest: capital-home catches /leg=1/
+ok 119 - capital-home catches /leg=1/
+  ---
+  duration_ms: 0.7218
+  type: 'test'
+  ...
+# Subtest: capital-home catches /replay_tick=//d+/
+ok 120 - capital-home catches /replay_tick=//d+/
+  ---
+  duration_ms: 0.6641
+  type: 'test'
+  ...
+# Subtest: capital-view catches /queues_visible=//d+/
+ok 121 - capital-view catches /queues_visible=//d+/
+  ---
+  duration_ms: 1.8533
+  type: 'test'
+  ...
+# Subtest: capital-uhd catches /watch_id=34232/
+ok 122 - capital-uhd catches /watch_id=34232/
+  ---
+  duration_ms: 1.7486
+  type: 'test'
+  ...
+# Subtest: year-capital catches /outward_units=//d+/
+ok 123 - year-capital catches /outward_units=//d+/
+  ---
+  duration_ms: 1.955
+  type: 'test'
+  ...
+# Subtest: mip catches /blend_strong=//d+/
+ok 124 - mip catches /blend_strong=//d+/
+  ---
+  duration_ms: 1.4919
+  type: 'test'
+  ...
+# Subtest: globe catches /p99_ms=//S+/
+ok 125 - globe catches /p99_ms=//S+/
+  ---
+  duration_ms: 0.5006
+  type: 'test'
+  ...
+# Subtest: metro-staged catches /edit_at=200/
+ok 126 - metro-staged catches /edit_at=200/
+  ---
+  duration_ms: 0.7992
+  type: 'test'
+  ...
+# Subtest: detour catches /queue_integral=//d+/
+ok 127 - detour catches /queue_integral=//d+/
+  ---
+  duration_ms: 0.7972
+  type: 'test'
+  ...
+# Subtest: crowd catches /peak_served=1/
+ok 128 - crowd catches /peak_served=1/
+  ---
+  duration_ms: 0.768
+  type: 'test'
+  ...
+# Subtest: metro catches /restored_at=//d+/
+ok 129 - metro catches /restored_at=//d+/
+  ---
+  duration_ms: 0.7681
+  type: 'test'
+  ...
+# Subtest: ferry catches /predicted=//d+/
+ok 130 - ferry catches /predicted=//d+/
+  ---
+  duration_ms: 2.0065
+  type: 'test'
+  ...
+# Subtest: cross-case comparison preserves the last digit of uint64
+ok 131 - cross-case comparison preserves the last digit of uint64
+  ---
+  duration_ms: 2.9378
+  type: 'test'
+  ...
+# Subtest: interactive chart reproduces both attendance histories at every step
+ok 132 - interactive chart reproduces both attendance histories at every step
+  ---
+  duration_ms: 3.3815
+  type: 'test'
+  ...
+# Subtest: the external app requires the installed Runtime capability
+ok 133 - the external app requires the installed Runtime capability
+  ---
+  duration_ms: 21.7032
+  type: 'test'
+  ...
+# Subtest: A and B account for each loaf, release and arrival
+ok 134 - A and B account for each loaf, release and arrival
+  ---
+  duration_ms: 7.8624
+  type: 'test'
+  ...
+# Subtest: a correct terminal snapshot cannot hide an interrupted journey
+ok 135 - a correct terminal snapshot cannot hide an interrupted journey
+  ---
+  duration_ms: 4.7781
+  type: 'test'
+  ...
+# Subtest: the registered full-day replay actually enters all five phases
+ok 136 - the registered full-day replay actually enters all five phases
+  ---
+  duration_ms: 2.0872
+  type: 'test'
+  ...
+# Subtest: only the SS comparator uses the retained SS oracle
+ok 137 - only the SS comparator uses the retained SS oracle
+  ---
+  duration_ms: 1.0745
+  type: 'test'
+  ...
+# Subtest: preserves all digest digits, detects changed phase and incomplete output
+ok 138 - preserves all digest digits, detects changed phase and incomplete output
+  ---
+  duration_ms: 8.5051
+  type: 'test'
+  ...
+# Subtest: rejects changed denominators, percentiles, windows, budgets and worst ticks
+ok 139 - rejects changed denominators, percentiles, windows, budgets and worst ticks
+  ---
+  duration_ms: 11.4103
+  type: 'test'
+  ...
+# Subtest: requires every replay checkpoint, background capture, event and reload
+ok 140 - requires every replay checkpoint, background capture, event and reload
+  ---
+  duration_ms: 2.7974
+  type: 'test'
+  ...
+# Subtest: rejects runtime labels without all five phases, joins and reattachments
+ok 141 - rejects runtime labels without all five phases, joins and reattachments
+  ---
+  duration_ms: 3.5619
+  type: 'test'
+  ...
+# Subtest: compares all competition inputs and the four daily production variants
+ok 142 - compares all competition inputs and the four daily production variants
+  ---
+  duration_ms: 2.9584
+  type: 'test'
+  ...
+# Subtest: accounts for repeated or missed frames, inputs and scheduled midnight work
+ok 143 - accounts for repeated or missed frames, inputs and scheduled midnight work
+  ---
+  duration_ms: 7.2934
+  type: 'test'
+  ...
+# Subtest: distinguishes end of horizon from completion of outstanding journeys
+ok 144 - distinguishes end of horizon from completion of outstanding journeys
+  ---
+  duration_ms: 173.7994
+  type: 'test'
+  ...
+# Subtest: keeps every audit pass and the private verification cost in the worker interval
+ok 145 - keeps every audit pass and the private verification cost in the worker interval
+  ---
+  duration_ms: 6.021
+  type: 'test'
+  ...
+# Subtest: rejects stale results or a missing regeneration day after reusing storage
+ok 146 - rejects stale results or a missing regeneration day after reusing storage
+  ---
+  duration_ms: 3.2031
+  type: 'test'
+  ...
+# Subtest: requires all thirty days and includes time spent waiting for the next assignment
+ok 147 - requires all thirty days and includes time spent waiting for the next assignment
+  ---
+  duration_ms: 5.4787
+  type: 'test'
+  ...
+# Subtest: checks that placement really uses separate cores and is requested explicitly
+ok 148 - checks that placement really uses separate cores and is requested explicitly
+  ---
+  duration_ms: 3.9138
+  type: 'test'
+  ...
+1..148
+# tests 148
+# suites 0
+# pass 148
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 919.6993

@@ -36,7 +36,7 @@ function sources(load=relative=>read(path.join(root,relative))) {
   const allowed={Core:['Core'],Planet:['Planet'],Pixels:['Pixels'],
     D3D11:['Planet','Pixels','D3D11'],adapter:['Core','Planet','adapter'],
     application:[...modules,'adapter']};
-  const list=['include/','src/','examples/consumer/'].flatMap(prefix=>tree(root,prefix))
+  const list=['include/','src/','examples/consumer/','examples/runtime_sandbox/'].flatMap(prefix=>tree(root,prefix))
     .filter(file=>/\.(?:cpp|hpp)$/.test(file));
   const known=new Set(list),checked=new Set(),reached=new Set();
   for (const file of owns.keys()) assert(known.has(file),'missing input '+file);
@@ -56,7 +56,10 @@ function sources(load=relative=>read(path.join(root,relative))) {
       if (file==='src/d3d11.cpp' && relative==='meridian_shaders.hpp') continue;
       const target=system?'include/'+system:path.posix.join(path.posix.dirname(file),relative);
       assert(known.has(target),file+' cannot include '+target);
-      if (target.startsWith('examples/')) assert(owner==='application',file+' depends on an example');
+      if (target.startsWith('examples/')) assert(owner==='application' &&
+        file.split('/')[1]===target.split('/')[1],file+' depends on a different example');
+      if (owner==='application' && relative) assert(target.startsWith('examples/') &&
+        !relative.includes('..'),file+' includes outside the installed SDK');
       if (target.startsWith('src/')) assert(file.startsWith('src/'),file+' depends on private '+target);
       if (target.startsWith('include/') || owns.has(target))
         assert(allowed[owner].includes(owns.get(target)),owner+' forbidden dependency '+file+' -> '+target);
@@ -80,13 +83,23 @@ function sources(load=relative=>read(path.join(root,relative))) {
         'unexpected linked library '+id+' -> '+lib);
     }
   }
-  const example=load('examples/consumer/CMakeLists.txt');
-  assert(/find_package\(MeridianEngine /.test(example) &&
-    !/add_subdirectory\(|FetchContent|\.\.[\\/]|target_link_directories\(/i.test(example),
-    'example needs independent installed SDK');
+  for (const name of ['consumer','runtime_sandbox']) {
+    const example=load('examples/'+name+'/CMakeLists.txt');
+    assert(/find_package\(MeridianEngine /.test(example) &&
+      !/add_subdirectory\s*\(|FetchContent|\.\.[\\/]|(?:target_)?link_directories\s*\(/i.test(example),
+      name+' needs independent installed SDK');
+    if (name==='runtime_sandbox') {
+      assert(!/(?:target_)?include_directories\s*\(|[A-Za-z]:[\\/]|(?:^|[ "'(])\/(?:home|mnt|opt|usr|tmp)\/|(?:^|[ /\\])labs[\\/]|\.obj\b|\.lib\b|TARGET_OBJECTS:|ExternalProject_Add\s*\(/i.test(example),
+        'sandbox may only use exported SDK targets');
+      assert(/find_package\(MeridianEngine 0\.4\.0 EXACT CONFIG REQUIRED COMPONENTS Core Planet Pixels\)/.test(example) &&
+        /get_target_property\(runtime_api Meridian::Core MERIDIAN_RUNTIME_API\)/.test(example),
+        'sandbox needs an independent installed runtime');
+    }
+  }
   const headers=list.filter(f=>f.startsWith('include/'));
   return {headers,sources:list.filter(f=>f.startsWith('src/')).length,
-    examples:list.filter(f=>f.startsWith('examples/')).length,edges};
+    examples:list.filter(f=>f.startsWith('examples/consumer/')).length,
+    sandbox:list.filter(f=>f.startsWith('examples/runtime_sandbox/')).length,edges};
 }
 function installation(sdk,source) {
   const dir=path.join(sdk,'lib/cmake/MeridianEngine');
@@ -121,7 +134,7 @@ if (require.main===module) {
   const result=sources();
   const names=process.argv[2]?installation(process.argv[2],result):[];
   console.log('implementation='+result.sources+' headers='+result.headers.length+
-    ' examples='+result.examples+' local_includes='+result.edges+
+    ' examples='+result.examples+' sandbox='+result.sandbox+' local_includes='+result.edges+
     ' installed='+(names.join(',')||'unchecked')+' result=PASS');
 }
 module.exports={sources,installation};

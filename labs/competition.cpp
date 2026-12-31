@@ -138,7 +138,7 @@ int main(int argc,char** argv) try {
     const auto method=argc>3?number(argv[3],0,3):2;
     const bool scattered=argc>4?number(argv[4],0,1)!=0:true;
     const auto budget=argc>5?number(argv[5],1,UINT32_MAX):12'288;
-    const auto backend=argc>6?number(argv[6],0,5):0u;
+    const auto backend=argc>6?number(argv[6],0,6):0u;
     const auto pairs=argc>7?number(argv[7],1,50):0u;
     const auto order=static_cast<Compact::Order>(backend);
     require(argc<=8 && !(n%4000) && (method!=3 || backend>=4) &&

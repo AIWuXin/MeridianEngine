@@ -1,0 +1,29 @@
+implementation=67 headers=55 examples=18 sandbox=16 local_includes=297 installed=Core,Planet,Pixels,D3D11 result=PASS
+3: -- Rivergate A/B and restart passed. Artifacts: @build/first-build/evidence
+3/3 Test #3: SDK.restart ......................   Passed    0.64 sec
+
+100% tests passed, 0 tests failed out of 3
+
+Total Test time (real) =   0.97 sec
+consumer=first-build sdk=@build/sdk window=False result=PASS
+3: -- Rivergate A/B and restart passed. Artifacts: @build/relocated/evidence
+3/3 Test #3: SDK.restart ......................   Passed    0.64 sec
+
+100% tests passed, 0 tests failed out of 3
+
+Total Test time (real) =   0.97 sec
+consumer=relocated sdk=@build/relocated sdk window=True result=PASS
+3: -- Rivergate A/B and restart passed. Artifacts: @build/changed/evidence
+3/3 Test #3: SDK.restart ......................   Passed    0.67 sec
+
+100% tests passed, 0 tests failed out of 3
+
+Total Test time (real) =   0.96 sec
+consumer=changed sdk=@build/relocated sdk window=False result=PASS
+recipe=4 branch=A courier=5 completion=18
+recipe=4 branch=B courier=5 completion=30
+recipe=6 branch=A courier=5 completion=20
+recipe=6 branch=B courier=5 completion=36
+{"equal":true,"from":8,"records":103}
+sdk_files=68 changed=0 incompatible_recipe_rejected=1 resumed_bytes_equal=1
+isolation=@acceptance result=PASS

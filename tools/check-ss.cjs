@@ -164,7 +164,7 @@ function simulation(data,info) {
 function replay(data,info) {
   const h=data.row('ss_replay '),l=data.last;
   args(h,info.args.split(' '),'rows lanes days camera until grain flags town_lanes');
-  matches(h,{seed:464384013,reference_lanes:1,input:'bridge_cycle_v1',exhaustive:h.rows==='100000'?1:0});
+  matches(h,{seed:464384013,reference_lanes:info.oracle?+h.lanes:1,input:'bridge_cycle_v1',exhaustive:h.rows==='100000'?1:0});
   matches(l,{differences:0,steps:h.until});
   const n=number(l.steps);
   const cuts=new Set([0,100,101,110,1300,1301,n]);
@@ -250,8 +250,15 @@ function competition(data,info) {
 function observe(data,info) {
   const h=data.row('observe '),p=data.row('mode=paced '),t=data.row('paced_ticks=');
   const a=info.args.split(' '),n=number(h.days)*6000,head=data.row('mode=headless ');
-  args(h,a,'rows cities stress regions _ _ _ workshops local basins _ capital _ _ _ _ town_lanes grain flags days _ _ _ wall_publish audit_lanes recycle');
+  args(h,a,'rows cities stress regions _ _ _ workshops local basins _ capital _ _ _ _ town_lanes grain flags days _ _ _ wall_publish audit_lanes recycle _');
   matches(h,{seed:464384013,ticks:n});
+  assert.equal(+(h.placement??0),+(a[26]??0),'thread placement mismatch');
+  assert.ok([0,1,2].includes(+(h.placement??0)));
+  if (+h.placement) {
+    const m=[h.owner_mask,h.allocation_mask,h.drawing_mask].map(BigInt);
+    assert.ok(m[0]>0n && m[1]>0n && (+h.placement===1?m[2]>0n:m[2]===0n));
+    assert.ok(!(m[0]&m[1] || m[0]&m[2] || m[1]&m[2]),'overlapping thread placement');
+  }
   matches(head,{checked_ticks:n,lanes:1});
   if (h.rows==='30000000' && n===6000) matches(head,{digest:day.combined});
   const bytes=data.row('reference_bytes '),end=number(bytes['tick_'+n]);
@@ -352,7 +359,34 @@ function check({info,raw}) {
   const data=parse(raw);
   assert.match(data.lines.at(-1),/\bresult=PASS$/);
   assert.ok(Object.hasOwn(validate,info.program),'unknown program '+info.program);
+  const runtime=/ --runtime(?:-ss)?$/.test(info.args);
+  const oracle=info.args.endsWith(' --runtime-ss');
+  if (runtime) {
+    assert.ok(oracle?info.program==='replay':['replay','combined','observe'].includes(info.program));
+    info={...info,oracle,args:info.args.replace(/ --runtime(?:-ss)?$/,'')};
+  }
   const row=validate[info.program](data,info);
+  const registered=data.all('runtime_steps=');
+  if (runtime) {
+    const lens=info.args.split(' '),gpu=info.program==='observe';
+    const side=gpu?+lens[16]:row.side??+lens[7],lanes=gpu?+lens[15]:row.lanes;
+    const ticks=gpu?+lens[19]*6000:row.steps;
+    const scenes=gpu && +lens[2]===2?4:1;
+    assert.equal(registered.length,scenes,'runtime dispatches');
+    for (const [i,c] of registered.entries()) {
+      const resumes=gpu?Number(scenes===4 && i===2):info.program==='replay'?+data.last.reads:+lens[4];
+      matches(c,{runtime_steps:ticks,runtime_boundary:ticks,reattached:resumes,primary:lanes-side,independent:side,
+        joins:side?ticks:0,fallback_steps:0,system_10:ticks,system_20:ticks,system_30:ticks,system_40:ticks,system_50:ticks});
+      assert.ok(number(c.archive_schema)>0);
+    }
+    if (gpu) {
+      const restored=data.row('recovery_ms=');
+      assert.ok(number(restored.recovery_ms)>0);
+      matches(restored,{byte_equal:data.row('reference_bytes ').tick_110});
+    }
+    row.runtime=true;
+    row.oracle=oracle;
+  } else assert.equal(registered.length,0);
   return {label:info.name,program:info.program,wall:info.wall,cpu:info.cpu,
     peakMiB:Math.round(Math.max(info.peakBytes,Number(data.last.peak_working_set_bytes||0))/1048576),...row};
 }

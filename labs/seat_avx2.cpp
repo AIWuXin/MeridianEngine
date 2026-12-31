@@ -55,4 +55,24 @@ void SeatBlock::replace_separate(U32* front,U32* row,U32 quota,U32 key,U32& wors
     worst=top.rank;
     group=top.position;
 }
+
+// Once full, one leader lives only in the pool record. Its head is a
+// vacant zero. Reduce the old leader's children and the other groups in
+// parallel, without first writing a scalar into a vector about to be read.
+// Distinct ranks and at least 500 filled seats make the vacancy harmless.
+void SeatBlock::replace_detached(U32* front,U32* row,U32 quota,U32 key,U32& worst,U32& group) noexcept {
+    const auto child=maximum_index<width>(row);
+    const auto top=quota<=16*width?maximum_index<16>(front):
+                   quota<=32*width?maximum_index<32>(front):maximum_index<heads>(front);
+    if (child.rank>key) row[child.position]=key;
+    const auto candidate=std::max(key,child.rank);
+    if (candidate>=top.rank) {
+        worst=candidate;
+    } else {
+        front[group]=candidate;
+        front[top.position]=0;
+        worst=top.rank;
+        group=top.position;
+    }
+}
 } // namespace lab::allocation

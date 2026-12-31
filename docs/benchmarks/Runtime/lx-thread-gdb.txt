@@ -1,0 +1,124 @@
+proof=/var/tmp/meridian-san.FFFGXz7t test_only=1 sanitizer=thread
+FATAL: ThreadSanitizer: unexpected memory mapping 0x72ca1baae000-0x72ca1bf00000
+FATAL: ThreadSanitizer: unexpected memory mapping 0x732f7d2ae000-0x732f7d700000
+FATAL: ThreadSanitizer: unexpected memory mapping 0x745a798ae000-0x745a79d00000
+pre_main=tsan_allocator_mapping stack=meridian_runtime_test-4.txt
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/lib/x86_64-linux-gnu/libthread_db.so.1".
+runtime barriers=25 schedules=3 stable=1 overlap=1 invalid_views=0 result=PASS
+[Inferior 1 (process 2135) exited normally]
+test=./build/meridian_runtime_test attempts=5 result=PASS
+FATAL: ThreadSanitizer: unexpected memory mapping 0x789a01cae000-0x789a02100000
+pre_main=tsan_allocator_mapping stack=meridian_entities_test-2.txt
+FATAL: ThreadSanitizer: unexpected memory mapping 0x75692f0ae000-0x75692f500000
+FATAL: ThreadSanitizer: unexpected memory mapping 0x70a12b8ae000-0x70a12bd00000
+FATAL: ThreadSanitizer: unexpected memory mapping 0x75e22aeae000-0x75e22b300000
+FATAL: ThreadSanitizer: unexpected memory mapping 0x70d0c80ae000-0x70d0c8500000
+FATAL: ThreadSanitizer: unexpected memory mapping 0x77dbd4aae000-0x77dbd4f00000
+FATAL: ThreadSanitizer: unexpected memory mapping 0x7472b40ae000-0x7472b4500000
+FATAL: ThreadSanitizer: unexpected memory mapping 0x7ce1540ae000-0x7ce154500000
+FATAL: ThreadSanitizer: unexpected memory mapping 0x75c7ae0ae000-0x75c7ae500000
+FATAL: ThreadSanitizer: unexpected memory mapping 0x7c56fd6ae000-0x7c56fdb00000
+FATAL: ThreadSanitizer: unexpected memory mapping 0x766c544ae000-0x766c54900000
+FATAL: ThreadSanitizer: unexpected memory mapping 0x7cd4650ae000-0x7cd465500000
+FATAL: ThreadSanitizer: unexpected memory mapping 0x7745198ae000-0x774519d00000
+FATAL: ThreadSanitizer: unexpected memory mapping 0x77a83bcae000-0x77a83c100000
+FATAL: ThreadSanitizer: unexpected memory mapping 0x7303316ae000-0x730331b00000
+FATAL: ThreadSanitizer: unexpected memory mapping 0x7212a8eae000-0x7212a9300000
+FATAL: ThreadSanitizer: unexpected memory mapping 0x713edb2ae000-0x713edb700000
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/lib/x86_64-linux-gnu/libthread_db.so.1".
+[Inferior 1 (process 2731) exited normally]
+test=./build/meridian_entities_test attempts=19 result=PASS
+FATAL: ThreadSanitizer: unexpected memory mapping 0x705a13cae000-0x705a14100000
+FATAL: ThreadSanitizer: unexpected memory mapping 0x7c6d5c0ae000-0x7c6d5c500000
+FATAL: ThreadSanitizer: unexpected memory mapping 0x751db4aae000-0x751db4f00000
+FATAL: ThreadSanitizer: unexpected memory mapping 0x7947df8ae000-0x7947dfd00000
+FATAL: ThreadSanitizer: unexpected memory mapping 0x77c411eae000-0x77c412300000
+FATAL: ThreadSanitizer: unexpected memory mapping 0x76577a0ae000-0x76577a500000
+FATAL: ThreadSanitizer: unexpected memory mapping 0x751be6aae000-0x751be6f00000
+FATAL: ThreadSanitizer: unexpected memory mapping 0x7108bfaae000-0x7108bff00000
+FATAL: ThreadSanitizer: unexpected memory mapping 0x7429322ae000-0x742932700000
+FATAL: ThreadSanitizer: unexpected memory mapping 0x74f2a0eae000-0x74f2a1300000
+FATAL: ThreadSanitizer: unexpected memory mapping 0x7ded4a2ae000-0x7ded4a700000
+FATAL: ThreadSanitizer: unexpected memory mapping 0x702a5c6ae000-0x702a5cb00000
+FATAL: ThreadSanitizer: unexpected memory mapping 0x716ec8aae000-0x716ec8f00000
+pre_main=tsan_allocator_mapping stack=meridian_road_network_test-14.txt
+FATAL: ThreadSanitizer: unexpected memory mapping 0x752f3e0ae000-0x752f3e500000
+FATAL: ThreadSanitizer: unexpected memory mapping 0x7450670ae000-0x745067500000
+FATAL: ThreadSanitizer: unexpected memory mapping 0x78ab59cae000-0x78ab5a100000
+FATAL: ThreadSanitizer: unexpected memory mapping 0x7895ac2ae000-0x7895ac700000
+FATAL: ThreadSanitizer: unexpected memory mapping 0x798cf5aae000-0x798cf5f00000
+FATAL: ThreadSanitizer: unexpected memory mapping 0x76047eaae000-0x76047ef00000
+FATAL: ThreadSanitizer: unexpected memory mapping 0x7a8769cae000-0x7a876a100000
+pre_main=tsan_allocator_mapping stack=meridian_road_network_test-22.txt
+FATAL: ThreadSanitizer: unexpected memory mapping 0x723bafeae000-0x723bb0300000
+pre_main=tsan_allocator_mapping stack=meridian_road_network_test-24.txt
+FATAL: ThreadSanitizer: unexpected memory mapping 0x77d9160ae000-0x77d916500000
+FATAL: ThreadSanitizer: unexpected memory mapping 0x7244d78ae000-0x7244d7d00000
+FATAL: ThreadSanitizer: unexpected memory mapping 0x74d9e06ae000-0x74d9e0b00000
+FATAL: ThreadSanitizer: unexpected memory mapping 0x7288652ae000-0x728865700000
+FATAL: ThreadSanitizer: unexpected memory mapping 0x7481a2cae000-0x7481a3100000
+FATAL: ThreadSanitizer: unexpected memory mapping 0x7425558ae000-0x742555d00000
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/lib/x86_64-linux-gnu/libthread_db.so.1".
+[Inferior 1 (process 3618) exited normally]
+test=./build/meridian_road_network_test attempts=31 result=PASS
+FATAL: ThreadSanitizer: unexpected memory mapping 0x7c530daae000-0x7c530df00000
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/lib/x86_64-linux-gnu/libthread_db.so.1".
+[Inferior 1 (process 3680) exited normally]
+test=./build/meridian_spatial_queries_test attempts=2 result=PASS
+FATAL: ThreadSanitizer: unexpected memory mapping 0x729f236ae000-0x729f23b00000
+FATAL: ThreadSanitizer: unexpected memory mapping 0x7314084ae000-0x731408900000
+FATAL: ThreadSanitizer: unexpected memory mapping 0x72f3b54ae000-0x72f3b5900000
+FATAL: ThreadSanitizer: unexpected memory mapping 0x758cc36ae000-0x758cc3b00000
+FATAL: ThreadSanitizer: unexpected memory mapping 0x7014146ae000-0x701414b00000
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/lib/x86_64-linux-gnu/libthread_db.so.1".
+[Inferior 1 (process 3862) exited normally]
+test=./build/meridian_scheduled_test attempts=6 result=PASS
+FATAL: ThreadSanitizer: unexpected memory mapping 0x7c1000cae000-0x7c1001100000
+FATAL: ThreadSanitizer: unexpected memory mapping 0x70eb942ae000-0x70eb94700000
+FATAL: ThreadSanitizer: unexpected memory mapping 0x737d37cae000-0x737d38100000
+FATAL: ThreadSanitizer: unexpected memory mapping 0x746d1eaae000-0x746d1ef00000
+FATAL: ThreadSanitizer: unexpected memory mapping 0x723a962ae000-0x723a96700000
+FATAL: ThreadSanitizer: unexpected memory mapping 0x7636220ae000-0x763622500000
+FATAL: ThreadSanitizer: unexpected memory mapping 0x7c62250ae000-0x7c6225500000
+FATAL: ThreadSanitizer: unexpected memory mapping 0x7179972ae000-0x717997700000
+FATAL: ThreadSanitizer: unexpected memory mapping 0x71d0132ae000-0x71d013700000
+FATAL: ThreadSanitizer: unexpected memory mapping 0x79e7ebaae000-0x79e7ebf00000
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/lib/x86_64-linux-gnu/libthread_db.so.1".
+[Inferior 1 (process 4229) exited normally]
+test=./build/meridian_paged_test attempts=11 result=PASS
+FATAL: ThreadSanitizer: unexpected memory mapping 0x709f104ae000-0x709f10900000
+FATAL: ThreadSanitizer: unexpected memory mapping 0x7831fa6ae000-0x7831fab00000
+FATAL: ThreadSanitizer: unexpected memory mapping 0x7aa66eaae000-0x7aa66ef00000
+FATAL: ThreadSanitizer: unexpected memory mapping 0x7dfb57eae000-0x7dfb58300000
+FATAL: ThreadSanitizer: unexpected memory mapping 0x7056446ae000-0x705644b00000
+FATAL: ThreadSanitizer: unexpected memory mapping 0x7d696e0ae000-0x7d696e500000
+FATAL: ThreadSanitizer: unexpected memory mapping 0x741c558ae000-0x741c55d00000
+FATAL: ThreadSanitizer: unexpected memory mapping 0x7d60a98ae000-0x7d60a9d00000
+FATAL: ThreadSanitizer: unexpected memory mapping 0x791d3daae000-0x791d3df00000
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/lib/x86_64-linux-gnu/libthread_db.so.1".
+steps=10 serial_and_parallel_equal=1 result=PASS
+[Inferior 1 (process 4521) exited normally]
+test=./app-build/registration attempts=10 result=PASS
+FATAL: ThreadSanitizer: unexpected memory mapping 0x7a4134aae000-0x7a4134f00000
+pre_main=tsan_allocator_mapping stack=river_checks-2.txt
+FATAL: ThreadSanitizer: unexpected memory mapping 0x794c42aae000-0x794c42f00000
+FATAL: ThreadSanitizer: unexpected memory mapping 0x7d699c0ae000-0x7d699c500000
+FATAL: ThreadSanitizer: unexpected memory mapping 0x72e9072ae000-0x72e907700000
+FATAL: ThreadSanitizer: unexpected memory mapping 0x78c11c4ae000-0x78c11c900000
+FATAL: ThreadSanitizer: unexpected memory mapping 0x7807278ae000-0x780727d00000
+FATAL: ThreadSanitizer: unexpected memory mapping 0x7662b1eae000-0x7662b2300000
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/lib/x86_64-linux-gnu/libthread_db.so.1".
+branch=A tracked=5 arrived=13 started=14 completed=18 bread=6
+branch=B tracked=5 arrived=23 started=26 completed=30 bread=6
+stepwise=1 reload=1 parallel=1 ledger=1 stock_contest=1 opposite_task_completion=1 deletion=1 simultaneous_completion=1 result=PASS
+[Inferior 1 (process 4771) exited normally]
+test=./app-build/river_checks attempts=9 result=PASS
+sanitizer=thread result=PASS

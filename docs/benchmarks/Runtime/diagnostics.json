@@ -1,0 +1,162 @@
+{
+  "version": "0.3.0+runtime.1",
+  "scene": "rivergate",
+  "seed": 464384013,
+  "start": 2,
+  "end": 6000,
+  "lanes": 1,
+  "batch": 1,
+  "timings": "advance_with_diagnostics, wall milliseconds",
+  "pairs": 5,
+  "canonical_sha256": "f7067d0bec6a41b6012b899b0e4baf40f007f2005b9d85c9cad9163f6f747b51",
+  "equal_archives": 20,
+  "stats": {
+    "clock": {
+      "ms": 80.8386,
+      "median_ms": 16.1173,
+      "hz": 370986.13781040243,
+      "elapsed_ratio": 1
+    },
+    "timing": {
+      "ms": 92.5646,
+      "median_ms": 18.5285,
+      "hz": 323989.94864127325,
+      "elapsed_ratio": 1.145054466554344
+    },
+    "filtered": {
+      "ms": 252.2104,
+      "median_ms": 49.6045,
+      "hz": 118908.65721635587,
+      "elapsed_ratio": 3.1199253821812847
+    },
+    "full": {
+      "ms": 246.4646,
+      "median_ms": 49.2575,
+      "hz": 121680.76064473357,
+      "elapsed_ratio": 3.0488479513499738
+    }
+  },
+  "samples": [
+    {
+      "pair": 1,
+      "mode": "clock",
+      "elapsed_ms": 16.2984
+    },
+    {
+      "pair": 1,
+      "mode": "timing",
+      "elapsed_ms": 18.3882
+    },
+    {
+      "pair": 1,
+      "mode": "filtered",
+      "elapsed_ms": 49.6045,
+      "trace_bytes": 2764958,
+      "trace_records": 6007
+    },
+    {
+      "pair": 1,
+      "mode": "full",
+      "elapsed_ms": 49.6361,
+      "trace_bytes": 2778256,
+      "trace_records": 6071
+    },
+    {
+      "pair": 2,
+      "mode": "full",
+      "elapsed_ms": 49.2575,
+      "trace_bytes": 2778256,
+      "trace_records": 6071
+    },
+    {
+      "pair": 2,
+      "mode": "filtered",
+      "elapsed_ms": 48.9804,
+      "trace_bytes": 2764958,
+      "trace_records": 6007
+    },
+    {
+      "pair": 2,
+      "mode": "timing",
+      "elapsed_ms": 18.3827
+    },
+    {
+      "pair": 2,
+      "mode": "clock",
+      "elapsed_ms": 16.1056
+    },
+    {
+      "pair": 3,
+      "mode": "clock",
+      "elapsed_ms": 15.8833
+    },
+    {
+      "pair": 3,
+      "mode": "timing",
+      "elapsed_ms": 18.6947
+    },
+    {
+      "pair": 3,
+      "mode": "filtered",
+      "elapsed_ms": 54.4637,
+      "trace_bytes": 2764958,
+      "trace_records": 6007
+    },
+    {
+      "pair": 3,
+      "mode": "full",
+      "elapsed_ms": 48.873,
+      "trace_bytes": 2778256,
+      "trace_records": 6071
+    },
+    {
+      "pair": 4,
+      "mode": "full",
+      "elapsed_ms": 49.6934,
+      "trace_bytes": 2778256,
+      "trace_records": 6071
+    },
+    {
+      "pair": 4,
+      "mode": "filtered",
+      "elapsed_ms": 48.898,
+      "trace_bytes": 2764958,
+      "trace_records": 6007
+    },
+    {
+      "pair": 4,
+      "mode": "timing",
+      "elapsed_ms": 18.5705
+    },
+    {
+      "pair": 4,
+      "mode": "clock",
+      "elapsed_ms": 16.434
+    },
+    {
+      "pair": 5,
+      "mode": "clock",
+      "elapsed_ms": 16.1173
+    },
+    {
+      "pair": 5,
+      "mode": "timing",
+      "elapsed_ms": 18.5285
+    },
+    {
+      "pair": 5,
+      "mode": "filtered",
+      "elapsed_ms": 50.2638,
+      "trace_bytes": 2764958,
+      "trace_records": 6007
+    },
+    {
+      "pair": 5,
+      "mode": "full",
+      "elapsed_ms": 49.0046,
+      "trace_bytes": 2778256,
+      "trace_records": 6071
+    }
+  ],
+  "result": "PASS"
+}

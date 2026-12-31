@@ -1,0 +1,18 @@
+phase=initial edits=100000 live=100000 extent=100000 pages=49 serial_pages=49 reused=0 ms=3.2117 per_s=31136158.4208
+process working_set_bytes=13459456 peak_working_set_bytes=16539648 private_bytes=6328320
+round=1 held_versions=2
+phase=replace edits=2000 live=100000 extent=100000 pages=49 serial_pages=50 reused=1000 ms=1.8354 per_s=1089680.7235
+process working_set_bytes=17670144 peak_working_set_bytes=17670144 private_bytes=10608640
+round=100 held_versions=2
+phase=replace edits=2000 live=100000 extent=100000 pages=49 serial_pages=50 reused=1000 ms=1.0491 per_s=1906395.9584
+process working_set_bytes=18432000 peak_working_set_bytes=18636800 private_bytes=11567104
+round=200 held_versions=2
+phase=replace edits=2000 live=100000 extent=100000 pages=49 serial_pages=50 reused=1000 ms=0.2886 per_s=6930006.9300
+process working_set_bytes=18345984 peak_working_set_bytes=18825216 private_bytes=11640832
+round=300 held_versions=2
+phase=replace edits=2000 live=100000 extent=100000 pages=49 serial_pages=50 reused=1000 ms=0.2880 per_s=6944444.4444
+process working_set_bytes=17985536 peak_working_set_bytes=18825216 private_bytes=10788864
+replace n=300 mean_ms=0.792443 p50_ms=1.029900 p95_ms=1.379400 p99_ms=1.609400 max_ms=1.866900 worst_index=19
+operations=600000 rounds=300 stale_hits=0 wall_ms=272.297900 operations_per_s=2203469.068252
+process working_set_bytes=14807040 peak_working_set_bytes=18825216 private_bytes=7675904
+scenario=churn elapsed_ms=276.560000 result=PASS

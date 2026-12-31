@@ -151,7 +151,9 @@ int main() {
                 invalid=image;
                 auto values=invalid.workshops->state.snapshot();
                 values.rows[0]={89,89,0};
-                invalid.workshops->state=Meters(values.rows,values.now).freeze();
+                WorkClock corrupted;
+                corrupted.install(Meters(values.rows,values.now));
+                invalid.workshops->state=corrupted.freeze();
                 THROWS_AS(std::runtime_error,restore(bytes(invalid)));
             }
         }

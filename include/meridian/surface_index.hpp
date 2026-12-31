@@ -27,14 +27,24 @@ struct Sight {
 struct QueryStats {
     std::uint64_t nodes{},tested{},matched{};
 };
+struct NearestAnchor {
+    std::uint64_t id;
+    double arc_m;
+    bool operator==(const NearestAnchor&) const=default;
+};
+// A closed cap on the unit sphere. Normal is normalized by the query.
+// For example, a geodesic polygon uses inward edge normals and minimum=0.
+struct SurfacePlane { Vec normal; double minimum=0; };
 
 // Immutable spatial version. Queries from multiple threads may share a
 // version, using separate output vectors. Patches reuse the main tree and
 // rebuild only the sparse overlay. Fold patches on a loader thread with
-// compacted(). Results always have ascending stable ids, even after folding.
+// compacted(). Except for nearest(), results have ascending stable ids.
 class SurfaceIndex {
 public:
-    explicit SurfaceIndex(std::vector<Anchor> entries={});
+    explicit SurfaceIndex(std::vector<Anchor> entries={},std::uint64_t revision=0);
+    // Each nonempty edit increments the revision. Compaction preserves it.
+    [[nodiscard]] std::uint64_t revision() const noexcept;
     [[nodiscard]] std::size_t size() const noexcept;
     [[nodiscard]] std::size_t pending_edits() const noexcept;
     [[nodiscard]] std::size_t bytes() const noexcept;
@@ -50,6 +60,13 @@ public:
     // Arc distance to the ground anchor, independent of height or symbol size.
     QueryStats nearby(Vec direction,double arc_m,double planet_radius_m,
                       std::uint32_t mask,std::vector<std::uint64_t>& out) const;
+    // Increasing squared unit chord (monotone in arc distance), then id.
+    QueryStats nearest(Vec direction,std::size_t k,double planet_radius_m,
+                       std::uint32_t mask,std::vector<NearestAnchor>& out) const;
+    // Intersection of dot(unit(normal), direction) >= minimum for each
+    // plane. Includes boundaries within 2e-15. An empty list selects all.
+    QueryStats region(std::span<const SurfacePlane> planes,std::uint32_t mask,
+                      std::vector<std::uint64_t>& out) const;
 private:
     struct Impl;
     explicit SurfaceIndex(std::shared_ptr<const Impl> impl);

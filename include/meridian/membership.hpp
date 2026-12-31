@@ -65,6 +65,8 @@ public:
         [[nodiscard]] MembershipState snapshot() const { return {groups_,slots_.flatten()}; }
     };
     [[nodiscard]] Frozen freeze() const;
+    // Copy the reverse index and share slot pages for a staged transaction.
+    [[nodiscard]] Membership branch() const;
     [[nodiscard]] std::uint64_t detached_bytes(const Frozen& base) const noexcept;
     [[nodiscard]] Assignment at(std::uint32_t slot) const;
     [[nodiscard]] GroupId owner(Handle h) const noexcept;

@@ -602,6 +602,36 @@ void Transit::change(LinkId id, Passage passage) {
     p.reconsider(id,before,passage);
 }
 
+std::size_t Transit::revise(LinkId id,Passage passage,Transit* extension,
+                            std::span<const std::uint8_t> affected) {
+    auto& p=*impl_;
+    const auto before=p.pending.size();
+    // No active-trip scan. Stage any allocation before detaching queues.
+    std::size_t reserve=before+p.blocked.size();
+    for (auto edge:p.active)
+        if (affected[p.graph.links()[edge].from]) reserve+=p.lanes[edge].queue.size();
+    p.pending.reserve(reserve);
+    if (extension) {
+        auto& next=*extension->impl_;
+        for (std::size_t i=0;i<p.lanes.size();++i) {
+            next.lanes[i]=std::move(p.lanes[i]);
+            next.demand[i]=p.demand[i];
+        }
+        p.swap_routes(next);
+        p.lanes.swap(next.lanes);
+        p.demand.swap(next.demand);
+    } else p.graph.change(id,passage);
+    for (auto edge:p.active) if (affected[p.graph.links()[edge].from])
+        p.lanes[edge].queue.extract([](Index){return true;},[&](Index i){p.replan(i);});
+    std::size_t keep=0;
+    for (auto i:p.blocked) {
+        if (affected[p.slots[i].node]) p.replan(i);
+        else p.blocked[keep++]=i;
+    }
+    p.blocked.resize(keep);
+    return p.pending.size()-before;
+}
+
 bool Transit::exchange_passages(Transit& prepared) {
     if (this==&prepared || !impl_ || !prepared.impl_) return false;
     auto& p=*impl_;

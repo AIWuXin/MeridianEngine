@@ -1,5 +1,8 @@
 cmake_minimum_required(VERSION 3.22)
-project(MeridianEngine VERSION 0.3.0 LANGUAGES CXX)
+if(POLICY CMP0141)
+    cmake_policy(SET CMP0141 NEW)
+endif()
+project(MeridianEngine VERSION 0.4.0 LANGUAGES CXX)
 
 include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
@@ -10,10 +13,23 @@ option(MERIDIAN_BUILD_LABS "Build repeatable performance experiments" ${PROJECT_
 option(MERIDIAN_STRICT "Treat warnings as errors in this project" OFF)
 option(MERIDIAN_ROUTE_SIMD "Build optional vectorized route label scans" ON)
 
+# The installed static libraries must not need the build machine's
+# compiler PDB. CMake < 3.25 and older caches put /Zi directly in flags.
+if(MSVC)
+    foreach(flags IN ITEMS CMAKE_CXX_FLAGS_DEBUG CMAKE_CXX_FLAGS_RELWITHDEBINFO)
+        string(REPLACE "/Zi" "/Z7" ${flags} "${${flags}}")
+    endforeach()
+endif()
+
 function(meridian_compile target)
     set_target_properties(${target} PROPERTIES CXX_EXTENSIONS OFF)
     target_compile_features(${target} PUBLIC cxx_std_20)
     if(MSVC)
+        get_target_property(kind ${target} TYPE)
+        if(kind STREQUAL "STATIC_LIBRARY" AND POLICY CMP0141)
+            set_property(TARGET ${target} PROPERTY MSVC_DEBUG_INFORMATION_FORMAT
+                "$<$<CONFIG:Debug,RelWithDebInfo>:Embedded>")
+        endif()
         target_compile_options(${target} PRIVATE /W4 /permissive- /utf-8 /EHsc /Zc:__cplusplus
             $<$<BOOL:${MERIDIAN_STRICT}>:/WX>)
     else()
@@ -40,6 +56,8 @@ add_library(meridian_core STATIC
     src/calendar.cpp
     src/cadence.cpp
     src/membership.cpp
+    src/entities.cpp
+    src/road_network.cpp
     src/matching.cpp
     src/apportion.cpp
     src/accrual.cpp
@@ -49,6 +67,7 @@ add_library(meridian_core STATIC
     src/site_plan.cpp
     src/site_view.cpp
     src/executor.cpp
+    src/runtime.cpp
     src/deadline.cpp
     src/routes.cpp
     src/region_routes.cpp
@@ -94,6 +113,8 @@ meridian_headers(meridian_core
         include/meridian/calendar.hpp
         include/meridian/cadence.hpp
         include/meridian/membership.hpp
+        include/meridian/entities.hpp
+        include/meridian/road_network.hpp
         include/meridian/matching.hpp
         include/meridian/apportion.hpp
         include/meridian/scheduled.hpp
@@ -102,6 +123,9 @@ meridian_headers(meridian_core
         include/meridian/accrual.hpp
         include/meridian/meters.hpp
         include/meridian/executor.hpp
+        include/meridian/runtime.hpp
+        include/meridian/periodic_meters.hpp
+        include/meridian/renewal_wheel.hpp
         include/meridian/deadline.hpp
         include/meridian/table.hpp
         include/meridian/cow_block.hpp
@@ -178,6 +202,10 @@ if(BUILD_TESTING)
     meridian_test(event_order Core)
     meridian_test(sorting Core)
     meridian_test(foundation Core)
+    meridian_test(runtime Core)
+    meridian_test(entities Core)
+    meridian_test(road_network Core)
+    set_tests_properties(Core.runtime Core.entities PROPERTIES TIMEOUT 60)
     meridian_test(calendar Core)
     meridian_test(regions Core)
     meridian_test(paged_array Core)
@@ -229,6 +257,7 @@ if(BUILD_TESTING)
     target_link_libraries(meridian_access_codec_test PRIVATE Meridian::Core)
     meridian_test(corridor_graph Planet)
     meridian_test(surface Planet)
+    meridian_test(spatial_queries Planet)
     meridian_test(surface_totals Planet)
     meridian_test(surface_layer Planet)
     meridian_test(tiles Planet)
@@ -275,6 +304,7 @@ if(MERIDIAN_BUILD_LABS)
         endforeach()
     endif()
     meridian_lab(scale)
+    meridian_lab(entity_bench Meridian::Planet)
     meridian_lab(meters)
     meridian_lab(forecast)
     meridian_lab(work_orders)
@@ -290,11 +320,12 @@ if(MERIDIAN_BUILD_LABS)
         add_test(NAME Labs.competition_wide COMMAND meridian_competition 40000 4 2 1 1 3)
         add_test(NAME Labs.competition_packed COMMAND meridian_competition 40000 4 2 1 1 4)
         add_test(NAME Labs.competition_separate COMMAND meridian_competition 40000 4 2 1 1 5)
+        add_test(NAME Labs.competition_detached COMMAND meridian_competition 80000 4 3 1 1 6 2)
         add_test(NAME Labs.competition_recycle COMMAND meridian_competition 40000 4 3 1 1 5 2)
         add_test(NAME Labs.competition_recycle_local COMMAND meridian_competition 20000 3 3 0 1 4)
         set_tests_properties(Labs.competition_local Labs.competition_scattered Labs.competition_blocks
             Labs.competition_simd Labs.competition_wide Labs.competition_packed
-            Labs.competition_separate Labs.competition_recycle Labs.competition_recycle_local
+            Labs.competition_separate Labs.competition_detached Labs.competition_recycle Labs.competition_recycle_local
             PROPERTIES TIMEOUT 90)
     endif()
     meridian_lab(choices)
@@ -368,7 +399,12 @@ if(MERIDIAN_BUILD_LABS)
             add_test(NAME Labs.replay COMMAND meridian_replay 100000 4 1 2 260 ${optimized})
             add_test(NAME Labs.replay_restart COMMAND ${CMAKE_COMMAND}
                 -DREPLAY=$<TARGET_FILE:meridian_replay> -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/replay_restart.cmake ${optimized})
-            set_tests_properties(Labs.replay Labs.replay_restart PROPERTIES TIMEOUT 180 LABELS integration)
+            add_test(NAME Labs.runtime_restart COMMAND ${CMAKE_COMMAND}
+                -DREPLAY=$<TARGET_FILE:meridian_replay> -DRESTART_MODE=--runtime
+                -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/replay_restart.cmake ${optimized})
+            add_test(NAME Labs.runtime_replay COMMAND meridian_replay 600000 4 1 2 260 8 37 2 --runtime-ss ${optimized})
+            set_tests_properties(Labs.replay Labs.replay_restart Labs.runtime_restart Labs.runtime_replay
+                PROPERTIES TIMEOUT 180 LABELS integration)
             add_test(NAME Labs.revisit COMMAND meridian_revisit 600000 0 2 1 2 1 6000 6100 11999 ${optimized})
             set_tests_properties(Labs.revisit PROPERTIES TIMEOUT 240 LABELS integration)
             add_test(NAME Labs.networks COMMAND meridian_networks 4 1600 4 900 1 ${optimized})

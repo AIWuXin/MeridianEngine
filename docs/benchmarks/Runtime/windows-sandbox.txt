@@ -1,0 +1,124 @@
+implementation=67 headers=55 examples=18 sandbox=16 local_includes=297 installed=Core,Planet,Pixels,D3D11 result=PASS
+UpdateCTestConfiguration  from :@run/acceptance/first-build/DartConfiguration.tcl
+Parse Config file:@run/acceptance/first-build/DartConfiguration.tcl
+Test project @run/acceptance/first-build
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 1
+    Start 1: SDK.registration
+
+1: Test command: @run/acceptance/first-build/Release/registration.exe
+1: Working Directory: @run/acceptance/first-build
+1: Test timeout computed to be: 20
+1: steps=10 serial_and_parallel_equal=1 result=PASS
+1/3 Test #1: SDK.registration .................   Passed    0.12 sec
+test 2
+    Start 2: SDK.world
+
+2: Test command: @run/acceptance/first-build/Release/river_checks.exe "@run/acceptance/Rivergate/inputs"
+2: Working Directory: @run/acceptance/first-build
+2: Test timeout computed to be: 60
+2: branch=A tracked=5 arrived=13 started=14 completed=18 bread=6
+2: branch=B tracked=5 arrived=23 started=26 completed=30 bread=6
+2: stepwise=1 reload=1 parallel=1 ledger=1 stock_contest=1 opposite_task_completion=1 deletion=1 simultaneous_completion=1 result=PASS
+2/3 Test #2: SDK.world ........................   Passed    0.15 sec
+test 3
+    Start 3: SDK.restart
+
+3: Test command: @cmake "-DCLI=@run/acceptance/first-build/Release/rivergate.exe" "-DOUT=@run/acceptance/first-build/evidence" "-DLOGS=@run/acceptance/Rivergate/inputs" "-P" "@run/acceptance/Rivergate/replay.cmake"
+3: Working Directory: @run/acceptance/first-build
+3: Test timeout computed to be: 60
+3: -- Rivergate A/B and restart passed. Artifacts: @run/acceptance/first-build/evidence
+3/3 Test #3: SDK.restart ......................   Passed    0.61 sec
+
+100% tests passed, 0 tests failed out of 3
+
+Total Test time (real) =   0.94 sec
+UpdateCTestConfiguration  from :@run/acceptance/relocated/DartConfiguration.tcl
+Parse Config file:@run/acceptance/relocated/DartConfiguration.tcl
+Test project @run/acceptance/relocated
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 1
+    Start 1: SDK.registration
+
+1: Test command: @run/acceptance/relocated/Release/registration.exe
+1: Working Directory: @run/acceptance/relocated
+1: Test timeout computed to be: 20
+1: steps=10 serial_and_parallel_equal=1 result=PASS
+1/3 Test #1: SDK.registration .................   Passed    0.11 sec
+test 2
+    Start 2: SDK.world
+
+2: Test command: @run/acceptance/relocated/Release/river_checks.exe "@run/acceptance/Rivergate/inputs"
+2: Working Directory: @run/acceptance/relocated
+2: Test timeout computed to be: 60
+2: branch=A tracked=5 arrived=13 started=14 completed=18 bread=6
+2: branch=B tracked=5 arrived=23 started=26 completed=30 bread=6
+2: stepwise=1 reload=1 parallel=1 ledger=1 stock_contest=1 opposite_task_completion=1 deletion=1 simultaneous_completion=1 result=PASS
+2/3 Test #2: SDK.world ........................   Passed    0.10 sec
+test 3
+    Start 3: SDK.restart
+
+3: Test command: @cmake "-DCLI=@run/acceptance/relocated/Release/rivergate.exe" "-DOUT=@run/acceptance/relocated/evidence" "-DLOGS=@run/acceptance/Rivergate/inputs" "-P" "@run/acceptance/Rivergate/replay.cmake"
+3: Working Directory: @run/acceptance/relocated
+3: Test timeout computed to be: 60
+3: -- Rivergate A/B and restart passed. Artifacts: @run/acceptance/relocated/evidence
+3/3 Test #3: SDK.restart ......................   Passed    0.52 sec
+
+100% tests passed, 0 tests failed out of 3
+
+Total Test time (real) =   0.79 sec
+UpdateCTestConfiguration  from :@run/acceptance/changed/DartConfiguration.tcl
+Parse Config file:@run/acceptance/changed/DartConfiguration.tcl
+Test project @run/acceptance/changed
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 1
+    Start 1: SDK.registration
+
+1: Test command: @run/acceptance/changed/Release/registration.exe
+1: Working Directory: @run/acceptance/changed
+1: Test timeout computed to be: 20
+1: steps=10 serial_and_parallel_equal=1 result=PASS
+1/3 Test #1: SDK.registration .................   Passed    0.15 sec
+test 2
+    Start 2: SDK.world
+
+2: Test command: @run/acceptance/changed/Release/river_checks.exe "@run/acceptance/changed-source/inputs"
+2: Working Directory: @run/acceptance/changed
+2: Test timeout computed to be: 60
+2: branch=A tracked=5 arrived=13 started=14 completed=20 bread=6
+2: branch=B tracked=5 arrived=23 started=30 completed=36 bread=6
+2: stepwise=1 reload=1 parallel=1 ledger=1 stock_contest=1 opposite_task_completion=1 deletion=1 simultaneous_completion=1 result=PASS
+2/3 Test #2: SDK.world ........................   Passed    0.16 sec
+test 3
+    Start 3: SDK.restart
+
+3: Test command: @cmake "-DCLI=@run/acceptance/changed/Release/rivergate.exe" "-DOUT=@run/acceptance/changed/evidence" "-DLOGS=@run/acceptance/changed-source/inputs" "-P" "@run/acceptance/changed-source/replay.cmake"
+3: Working Directory: @run/acceptance/changed
+3: Test timeout computed to be: 60
+3: -- Rivergate A/B and restart passed. Artifacts: @run/acceptance/changed/evidence
+3/3 Test #3: SDK.restart ......................   Passed    0.54 sec
+
+100% tests passed, 0 tests failed out of 3
+
+Total Test time (real) =   0.90 sec
+recipe=4 branch=A courier=5 completion=18
+recipe=4 branch=B courier=5 completion=30
+recipe=6 branch=A courier=5 completion=20
+recipe=6 branch=B courier=5 completion=36
+sdk_files=68 changed=0 incompatible_recipe_rejected=1 resumed_bytes_equal=1
+rivergate: unsupported runtime archive or rules

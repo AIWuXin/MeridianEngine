@@ -1,0 +1,19 @@
+proof=/var/tmp/meridian-san.FFFGXz7t sanitizer=thread
+FATAL: ThreadSanitizer: unexpected memory mapping 0x72413c6ae000-0x72413cb00000
+FATAL: ThreadSanitizer: unexpected memory mapping 0x769ab48ae000-0x769ab4d00000
+FATAL: ThreadSanitizer: unexpected memory mapping 0x7db0944ae000-0x7db094900000
+FATAL: ThreadSanitizer: unexpected memory mapping 0x709d674ae000-0x709d67900000
+FATAL: ThreadSanitizer: unexpected memory mapping 0x7d6e180ae000-0x7d6e18500000
+FATAL: ThreadSanitizer: unexpected memory mapping 0x754933eae000-0x754934300000
+FATAL: ThreadSanitizer: unexpected memory mapping 0x7475bfcae000-0x7475c0100000
+FATAL: ThreadSanitizer: unexpected memory mapping 0x79118faae000-0x79118ff00000
+FATAL: ThreadSanitizer: unexpected memory mapping 0x73c66feae000-0x73c670300000
+FATAL: ThreadSanitizer: unexpected memory mapping 0x77d54b6ae000-0x77d54bb00000
+FATAL: ThreadSanitizer: unexpected memory mapping 0x77e9594ae000-0x77e959900000
+FATAL: ThreadSanitizer: unexpected memory mapping 0x7085356ae000-0x708535b00000
+FATAL: ThreadSanitizer: unexpected memory mapping 0x76cef9cae000-0x76cefa100000
+FATAL: ThreadSanitizer: unexpected memory mapping 0x79377feae000-0x793780300000
+runtime barriers=25 schedules=3 stable=1 overlap=1 invalid_views=0 result=PASS
+test=./build/meridian_runtime_test attempts=15 result=PASS
+FATAL: ThreadSanitizer: unexpected memory mapping 0x7552452ae000-0x755245700000
+tools/runtime-sanitizers.sh: line 29:  1077 Segmentation fault      (core dumped) "$@" > "$log" 2>&1

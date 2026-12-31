@@ -37,9 +37,9 @@ std::string canonical(const Scenario::Frozen& image) {
     w.finish();
     return raw.str();
 }
-void phase_barriers() {
+void phase_barriers(bool registered) {
     THROWS_AS(std::runtime_error,Execution(4,4));
-    Execution dispatch(4,2);
+    Execution dispatch(4,2,registered);
     Executor serial(1);
     Scenario reference,trial;
     constexpr U32 rows=600'000;
@@ -69,7 +69,7 @@ void phase_barriers() {
     const Event key{Crossing::close_at,0,0,0,1};
     CHECK(trial.calendar.push(key));
     THROWS_AS(std::runtime_error,dispatch.step(trial));
-    CHECK(trial.calendar.now()==Crossing::close_at && !dispatch.side->active());
+    CHECK(trial.calendar.now()==Crossing::close_at && (!dispatch.side || !dispatch.side->active()));
     CHECK(trial.calendar.cancel(key)==2 && trial.calendar.push(key));
     dispatch.step(trial);
     reference.step(serial);
@@ -81,12 +81,13 @@ void phase_barriers() {
     // main chain after the independent town job has started. Its drain
     // must precede propagation. No incomplete state can be published.
     THROWS_AS(std::logic_error,dispatch.main.run(1,1,[&](U32,Range) {dispatch.step(trial);}));
-    CHECK(!dispatch.side->active() && canonical(stable)==expected);
+    CHECK((!dispatch.side || !dispatch.side->active()) && canonical(stable)==expected);
     THROWS_AS(std::runtime_error,trial.snapshot());
     THROWS_AS(std::runtime_error,dispatch.step(trial));
     std::istringstream stream(expected,std::ios::binary);
     ArchiveReader input(stream);
     auto next=Scenario::load(input);
+    dispatch.attach(*next);
     dispatch.step(*next);
     reference.step(serial);
     CHECK(canonical(next->snapshot())==canonical(reference.snapshot()));
@@ -94,7 +95,8 @@ void phase_barriers() {
 } // namespace
 int main() try {
     differences();
-    phase_barriers();
+    phase_barriers(false);
+    phase_barriers(true);
     std::cout<<"first_difference=1 concurrent_capture=1 duplicate_retry=1 incomplete_rejected=1 result=PASS\n";
 } catch(const std::exception& error) {
     std::cerr<<error.what()<<'\n';

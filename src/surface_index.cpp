@@ -108,7 +108,8 @@ struct SurfaceIndex::Impl {
     Tree overlay;
     std::vector<U64> mask;
     std::size_t removed=0,changed=0;
-    explicit Impl(std::shared_ptr<const Tree> tree) : base(std::move(tree)) {}
+    U64 revision{};
+    explicit Impl(std::shared_ptr<const Tree> tree,U64 version) : base(std::move(tree)),revision(version) {}
     template<class Check,class Test>
     QueryStats query(U32 categories,Check&& check,Test&& test) const {
         QueryStats stats;
@@ -132,8 +133,9 @@ struct SurfaceIndex::Impl {
         return stats;
     }
 };
-SurfaceIndex::SurfaceIndex(std::vector<Anchor> entries)
-    : impl_(std::make_shared<Impl>(std::make_shared<Tree>(std::move(entries)))) {}
+SurfaceIndex::SurfaceIndex(std::vector<Anchor> entries,U64 revision)
+    : impl_(std::make_shared<Impl>(std::make_shared<Tree>(std::move(entries)),revision)) {}
+U64 SurfaceIndex::revision() const noexcept {return impl_->revision;}
 SurfaceIndex::SurfaceIndex(std::shared_ptr<const Impl> p):impl_(std::move(p)) {}
 std::size_t SurfaceIndex::size() const noexcept {
     return impl_->base->points.size()-impl_->removed+impl_->overlay.points.size();
@@ -156,7 +158,8 @@ SurfaceIndex SurfaceIndex::edited(std::span<const Anchor> upserts,std::span<cons
     std::sort(ids.begin(),ids.end());
     if (std::adjacent_find(ids.begin(),ids.end())!=ids.end())
         throw std::invalid_argument("conflicting surface edits");
-    auto p=std::make_shared<Impl>(impl_->base);
+    if (revision()==UINT64_MAX) throw std::overflow_error("spatial revision exhausted");
+    auto p=std::make_shared<Impl>(impl_->base,revision()+1);
     auto& base=*p->base;
     p->mask=impl_->mask;
     if (p->mask.empty()) p->mask.resize((base.points.size()+63)/64);
@@ -190,7 +193,7 @@ SurfaceIndex SurfaceIndex::compacted() const {
     for (U32 i=0;i<impl_->base->points.size();++i)
         if (!hidden(impl_->mask,i)) v.push_back(impl_->base->points[i]);
     v.insert(v.end(),impl_->overlay.points.begin(),impl_->overlay.points.end());
-    return SurfaceIndex(std::make_shared<Impl>(std::make_shared<Tree>(std::move(v),true)));
+    return SurfaceIndex(std::make_shared<Impl>(std::make_shared<Tree>(std::move(v),true),revision()));
 }
 
 QueryStats SurfaceIndex::visible(const Camera& c,Visibility f,std::vector<Sight>& out) const {
@@ -241,6 +244,101 @@ QueryStats SurfaceIndex::nearby(Vec direction,double arc,double planet,U32 mask,
         return true;
     };
     auto stats=impl_->query(mask,passes,exact);
+    std::sort(out.begin(),out.end());
+    return stats;
+}
+
+QueryStats SurfaceIndex::nearest(Vec direction,std::size_t k,double planet,U32 mask,
+                                 std::vector<NearestAnchor>& out) const {
+    if (!nonnegative(planet) || !planet || planet>std::numeric_limits<double>::max()/std::numbers::pi)
+        throw std::invalid_argument("invalid planet radius");
+    const auto focus=unit(direction);
+    out.clear();
+    if (!k || !mask || !size()) return {};
+    // Reuse output storage for a bounded max heap. No trigonometry in the
+    // inner loop, and the current worst distance bounds both trees.
+    const auto less=[](NearestAnchor a,NearestAnchor b) {
+        return a.arc_m==b.arc_m?a.id<b.id:a.arc_m<b.arc_m;
+    };
+    double cutoff=2.0;
+    auto candidate=[&](const Anchor& obj) {
+        const auto d=obj.direction-focus;
+        const NearestAnchor item{obj.id,dot(d,d)};
+        if (out.size()==k) {
+            if (!less(item,out.front())) return false;
+            std::pop_heap(out.begin(),out.end(),less);
+            out.pop_back();
+        }
+        out.push_back(item);
+        std::push_heap(out.begin(),out.end(),less);
+        if (out.size()==k) cutoff=std::sqrt(out.front().arc_m);
+        return true;
+    };
+    QueryStats stats;
+    // Visit the closer sibling first. The implicit binary tree has depth
+    // at most 32. Once the heap fills, even large subtrees can be excluded
+    // without visiting their first leaf. Ties must not prune an equal id.
+    const auto visit=[&](const Tree& tree,std::span<const U64> invisible) {
+        if (tree.nodes.empty()) return;
+        const auto distance=[&](U32 i) {
+            const auto d=tree.nodes[i].center-focus;
+            return dot(d,d);
+        };
+        auto search=[&](auto&& self,U32 index,double d2)->void {
+            const auto& node=tree.nodes[index];
+            ++stats.nodes;
+            const auto r=node.radius+cutoff;
+            if (!(node.flags&mask) || (out.size()==k && d2>r*r)) return;
+            if (!node.count) {
+                const auto left=index+1,right=tree.nodes[left].escape;
+                const auto a=distance(left),b=distance(right);
+                if (a<b) {self(self,left,a);self(self,right,b);}
+                else {self(self,right,b);self(self,left,a);}
+                return;
+            }
+            for (U32 j=0;j<node.count;++j) {
+                const auto i=node.first+j;
+                const auto& p=tree.points[i];
+                if (!(p.category&mask) || hidden(invisible,i)) continue;
+                ++stats.tested;
+                candidate(p);
+            }
+        };
+        search(search,0,distance(0));
+    };
+    visit(*impl_->base,impl_->mask);
+    visit(impl_->overlay,{});
+    std::sort_heap(out.begin(),out.end(),less);
+    for (auto& entry:out)
+        entry.arc_m=planet*2.0*std::asin(std::min(1.0,0.5*std::sqrt(entry.arc_m)));
+    stats.matched=out.size();
+    return stats;
+}
+QueryStats SurfaceIndex::region(std::span<const SurfacePlane> planes,U32 mask,std::vector<U64>& out) const {
+    struct Test {Vec normal;double minimum,chord;};
+    std::vector<Test> tests;
+    tests.reserve(planes.size());
+    for (auto h:planes) {
+        if (!(h.minimum>=-1 && h.minimum<=1)) throw std::invalid_argument("invalid cap threshold");
+        tests.push_back({unit(h.normal),h.minimum-2.e-15,std::sqrt(2.-2.*h.minimum+1.e-14)});
+    }
+    out.clear();
+    auto inside=[&](Vec center,double radius) {
+        for (auto& h:tests) {
+            if (dot(h.normal,center)+radius<h.minimum) return false;
+            if (radius && h.minimum>.9) {
+                const auto d=center-h.normal;
+                const auto r=radius+h.chord;
+                if (dot(d,d)>r*r) return false;
+            }
+        }
+        return true;
+    };
+    auto stats=impl_->query(mask,[&](const Node& b){return inside(b.center,b.radius);},[&](const Anchor& a) {
+        if (!inside(a.direction,0)) return false;
+        out.push_back(a.id);
+        return true;
+    });
     std::sort(out.begin(),out.end());
     return stats;
 }

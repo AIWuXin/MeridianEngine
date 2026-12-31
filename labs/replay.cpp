@@ -36,6 +36,7 @@ std::unique_ptr<Scenario> load_candidate(const fs::path& path,
 }
 
 struct Diagnostics {
+    bool registered=false,ss_oracle=false;
     fs::path from,export_to;
     U32 interval{};
 };
@@ -106,23 +107,25 @@ void run(U32 rows,U32 lanes,U32 days,U32 mode,Tick stop,Methods methods,U32 town
     require(small || (rows>=600'000 && rows%1000==0),"unsupported replay profile");
     std::cout<<"ss_replay version=1 seed="<<Population::seed<<" rows="<<rows
              <<" cities="<<cities<<" days="<<days<<" until="<<stop
-             <<" reference_lanes=1 lanes="<<lanes<<" camera="<<mode
+             <<" reference_lanes="<<(diagnostic.ss_oracle?lanes:1)<<" lanes="<<lanes<<" camera="<<mode
              <<" grain="<<methods.grain<<" flags="<<methods.flags
              <<" town_lanes="<<town_lanes
              <<" exhaustive="<<small<<" input=bridge_cycle_v1"<<std::endl;
     Scratch scratch;
-    Executor serial(1);
-    Execution dispatch(lanes,town_lanes);
+    const bool direct=diagnostic.ss_oracle;
+    Execution oracle(direct?lanes:1,direct?town_lanes:0);
+    auto& serial=oracle.main;
+    Execution dispatch(lanes,town_lanes,diagnostic.registered);
     auto& pool=dispatch.main;
     auto reference=std::make_unique<Scenario>();
     auto trial=std::make_unique<Scenario>();
     if (diagnostic.from.empty()) {
         reference->initialize(rows,cities,days,serial,true,region,1,!small,!small,expanded);
         trial->initialize(rows,cities,days,pool,true,region,1,!small,!small,expanded);
-        if (!small) reference->settlements=std::make_unique<daily::Settlements>(
+        if (!small && !direct) reference->settlements=std::make_unique<daily::Settlements>(
             reference->settlements->bands(),false,false);
     } else {
-        reference=load_candidate(diagnostic.from,Scenario::Reader::reference);
+        reference=load_candidate(diagnostic.from,direct?Scenario::Reader::standard:Scenario::Reader::reference);
         trial=load_candidate(diagnostic.from);
         require(reference->population.rows.size()==rows && reference->cities.size()==cities &&
                 reference->workshops && reference->freight.size()==cities &&
@@ -136,7 +139,9 @@ void run(U32 rows,U32 lanes,U32 days,U32 mode,Tick stop,Methods methods,U32 town
         compare(*trial,diagnostic.from);
         std::cout<<std::endl;
     }
+    if (direct) methods.apply(*reference);
     methods.apply(*trial);
+    dispatch.attach(*trial);
     // Warm route caches only on the candidate.
     for (auto& c:trial->cities) c.prepare_alternative();
     proof::StepLog a,b;
@@ -194,6 +199,7 @@ void run(U32 rows,U32 lanes,U32 days,U32 mode,Tick stop,Methods methods,U32 town
             std::cout<<std::endl;
             trial=std::move(restored);
             methods.apply(*trial);
+            dispatch.attach(*trial);
             ++reads;
         }
         diff.checkpoint=at;
@@ -216,7 +222,7 @@ void run(U32 rows,U32 lanes,U32 days,U32 mode,Tick stop,Methods methods,U32 town
             while (host.due() && trial->calendar.now()<stop) {
                 const auto tick=diff.tick=trial->calendar.now();
                 if (tick==Crossing::close_at) duplicate(*trial,pool);
-                reference->step(serial,nullptr,&a);
+                oracle.step(*reference,nullptr,&a);
                 dispatch.step(*trial,nullptr,&b);
                 host.consume(1);
                 if (!reference->batch.empty()) {
@@ -262,6 +268,7 @@ void run(U32 rows,U32 lanes,U32 days,U32 mode,Tick stop,Methods methods,U32 town
     }
     if (!diagnostic.export_to.empty())
         require(fs::copy_file(scratch.stable,diagnostic.export_to),"checkpoint export failed");
+    dispatch.report(stop-begin,*trial);
     memory();
     std::cout<<"steps="<<stop-begin<<" batches="<<batches<<" pauses="<<pauses<<" publications="<<observer.publications
              <<" snapshots="<<snapshots<<" compared_bytes="<<bytes<<" reads="<<reads
@@ -274,6 +281,12 @@ void run(U32 rows,U32 lanes,U32 days,U32 mode,Tick stop,Methods methods,U32 town
 int main(int argc,char** argv) try {
     using namespace lab;
     Diagnostics diagnostic;
+    if (argc>1) {
+        const std::string_view option=argv[argc-1];
+        diagnostic.ss_oracle=option=="--runtime-ss";
+        diagnostic.registered=diagnostic.ss_oracle || option=="--runtime";
+        if (diagnostic.registered) --argc;
+    }
     if (argc>9) {
         const std::string_view command=argv[9];
         if (argc==11 && command=="--export") {

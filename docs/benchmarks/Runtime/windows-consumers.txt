@@ -1,0 +1,110 @@
+implementation=67 headers=55 examples=18 sandbox=16 local_includes=297 installed=Core,Planet,Pixels,D3D11 result=PASS
+sdk_check=@run/acceptance/small
+-- Looking for pthread_create in pthread
+-- Looking for pthread_create in pthread - not found
+-- Found Threads: TRUE
+-- Verified repeated, optional, unknown and conflicting SDK imports
+-- Isolated SDK headers: 54
+-- Configuring done (8.8s)
+-- Generating done (0.1s)
+-- Build files have been written to: @run/acceptance/small/build
+  check_transit.hpp.cpp
+  正在生成代码...
+  consumer.vcxproj -> @run/acceptance/small/build/Release/consumer.exe
+  Building Custom Rule @run/acceptance/small/example/CMakeLists.txt
+
+100% tests passed, 0 tests failed out of 18
+
+Total Test time (real) =   2.98 sec
+configuration=Release d3d11=True headers=54 applications=18 result=PASS
+  check_transit.hpp.cpp
+  正在生成代码...
+  consumer.vcxproj -> @run/acceptance/small/build/Debug/consumer.exe
+  Building Custom Rule @run/acceptance/small/example/CMakeLists.txt
+
+100% tests passed, 0 tests failed out of 18
+
+Total Test time (real) =   2.66 sec
+configuration=Debug d3d11=True headers=54 applications=18 result=PASS
+Test project @run/acceptance/small/build
+      Start  1: Installed.example
+ 1/18 Test  #1: Installed.example ................   Passed    0.41 sec
+      Start  2: Installed.flyover
+ 2/18 Test  #2: Installed.flyover ................   Passed    0.61 sec
+      Start  3: Installed.boulevard
+ 3/18 Test  #3: Installed.boulevard ..............   Passed    0.14 sec
+      Start  4: Installed.changes
+ 4/18 Test  #4: Installed.changes ................   Passed    0.12 sec
+      Start  5: Installed.shifts
+ 5/18 Test  #5: Installed.shifts .................   Passed    0.12 sec
+      Start  6: Installed.timetable
+ 6/18 Test  #6: Installed.timetable ..............   Passed    0.13 sec
+      Start  7: Installed.sleeping
+ 7/18 Test  #7: Installed.sleeping ...............   Passed    0.12 sec
+      Start  8: Installed.epochs
+ 8/18 Test  #8: Installed.epochs .................   Passed    0.12 sec
+      Start  9: Installed.transfer
+ 9/18 Test  #9: Installed.transfer ...............   Passed    0.13 sec
+      Start 10: Installed.passengers
+10/18 Test #10: Installed.passengers .............   Passed    0.13 sec
+      Start 11: Installed.crossings
+11/18 Test #11: Installed.crossings ..............   Passed    0.12 sec
+      Start 12: Installed.directions
+12/18 Test #12: Installed.directions .............   Passed    0.12 sec
+      Start 13: Installed.meters
+13/18 Test #13: Installed.meters .................   Passed    0.12 sec
+      Start 14: Installed.history
+14/18 Test #14: Installed.history ................   Passed    0.13 sec
+      Start 15: Installed.visits
+15/18 Test #15: Installed.visits .................   Passed    0.11 sec
+      Start 16: Installed.recording
+16/18 Test #16: Installed.recording ..............   Passed    0.11 sec
+      Start 17: Installed.shares
+17/18 Test #17: Installed.shares .................   Passed    0.11 sec
+      Start 18: Installed.surface_layer
+18/18 Test #18: Installed.surface_layer ..........   Passed    0.12 sec
+
+100% tests passed, 0 tests failed out of 18
+
+Total Test time (real) =   2.98 sec
+Test project @run/acceptance/small/build
+      Start  1: Installed.example
+ 1/18 Test  #1: Installed.example ................   Passed    0.34 sec
+      Start  2: Installed.flyover
+ 2/18 Test  #2: Installed.flyover ................   Passed    0.67 sec
+      Start  3: Installed.boulevard
+ 3/18 Test  #3: Installed.boulevard ..............   Passed    0.12 sec
+      Start  4: Installed.changes
+ 4/18 Test  #4: Installed.changes ................   Passed    0.10 sec
+      Start  5: Installed.shifts
+ 5/18 Test  #5: Installed.shifts .................   Passed    0.11 sec
+      Start  6: Installed.timetable
+ 6/18 Test  #6: Installed.timetable ..............   Passed    0.11 sec
+      Start  7: Installed.sleeping
+ 7/18 Test  #7: Installed.sleeping ...............   Passed    0.10 sec
+      Start  8: Installed.epochs
+ 8/18 Test  #8: Installed.epochs .................   Passed    0.10 sec
+      Start  9: Installed.transfer
+ 9/18 Test  #9: Installed.transfer ...............   Passed    0.10 sec
+      Start 10: Installed.passengers
+10/18 Test #10: Installed.passengers .............   Passed    0.11 sec
+      Start 11: Installed.crossings
+11/18 Test #11: Installed.crossings ..............   Passed    0.11 sec
+      Start 12: Installed.directions
+12/18 Test #12: Installed.directions .............   Passed    0.09 sec
+      Start 13: Installed.meters
+13/18 Test #13: Installed.meters .................   Passed    0.09 sec
+      Start 14: Installed.history
+14/18 Test #14: Installed.history ................   Passed    0.09 sec
+      Start 15: Installed.visits
+15/18 Test #15: Installed.visits .................   Passed    0.10 sec
+      Start 16: Installed.recording
+16/18 Test #16: Installed.recording ..............   Passed    0.10 sec
+      Start 17: Installed.shares
+17/18 Test #17: Installed.shares .................   Passed    0.10 sec
+      Start 18: Installed.surface_layer
+18/18 Test #18: Installed.surface_layer ..........   Passed    0.11 sec
+
+100% tests passed, 0 tests failed out of 18
+
+Total Test time (real) =   2.66 sec

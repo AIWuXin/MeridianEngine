@@ -36,6 +36,7 @@ private:
     // Simulation state still has one writer. A capture request racing
     // a step must see a complete boundary. An unexpected worker exception
     // quarantines this instance until the host replaces it from a save.
+    friend class RegisteredScenario;
     mutable std::mutex boundary_;
     bool complete_=true;
     std::unique_ptr<Executor> inline_region_;
@@ -121,10 +122,9 @@ public:
         double region_start{},work_start{},work_end{},town_start{},town_end{};
         std::array<Lane,16> lane{};
     };
-    void step(Executor& pool,Trace* trace=nullptr,proof::StepLog* log=nullptr,TownLane* side=nullptr) {
-        std::lock_guard guard(boundary_);
+private:
+    Tick begin_step(Executor& pool,Trace* trace) {
         require(complete_,"incomplete scenario");
-        require(!side || (settlements && !side->active()),"invalid town lane");
         if (trace) require(cities.size()<=trace->lane.size(),"too many diagnostic lanes");
         const auto tick = calendar.now();
         require(tick<horizon(),"end of scenario");
@@ -134,8 +134,15 @@ public:
         // Rejection leaves the calendar and every solver at the old tick.
         require(calendar.pop(batch,&pool), "duplicate command");
         complete_=false;
+        plan.refill(calendar,static_cast<U32>(cities.size()));
+        return tick;
+    }
+public:
+    void step(Executor& pool,Trace* trace=nullptr,proof::StepLog* log=nullptr,TownLane* side=nullptr) {
+        std::lock_guard guard(boundary_);
+        require(!side || (settlements && !side->active()),"invalid town lane");
+        const auto tick=begin_step(pool,trace);
         try {
-            plan.refill(calendar,static_cast<U32>(cities.size()));
             if (side) side->start(*settlements,log,trace?&trace->watch:nullptr);
             main_chain(tick,pool,trace,log);
             if (side) {
@@ -157,9 +164,11 @@ public:
         }
     }
 private:
-    void main_chain(Tick tick,Executor& pool,Trace* trace,proof::StepLog* log) {
+    void roster_step(Tick tick,Executor& pool,Trace* trace) {
         population.step(tick, pool);
         if (trace) trace->roster=trace->watch.ms();
+    }
+    void city_step(Tick tick,Executor& pool,Trace* trace,proof::StepLog* log) {
         const auto count = static_cast<U32>(cities.size());
         if (log) log->cities.resize(count);
         auto advance = [&](U32, Range r) {
@@ -193,24 +202,28 @@ private:
         if (tick % Crossing::cycle < 1000) pool.run(count,1,advance);
         else advance(0,{0,count});
         if (trace) trace->cities=trace->watch.ms();
-        auto regional=[&](Executor& partition) {
-            if (trace) trace->region_start=trace->watch.ms();
-            if (districts) districts->step(calendar.now(),partition,log);
-            if (trace) trace->regions=trace->watch.ms();
-        };
-        auto job=[&] {
-            if (trace) trace->work_start=trace->watch.ms();
-            if (workshops) workshops->step(calendar.now(),cities,nullptr,log?&log->work:nullptr);
-            if (trace) trace->work_end=trace->watch.ms();
-        };
+    }
+    void regional_step(Executor& partition,Trace* trace,proof::StepLog* log) {
+        if (trace) trace->region_start=trace->watch.ms();
+        if (districts) districts->step(calendar.now(),partition,log);
+        if (trace) trace->regions=trace->watch.ms();
+    }
+    void workshop_step(Trace* trace,proof::StepLog* log) {
+        if (trace) trace->work_start=trace->watch.ms();
+        if (workshops) workshops->step(calendar.now(),cities,nullptr,log?&log->work:nullptr);
+        if (trace) trace->work_end=trace->watch.ms();
+    }
+    void main_chain(Tick tick,Executor& pool,Trace* trace,proof::StepLog* log) {
+        roster_step(tick,pool,trace);
+        city_step(tick,pool,trace,log);
         if (inline_region_ && districts && workshops && pool.lanes()>1) {
             pool.run(2,1,[&](U32 index,Range) {
-                if (!index) regional(*inline_region_);
-                else job();
+                if (!index) regional_step(*inline_region_,trace,log);
+                else workshop_step(trace,log);
             });
         } else {
-            regional(pool);
-            job();
+            regional_step(pool,trace,log);
+            workshop_step(trace,log);
         }
         if (trace) trace->work=trace->watch.ms();
     }

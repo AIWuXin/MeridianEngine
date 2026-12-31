@@ -210,6 +210,11 @@ public:
     [[nodiscard]] bool restore(TransitState state);
 
 private:
+    friend class RoadNetwork;
+    // Called only with a validated passage or an idle prefix extension.
+    // A dependency cone is computed by the road owner before this barrier.
+    std::size_t revise(LinkId id,Passage passage,Transit* extension,
+                       std::span<const std::uint8_t> affected);
     struct Impl;
     std::unique_ptr<Impl> impl_;
 };

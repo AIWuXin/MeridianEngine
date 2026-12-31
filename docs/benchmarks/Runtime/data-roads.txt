@@ -1,0 +1,5 @@
+probe=local nodes=1024 partitions=32 trips=99200 origins=32 affected_partitions=1 replanned=3069 invalidated_entries=31 fallback=none edit_ms=0.047000 next_step_ms=0.092600 blocked=3069
+process working_set_bytes=32215040 peak_working_set_bytes=32940032 private_bytes=30867456
+probe=global nodes=1024 partitions=32 trips=99200 origins=1024 affected_partitions=32 replanned=98208 invalidated_entries=16864 fallback=all_origins edit_ms=1.221300 next_step_ms=2.176400 blocked=3069
+process working_set_bytes=32272384 peak_working_set_bytes=33857536 private_bytes=30957568
+scenario=roads elapsed_ms=43.328100 result=PASS

@@ -50,6 +50,19 @@ test('requires every replay checkpoint, background capture, event and reload',()
   reject(entry,'admissions=87135767','admissions=87135766');
   reject(entry,'differences=0','differences=1');
 });
+test('rejects runtime labels without all five phases, joins and reattachments',()=>{
+  const ref=trial('proof-globe','globe');
+  const marker='runtime_steps=6000 runtime_boundary=6000 archive_schema=3844 reattached=2 primary=4 independent=4 '+
+    'joins=6000 fallback_steps=0 system_10=6000 system_20=6000 system_30=6000 system_40=6000 system_50=6000';
+  const entry={info:{...ref.info,args:ref.info.args+' --runtime'},raw:ref.raw.replace(/^steps=/m,marker+'\nsteps=')};
+  assert.equal(check(entry).runtime,true);
+  for (const word of ['system_30=6000','system_50=6000','runtime_boundary=6000','joins=6000',
+    'reattached=2','independent=4','fallback_steps=0','archive_schema=3844'])
+    reject(entry,word,word.split('=')[0]+'='+(word.startsWith('archive_schema')?0:7));
+  reject(entry,marker,'');
+  assert.throws(()=>check({...entry,info:ref.info}),assert.AssertionError);
+  assert.throws(()=>check({...entry,info:{...entry.info,args:entry.info.args+'-ss'}}),assert.AssertionError);
+});
 test('compares all competition inputs and the four daily production variants',()=>{
   const order=trial('seats','order2');
   reject(order,'compared_choices=120000000','compared_choices=119999999');
@@ -110,4 +123,13 @@ test('requires all thirty days and includes time spent waiting for the next assi
   reject(month,/day_engine_ms=[\d.]+/,'day_engine_ms=60000');
   reject(month,/day_end_lag_ms=[\d.]+/,'day_end_lag_ms=60000');
   reject(month,/^assignment_mode=.*commit_tick=180000 .*\n/m,'');
+});
+test('checks that placement really uses separate cores and is requested explicitly',()=>{
+  const entry=trial('gpu-month','gpu');
+  const run={info:{...entry.info,args:entry.info.args+' 1'},
+    raw:entry.raw.replace('observe rows=', 'observe placement=1 owner_mask=4 allocation_mask=16 drawing_mask=256 rows=')};
+  check(run);
+  reject(run,'allocation_mask=16','allocation_mask=4');
+  reject(run,'drawing_mask=256','drawing_mask=0');
+  assert.throws(()=>check({...run,info:entry.info}),/placement mismatch/);
 });

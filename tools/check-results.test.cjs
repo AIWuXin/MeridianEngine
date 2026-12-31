@@ -28,9 +28,16 @@ test('library sources and installed examples respect the module boundary',()=>{
     ['src/cadence.cpp','#include "../labs/scenario.hpp"'],
     ['examples/consumer/flyover.cpp','#include "../../src/services.hpp"'],
     ['CMakeLists.txt','target_link_libraries(meridian_planet PRIVATE Meridian::Core)'],
-    ['examples/consumer/CMakeLists.txt','add_subdirectory(../../)']
+    ['examples/consumer/CMakeLists.txt','add_subdirectory(../../)'],
+    ['examples/runtime_sandbox/CMakeLists.txt','include_directories("C:/internal")'],
+    ['examples/runtime_sandbox/CMakeLists.txt','FetchContent_MakeAvailable(engine)'],
+    ['examples/runtime_sandbox/CMakeLists.txt','add_library(bad $<TARGET_OBJECTS:meridian_core>)'],
+    ['examples/runtime_sandbox/CMakeLists.txt','ExternalProject_Add(engine)'],
+    ['examples/runtime_sandbox/CMakeLists.txt','target_link_libraries(rivergate PRIVATE core.lib)'],
+    ['examples/runtime_sandbox/registration.cpp','#include "../consumer/main.cpp"'],
+    ['examples/runtime_sandbox/registration.cpp','#include "../../src/runtime.cpp"']
   ]) assert.throws(()=>sources(file=>original(file)+(file===bad?'\n'+extra+'\n':'')),
-    /forbidden dependency|cannot include|depends on private|unexpected linked|independent installed/);
+    /forbidden dependency|cannot include|depends on private|unexpected linked|independent installed|exported SDK targets|different example|outside the installed/);
 });
 test('the manual images map to distinct captures and compare in top-down RGB order',()=>{
   const refs=fs.readdirSync(path.join(__dirname,'../docs/figures')).filter(n=>n.endsWith('.png'));

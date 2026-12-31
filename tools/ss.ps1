@@ -1,7 +1,7 @@
 # PowerShell 7, Windows x64, Visual Studio 2022. No network access.
 [CmdletBinding()]
 param(
-    [ValidateSet('Build','Prepare','Reference','Baseline','Smoke','Scaling','Replay','Matrix','Globe','Legacy','Horizon','Extended','Production','Locality','Towns','Screen','Split','Pairs','Long','ReferenceYear','Year','VideoSmoke','Display','Observe','Competition','Seats','Compact','Blocks','Vector','Leaders','Wide','Packed','Separate','Flight','Audit','Recycle','All')]
+    [ValidateSet('Build','Prepare','Reference','Baseline','Smoke','Scaling','Replay','Matrix','Globe','Legacy','Horizon','Extended','Production','Locality','Towns','Screen','Split','Pairs','Long','ReferenceYear','Year','VideoSmoke','Display','Observe','Competition','Seats','Compact','Blocks','Vector','Leaders','Wide','Packed','Separate','Detached','Cutoffs','Flight','Audit','Recycle','RuntimePairs','All')]
     [string]$Suite = 'Smoke',
     [string]$Build = 'out/ss',
     [string]$Original = 'out/ss-ref',
@@ -17,7 +17,11 @@ param(
     [ValidateRange(20,10000)][int]$TargetHz = 2000,
     [ValidateRange(1,2000)][int]$PublishHz = 60,
     [switch]$WallPublish,
+    [switch]$Runtime,
+    [switch]$SSOracle,
     [switch]$ReuseAllocation,
+    [switch]$PlaceThreads,
+    [switch]$FreeRenderer,
     [ValidateRange(1024,1000000)][int]$ProposalBudget = 12288,
     [int[]]$Flags = @(0,1),
     [ValidateRange(1,50)][int]$Pairs = 5
@@ -44,6 +48,9 @@ function Invoke-Tests([string]$Tree,[string]$Label) {
         Tee-Object "$output/$Label-ctest.log"
 }
 function Invoke-Trial([string]$Name,[string]$Tree,[string]$Program,[string]$Parameters) {
+    if ($Runtime -and $Program -in 'combined','observe','replay') {
+        $Parameters += $(if ($SSOracle -and $Program -eq 'replay') {' --runtime-ss'} else {' --runtime'})
+    }
     $exe = (Resolve-Path -LiteralPath "$Tree/Release/meridian_$Program.exe").Path
     $wd = (New-Item -ItemType Directory -Path "$output/$Name").FullName
     $stdout = "$wd/stdout.log"
@@ -111,6 +118,10 @@ function New-Reference {
 }
 Push-Location $root
 try {
+    if ($PlaceThreads -and $Suite -notin 'Separate','Detached') {throw 'PlaceThreads requires a Separate or Detached daily allocation'}
+    if ($FreeRenderer -and !$PlaceThreads) {throw 'FreeRenderer requires PlaceThreads'}
+    if ($SSOracle -and (!$Runtime -or $Suite -notin 'Matrix','Globe','Replay')) {throw 'SSOracle needs a runtime replay'}
+    if ($Runtime -and $Suite -notin 'Matrix','Globe','Replay','Smoke','Year','Extended','Horizon','Screen','Flight','Separate','Detached','Display','VideoSmoke') {throw 'Select a paired runtime suite'}
     if ($Suite -eq 'Towns' -and !$PSBoundParameters.ContainsKey('Lanes')) { $Lanes = 4 }
     if (!$PSBoundParameters.ContainsKey('TownLanes')) {
         $TownLanes = if ($Lanes -ge 8) {6} else {0}
@@ -123,8 +134,13 @@ try {
         if (!$PSBoundParameters.ContainsKey('Instrumented')) { $Instrumented = "$output/metered" }
     }
     Write-Host "SS logs $output"
-    Invoke-Checked git @('rev-parse','HEAD') | Set-Content "$output/head.txt"
-    Invoke-Checked git @('status','--short','--branch') | Set-Content "$output/status.txt"
+    if (Test-Path -LiteralPath "$root/.git") {
+        Invoke-Checked git @('rev-parse','HEAD') | Set-Content "$output/head.txt"
+        Invoke-Checked git @('status','--short','--branch') | Set-Content "$output/status.txt"
+    } else {
+        'offline source package' | Set-Content "$output/head.txt"
+        'No Git metadata supplied' | Set-Content "$output/status.txt"
+    }
     if ($Suite -in 'Prepare','All') {
         $source = "$Original-src"
         $null = New-Item -ItemType Directory -Path $source
@@ -226,6 +242,16 @@ try {
     if ($Suite -in 'Replay','Globe','All') {
         Invoke-Trial globe $Build replay "30000000 $Lanes 1 3 6000 $Grain $CandidateFlags $TownLanes"
     }
+    if ($Suite -eq 'RuntimePairs') {
+        # Same binary, diagnostics, solver hints and lane budget, only the dispatcher changes.
+        for ($i=1;$i -le $Pairs;++$i) {
+            $order=if ($i%2) {'ss','runtime'} else {'runtime','ss'}
+            foreach ($path in $order) {
+                $Runtime=($path -eq 'runtime')
+                Invoke-Candidate "$path-$i" $Days
+            }
+        }
+    }
     if ($Suite -in 'Pairs','All') {
         for ($i=1;$i -le $Pairs;++$i) {
             if ($i%2) { Invoke-Combined "ref-$i" $Instrumented $Lanes $Days }
@@ -300,13 +326,23 @@ try {
     if ($Suite -in 'Recycle','All') {
         Invoke-Trial recycle4 $Build competition "30000000 4 3 1 1 5 $Pairs"
     }
-    if ($Suite -in 'Observe','Compact','Blocks','Wide','Packed','Separate','Flight') {
+    if ($Suite -eq 'Cutoffs') {
+        Invoke-Trial detached-proof $Build competition "30000000 4 2 1 1 6"
+        for ($i=1;$i -le $Pairs;++$i) {
+            $order = if ($i%2) {5,6} else {6,5}
+            foreach ($index in $order) {
+                Invoke-Trial "cutoff$index-$i" $Build competition "30000000 4 1 1 131072 $index"
+            }
+        }
+    }
+    if ($Suite -in 'Observe','Compact','Blocks','Wide','Packed','Separate','Detached','Flight') {
         if ($Days -gt 30) { throw 'Observe supports up to 30 days' }
         if ($PublishHz -gt $TargetHz) { throw 'PublishHz must not exceed the target step rate' }
-        $jobs = @{ Observe=4; Compact=5; Blocks=6; Wide=7; Packed=8; Separate=9; Flight=0 }[$Suite]
+        $jobs = @{ Observe=4; Compact=5; Blocks=6; Wide=7; Packed=8; Separate=9; Detached=10; Flight=0 }[$Suite]
         if ($ReuseAllocation -and ($jobs -lt 8 -or $Days -eq 1)) { throw 'ReuseAllocation requires multi-day packed allocation' }
         if ($AuditLanes -and (!$jobs -or $Days -eq 1)) { throw 'AuditLanes requires multi-day allocation' }
-        Invoke-Trial gpu $Build observe "30000000 4 3 2 1 1 $jobs 1 1 1 1920 1 0 1 $TargetHz $Lanes $TownLanes $Grain $CandidateFlags $Days $PublishHz $InputLanes $ProposalBudget $([int]$WallPublish.IsPresent) $AuditLanes $([int]$ReuseAllocation.IsPresent)"
+        $placement=if ($FreeRenderer) {' 2'} elseif ($PlaceThreads) {' 1'} else {''}
+        Invoke-Trial gpu $Build observe "30000000 4 3 2 1 1 $jobs 1 1 1 1920 1 0 1 $TargetHz $Lanes $TownLanes $Grain $CandidateFlags $Days $PublishHz $InputLanes $ProposalBudget $([int]$WallPublish.IsPresent) $AuditLanes $([int]$ReuseAllocation.IsPresent)$placement"
     }
     if ($Suite -in 'Display','All') {
         $control = "2000 $Lanes $TownLanes $Grain $CandidateFlags"

@@ -22,6 +22,11 @@ const names = {
   'README.html':'总览与快速开始',
   'docs/VIEWER.html':'查看器操作',
   'docs/BUILD.html':'构建与接入',
+  'docs/RUNTIME.html':'运行时与安装包接入',
+  'examples/runtime_sandbox/README.html':'双岸粮运操作与改规则',
+  'docs/RUNTIME-REPORT.html':'运行时验收与性能',
+  'docs/benchmarks/Runtime/README.html':'复现运行时测量',
+  'docs/benchmarks/Runtime/MEASUREMENTS.html':'运行时逐窗与逐日测量',
   'ARCHITECTURE.html':'架构与职责',
   'docs/SS-REPORT.html':'SS 确定性与吞吐实测',
   'docs/SS-CONTRACT.html':'模拟边界与回放契约',
@@ -273,11 +278,22 @@ function records(r) {
 <output id="shown" for="query suite" aria-live="polite"></output></div>
 ${list}</div>`;
 }
-function build(root,input,version) {
-  const src=path.join(root,'source');
+function book(root,input,version,results) {
   const dir=path.join(root,'guide');
   const assets=path.join(__dirname,'web');
+  for (const name of ['site.js','site.css']) write(path.join(dir,name),read(path.join(assets,name)));
+  manual(input,dir,version);
+  write(path.join(dir,'results.html'),docsPage('results.html',records(results),version));
+}
+function build(root,input,version,runtime=false) {
+  const src=path.join(root,'source');
+  const assets=path.join(__dirname,'web');
   const results=check(path.join(src,'docs/benchmarks'));
+  book(root,input,version,results);
+  if (runtime) {
+    console.log('pages='+Object.keys(names).length+' mode=runtime');
+    return;
+  }
   const file=media(read(path.join(src,'labs/film.ffmeta')),read(path.join(src,'labs/film.srt')));
   const frontend=yearTables(results);
   const traces=Object.fromEntries(['open','trunk','local','shut'].map(key=>[key,
@@ -299,16 +315,15 @@ function build(root,input,version) {
     assert(values[key]!==undefined,'missing field '+key);
     return values[key];
   });
-  for (const name of ['site.js','site.css']) write(path.join(dir,name),read(path.join(assets,name)));
-  manual(input,dir,version);
-  write(path.join(dir,'results.html'),docsPage('results.html',records(results),version));
   write(path.join(root,'index.html'),home);
   console.log('pages='+Object.keys(names).length+' cases='+results.cases+
     ' chapters='+file.chapters.length+' captions='+file.cues.length+' duration='+file.duration);
 }
 if (require.main===module) {
-  const [, ,folder,version]=process.argv;
-  assert(folder && /^\d+\.\d+\.\d+$/.test(version),'usage: guide.cjs output version < html.json');
-  build(path.resolve(folder),JSON.parse(read(0)),version);
+  const [, ,folder,version,mode]=process.argv;
+  const runtime=mode==='--runtime';
+  assert(folder && (runtime?version==='0.4.0':!mode && /^\d+\.\d+\.\d+$/.test(version)),
+    'usage: guide.cjs output version [--runtime] < html.json');
+  build(path.resolve(folder),JSON.parse(read(0)),version,runtime);
 }
 module.exports={media,records,yearTables,docsPage,commute,replayTable,pacedTable,localHeadings};

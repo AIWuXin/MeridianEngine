@@ -36,6 +36,9 @@ if(MeridianEngine_FOUND)
     include(CMakeFindDependencyMacro)
     find_dependency(Threads)
     include("${CMAKE_CURRENT_LIST_DIR}/MeridianTargets.cmake")
+    # Expose the Runtime capability. The published 0.3.0 package
+    # predates Runtime and does not define this Core capability.
+    set_property(TARGET Meridian::Core PROPERTY MERIDIAN_RUNTIME_API 1)
     foreach(_meridian_id IN LISTS _meridian_components)
         set_property(TARGET Meridian::${_meridian_id} PROPERTY MERIDIAN_SDK_CONFIG "${_meridian_owner}")
     endforeach()

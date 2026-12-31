@@ -14,7 +14,7 @@ namespace lab::allocation {
 // at most 30,000 destinations, and priorities in [0,31].
 class Compact {
 public:
-    enum class Order {heap,blocks,simd,wide,packed,separate};
+    enum class Order {heap,blocks,simd,wide,packed,separate,detached};
 private:
     static constexpr U32 width=32,degree=8,limit=30'000'000;
     static constexpr U32 mask=(1u<<27)-1;
@@ -45,7 +45,8 @@ private:
         std::vector<U32> capacity;
         Options choices;
     };
-    struct Pool {U32 begin,quota,used,worst,group;};
+    static_assert(SeatBlock::heads*SeatBlock::width<=UINT16_MAX);
+    struct Pool {U32 begin;std::uint16_t quota,used;U32 worst,group;};
     struct Offer {U32 resource,rank;};
     U32 n_;
     Order order_;
@@ -88,13 +89,13 @@ private:
         const auto m=n_/1000;
         input_.capacity.resize(m);
         pools_.resize(m);
-        const bool separate=order_==Order::separate;
+        const bool separate=order_>=Order::separate;
         if (separate) seats_=m*stride;
         for (U32 r=0;r<m;++r) {
             const auto size=quotas[r%4];
             input_.capacity[r]=size;
             require(size && size<=SeatBlock::heads*SeatBlock::width,"unsupported seat count");
-            pools_[r]={seats_,size,0,0,0};
+            pools_[r]={seats_,static_cast<std::uint16_t>(size),0,0,0};
             seats_+=order_==Order::heap?size:SeatBlock::storage(size)-(separate?SeatBlock::heads:0);
         }
         if (separate) seats_+=line-1;
@@ -109,7 +110,8 @@ private:
         if (order_<Order::packed) state_.resize(n_);
         totals_.pending=n_;
     }
-    void generate(bool scattered,Executor& workers) {
+    template<U32 fixed_quarter=0>
+    void generate_rows(bool scattered,Executor& workers) {
         const auto m=n_/1000,quarter=m/4;
         // Produce and validate every preference, not just the accepted ones.
         // One disjoint range per job, no shared interest counters required.
@@ -117,17 +119,26 @@ private:
             auto* words=input_.choices.words.get();
             for (auto i=rows.begin;i<rows.end;++i) {
                 const auto shift=static_cast<U32>(draw(4242,i,0,0))&3u;
+                std::array<U32,4> row{};
                 for (U32 j=0;j<4;++j) {
                     const auto value=draw(4242,i,j,1);
                     const auto group=(shift+j)&3u;
-                    const auto r=scattered?group*quarter+static_cast<U32>(value%quarter):i/4000*4+group;
+                    const U32 size=fixed_quarter?fixed_quarter:quarter;
+                    const auto r=scattered?group*size+static_cast<U32>(value%size):i/4000*4+group;
+                    row[j]=r|(static_cast<U32>((value>>40)&31)<<16);
                     require(r<m,"invalid compact destination");
-                    for (U32 k=0;k<j;++k)
-                        require((words[i*4+k]&65535u)!=r,"duplicate compact destination");
-                    words[i*4+j]=r|(static_cast<U32>((value>>40)&31)<<16);
                 }
+                for (U32 j=1;j<4;++j) for (U32 k=0;k<j;++k)
+                    require(((row[j]^row[k])&65535u)!=0,"duplicate compact destination");
+                std::copy(row.begin(),row.end(),words+i*4);
             }
         });
+    }
+    void generate(bool scattered,Executor& workers) {
+        // Specialize only a divisor, never the random draws or assignments.
+        // This lets the compiler use an exact reciprocal for a fixed shape.
+        if (order_==Order::detached && n_==limit) generate_rows<limit/4000>(scattered,workers);
+        else generate_rows(scattered,workers);
     }
     // Matching consumes retries before new rows, in exactly this window
     // size. A budget may stop in the middle. Lookahead fetches no decision.
@@ -135,17 +146,20 @@ private:
         at_=0;
         used_=retry_;
         retry_=0;
-        while (used_<width && fresh_<n_) queue_[used_++]=4*fresh_++;
-        for (U32 j=0;j<used_;++j) {
-            const auto index=queue_[j];
-            const auto c=input_.choices[index];
-            offers_[j]={c.resource,(c.priority<<27)|index};
-        }
+        const auto fresh_count=std::min(width-used_,n_-fresh_);
+        auto load=[this](U32 j,U32 index) {
+            const auto word=input_.choices.words[index];
+            offers_[j]={word&65535u,((word&0x1f0000u)<<11)|index};
+        };
+        for (U32 j=0;j<used_;++j) load(j,queue_[j]);
+        for (U32 j=0;j<fresh_count;++j) load(used_+j,4*(fresh_+j));
+        fresh_+=fresh_count;
+        used_+=fresh_count;
         for (U32 j=0;j<used_;++j) {
             const auto& o=offers_[j];
             const auto& p=pools_[o.resource];
             const auto* base=ranks_.get()+p.begin;
-            if constexpr (order==Order::separate) {
+            if constexpr (order>=Order::separate) {
                 auto* heads=front(o.resource);
                 if (p.used<p.quota) {
                     hint(heads+p.used/SeatBlock::width);
@@ -195,17 +209,23 @@ private:
         const auto rank=item.rank;
         auto& p=pools_[item.resource];
         auto* base=ranks_.get()+p.begin;
-        ++totals_.proposals;
         if constexpr (order!=Order::heap) {
             if (p.used<p.quota) {
-                if constexpr (order==Order::separate)
-                    SeatBlock::insert(front(item.resource),base,p.used++,rank,p.worst,p.group);
-                else SeatBlock::insert(base,base+SeatBlock::heads,p.used++,rank,p.worst,p.group);
+                if constexpr (order>=Order::separate) {
+                    auto* heads=front(item.resource);
+                    SeatBlock::insert(heads,base,p.used++,rank,p.worst,p.group);
+                    if constexpr (order==Order::detached) {
+                        if (p.used==p.quota) heads[p.group]=0;
+                    }
+                } else SeatBlock::insert(base,base+SeatBlock::heads,p.used++,rank,p.worst,p.group);
                 ++totals_.assigned;
             } else if (rank<p.worst) {
                 give_back(p.worst);
 #if defined(MERIDIAN_SEAT_AVX2)
-                if constexpr (order==Order::separate)
+                if constexpr (order==Order::detached)
+                    SeatBlock::replace_detached(front(item.resource),base+p.group*SeatBlock::width,
+                                                p.quota,rank,p.worst,p.group);
+                else if constexpr (order==Order::separate)
                     SeatBlock::replace_separate(front(item.resource),base+p.group*SeatBlock::width,
                                                 p.quota,rank,p.worst,p.group);
                 else if constexpr (order==Order::wide) SeatBlock::replace_wide(base,rank,p.worst,p.group);
@@ -218,7 +238,7 @@ private:
                 return;
             }
         } else if (p.used<p.quota) {
-            auto child=p.used++;
+            U32 child=p.used++;
             while (child) {
                 const U32 parent=(child-1)/degree;
                 if (base[parent]>rank) break;
@@ -233,7 +253,7 @@ private:
             U32 root=0;
             while (root*degree+1<p.used) {
                 U32 child=root*degree+1;
-                const auto end=std::min(p.used,child+degree);
+                const auto end=std::min<U32>(p.used,child+degree);
                 for (auto i=child+1;i<end;++i)
                     if (base[i]>base[child]) child=i;
                 if (rank>base[child]) break;
@@ -253,8 +273,12 @@ private:
         const auto before=totals_.proposals;
         while (budget && (at_<used_ || retry_ || fresh_<n_)) {
             if (at_==used_) gather<order>();
-            --budget;
-            propose<order>(offers_[at_++]);
+            const auto count=std::min(budget,used_-at_);
+            const auto end=at_+count;
+            for (auto i=at_;i<end;++i) propose<order>(offers_[i]);
+            at_=end;
+            budget-=count;
+            totals_.proposals+=count;
         }
         totals_.pending=n_-fresh_+used_-at_+retry_;
         return totals_.proposals-before;
@@ -262,7 +286,7 @@ private:
 public:
     explicit Compact(U32 n,bool scattered,Executor& workers,Order order=Order::heap):n_(n),order_(order) {
         require(n && n<=limit && !(n%4000),"unsupported compact allocation");
-        if (order_==Order::separate && !SeatBlock::wide()) order_=Order::packed;
+        if (order_>=Order::separate && !SeatBlock::wide()) order_=Order::packed;
         build(scattered,workers);
     }
     // Only for a plan that has already been delivered and has no external
@@ -277,13 +301,14 @@ public:
         fresh_=at_=used_=retry_=0;
         queue_={};
         offers_={};
-        for (auto& p:pools_) p.used=p.worst=p.group=0;
+        for (auto& p:pools_) p.worst=p.group=p.used=0;
         std::fill_n(ranks_.get(),seats_,0u);
         generate(scattered,workers);
     }
     U32 advance(U32 budget=UINT32_MAX) noexcept {
         if (order_==Order::heap) return run<Order::heap>(budget);
 #if defined(MERIDIAN_SEAT_AVX2)
+        if (order_==Order::detached) return run<Order::detached>(budget);
         if (order_==Order::separate) return run<Order::separate>(budget);
         if (order_>=Order::wide && SeatBlock::wide()) return run<Order::wide>(budget);
 #endif

@@ -88,6 +88,11 @@ U32 Membership::size() const noexcept { return impl_->live; }
 U32 Membership::extent() const noexcept { return static_cast<U32>(impl_->slots.size()); }
 U32 Membership::groups() const noexcept { return static_cast<U32>(impl_->groups.size()); }
 U64 Membership::units() const noexcept { return impl_->total; }
+Membership Membership::branch() const {
+    Membership copy;
+    copy.impl_=std::make_unique<Impl>(*impl_);
+    return copy;
+}
 Membership::Frozen Membership::freeze() const {
     Frozen result;
     result.groups_=groups();

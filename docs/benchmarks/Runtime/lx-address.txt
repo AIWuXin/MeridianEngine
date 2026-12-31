@@ -1,0 +1,15 @@
+proof=/var/tmp/meridian-san.nyFv4Mv7 sanitizer=address,undefined
+runtime barriers=25 schedules=3 stable=1 overlap=1 invalid_views=0 result=PASS
+test=./build/meridian_runtime_test attempts=1 result=PASS
+test=./build/meridian_entities_test attempts=1 result=PASS
+test=./build/meridian_road_network_test attempts=1 result=PASS
+test=./build/meridian_spatial_queries_test attempts=1 result=PASS
+test=./build/meridian_scheduled_test attempts=1 result=PASS
+test=./build/meridian_paged_test attempts=1 result=PASS
+steps=10 serial_and_parallel_equal=1 result=PASS
+test=./app-build/registration attempts=1 result=PASS
+branch=A tracked=5 arrived=13 started=14 completed=18 bread=6
+branch=B tracked=5 arrived=23 started=26 completed=30 bread=6
+stepwise=1 reload=1 parallel=1 ledger=1 stock_contest=1 opposite_task_completion=1 deletion=1 simultaneous_completion=1 result=PASS
+test=./app-build/river_checks attempts=1 result=PASS
+sanitizer=address,undefined result=PASS

@@ -1,6 +1,7 @@
 #pragma once
 
-#include "scenario.hpp"
+#include "registered_scenario.hpp"
+#include <string_view>
 
 namespace lab {
 // Runtime choices only. Reapply at a barrier after loading another world.
@@ -45,13 +46,21 @@ struct Execution {
         require(lanes && lanes<=32 && towns<lanes,"invalid lane split");
         return lanes-towns;
     }
-    Executor main;
+    std::unique_ptr<RegisteredScenario> runtime;
+    std::unique_ptr<Executor> original;
+    Executor& main;
     std::unique_ptr<TownLane> side;
-    Execution(U32 lanes,U32 towns):main(primary(lanes,towns)) {
-        if (towns) side=std::make_unique<TownLane>(towns);
+    Execution(U32 lanes,U32 towns,bool registered=false)
+        :runtime(registered?std::make_unique<RegisteredScenario>(lanes,towns):nullptr),
+         original(registered?nullptr:std::make_unique<Executor>(primary(lanes,towns))),
+         main(registered?runtime->primary():*original) {
+        if (towns && !registered) side=std::make_unique<TownLane>(towns);
     }
     void step(Scenario& s,Scenario::Trace* trace=nullptr,proof::StepLog* log=nullptr) {
-        s.step(main,trace,log,side.get());
+        if (runtime) runtime->step(s,main,trace,log);
+        else s.step(main,trace,log,side.get());
     }
+    void attach(const Scenario& s) {if (runtime) runtime->attach(s);}
+    void report(Tick count,const Scenario& state) const {if (runtime) runtime->report(count,state);}
 };
 } // namespace lab

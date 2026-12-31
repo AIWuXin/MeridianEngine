@@ -1,0 +1,11 @@
+points=1000000 build_ms=201.685 tree_bytes=76000256
+move_1000 n=10 mean_ms=1.190400 p50_ms=1.111700 p95_ms=2.028500 p99_ms=2.028500 max_ms=2.028500 worst_index=9
+nearest10 n=5000 mean_ms=0.022483 p50_ms=0.019800 p95_ms=0.047900 p99_ms=0.070400 max_ms=0.203700 worst_index=0
+query=nearest10 matches=50000 tested=2760457 queries_per_s=44371.871783
+radius n=5000 mean_ms=0.004437 p50_ms=0.004200 p95_ms=0.006400 p99_ms=0.008300 max_ms=0.017700 worst_index=2087
+query=radius matches=59633 tested=623124 queries_per_s=222635.830120
+region n=5000 mean_ms=0.004581 p50_ms=0.004500 p95_ms=0.007000 p99_ms=0.008200 max_ms=0.020400 worst_index=940
+query=region matches=52878 tested=575311 queries_per_s=216369.663242
+compaction_ms=158.306100 revision=10
+process working_set_bytes=147660800 peak_working_set_bytes=219664384 private_bytes=156155904
+scenario=spatial elapsed_ms=548.119800 result=PASS

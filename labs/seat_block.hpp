@@ -42,6 +42,7 @@ struct SeatBlock {
 #if defined(MERIDIAN_SEAT_AVX2)
     static void replace_wide(U32* base,U32 key,U32& worst,U32& group) noexcept;
     static void replace_separate(U32* front,U32* row,U32 quota,U32 key,U32& worst,U32& group) noexcept;
+    static void replace_detached(U32* front,U32* row,U32 quota,U32 key,U32& worst,U32& group) noexcept;
 #endif
     static constexpr bool vectorized() noexcept {
 #if defined(__SSE2__) || defined(_M_X64)

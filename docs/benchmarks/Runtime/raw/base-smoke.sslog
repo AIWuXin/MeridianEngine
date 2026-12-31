@@ -1,0 +1,40 @@
+@@run {"name":"rural","program":"settlements","args":"30000 40 4 1 0 250 1 1 8 0 37","exit":0,"wall":1.8449271,"cpu":5.671875,"peakBytes":143360000,"utc":"2026-12-30T21:14:01.8048855Z"}
+mode=settlements rows=30000000 places=30000 share=40 lanes=4 days=1 dense=0 stagger=250 compact=1 basins=1 profile=0 grain=8 flags=37 warmup=0
+prepare_ms=52.2062
+process working_set_bytes=118743040 peak_working_set_bytes=118743040 private_bytes=113520640
+ss_window_day=1 steps=6000 wall_ms=1536.083900 cpu_ms=5500.000000 steps_per_s=3906.036643 step_mean_ms=0.255872 step_max_ms=0.881400 over_budget=32 late_steps=51 backlog_peak_ms=0.381400 backlog_end_ms=0.000000
+loop_ms=1536.083900 peak_wakes=1039 peak_deliveries=5079
+all_ticks n=6000 mean_ms=0.255872 p50_ms=0.243900 p95_ms=0.356600 p99_ms=0.457900 max_ms=0.881400 worst_index=5315
+districts=29996 agents=11840000 share=40 stagger=250 signature=2984762840032913761 sent=23607459 arrived=23460537 hops=73120797 travel_ticks=921278655 wait_ticks=548118235 changed=3025824 arrival_digest=17695729339336915606
+visited=5081915 possible=179976000 peak_active=188914 peak_queued=112954 memory_bytes=94720000 idle_payload_bytes=0 choice_bytes=0
+records_results_bytes=1296024024 useful_gib_s=0.785775
+tail_pending=72541 tail_on_road=146922 with_tail_delivered=23680000 with_tail_digest=8915303682921334208
+process working_set_bytes=144695296 peak_working_set_bytes=144695296 private_bytes=139157504
+audit_ms=104.311100 digest=535908654610780944
+advance_steps=6000 advance_wall_ms=1536.083900 advance_cpu_ms=5500.000000 pure_step_ms=1535.231200 scheduling_and_observation_ms=0.852700 checkpoint_excluded_ms=0.000000 advance_steps_per_s=3906.036643 windows=1 passing_windows=1 worst_window_day=1 worst_steps_per_s=3906.036643
+budget_ms=0.500000 over_budget=32 late_steps=51 backlog_peak_ms=0.381400 backlog_end_ms=0.000000 backlog_peak_tick=5315 peak_recovered=1 recovery_steps=4 recovery_ms=1.578400
+over_12.5_ms=0
+late_completions=0 peak_synthetic_backlog_ms=0.000000 final_synthetic_backlog_ms=0.000000 result=PASS
+@@run {"name":"small","program":"replay","args":"100000 4 1 2 260 8 37 0","exit":0,"wall":3.1406551,"cpu":3.109375,"peakBytes":74551296,"utc":"2026-12-30T21:14:04.9781975Z"}
+ss_replay version=1 seed=464384013 rows=100000 cities=1 days=1 until=260 reference_lanes=1 lanes=4 camera=2 grain=8 flags=37 town_lanes=0 exhaustive=1 input=bridge_cycle_v1
+checkpoint=0 crc=2099119206 byte_equal=7388371
+checkpoint=100 crc=916671265 byte_equal=9968851
+ byte_equal=9968851 corrupt_rejected=1
+resume=100 byte_equal=9968851
+checkpoint=101 crc=3715492383 byte_equal=9979447
+checkpoint=110 crc=3083792080 byte_equal=10085287
+background_equal=10085287 tick=110
+checkpoint=260 crc=4006340384 byte_equal=10328107
+process working_set_bytes=62660608 peak_working_set_bytes=74551296 private_bytes=63537152
+steps=260 batches=13 pauses=3 publications=102 snapshots=6 compared_bytes=57835350 reads=1 departures=40000 admissions=2041910 arrivals=23668 settlements=103668 moves=0 completions=658 differences=0 result=PASS
+@@run {"name":"medium","program":"replay","args":"600000 8 1 3 320 8 37 6","exit":0,"wall":3.7010124,"cpu":5.015625,"peakBytes":452710400,"utc":"2026-12-30T21:14:08.6816583Z"}
+ss_replay version=1 seed=464384013 rows=600000 cities=4 days=1 until=320 reference_lanes=1 lanes=8 camera=3 grain=8 flags=37 town_lanes=6 exhaustive=0 input=bridge_cycle_v1
+checkpoint=0 crc=2370554819 byte_equal=54499227
+checkpoint=100 crc=1263079256 byte_equal=65454443
+resume=100 byte_equal=65454443
+checkpoint=101 crc=2562168234 byte_equal=65512963
+checkpoint=110 crc=2650234064 byte_equal=66074611
+background_equal=66074611 tick=110
+checkpoint=320 crc=2784362824 byte_equal=62696571
+process working_set_bytes=352821248 peak_working_set_bytes=452710400 private_bytes=374751232
+steps=320 batches=16 pauses=4 publications=103 snapshots=6 compared_bytes=380312426 reads=1 departures=164545 admissions=8581308 arrivals=118865 settlements=436411 moves=20144 completions=5878 differences=0 result=PASS

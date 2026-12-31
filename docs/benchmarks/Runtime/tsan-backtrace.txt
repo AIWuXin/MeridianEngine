@@ -1,0 +1,18 @@
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/lib/x86_64-linux-gnu/libthread_db.so.1".
+
+Program received signal SIGSEGV, Segmentation fault.
+0x00007bf89f0b1f24 in __sanitizer::internal_mmap (addr=addr@entry=0x7b0000000000, length=length@entry=1099511640064, prot=prot@entry=0, flags=16434, fd=-1, offset=offset@entry=0) at ../../../../src/libsanitizer/sanitizer_common/sanitizer_linux.cpp:179
+179	../../../../src/libsanitizer/sanitizer_common/sanitizer_linux.cpp: No such file or directory.
+#0  0x00007bf89f0b1f24 in __sanitizer::internal_mmap (addr=addr@entry=0x7b0000000000, length=length@entry=1099511640064, prot=prot@entry=0, flags=16434, fd=-1, offset=offset@entry=0) at ../../../../src/libsanitizer/sanitizer_common/sanitizer_linux.cpp:179
+#1  0x00007bf89f0b615f in __sanitizer::MmapNamed (addr=addr@entry=0x7b0000000000, length=length@entry=1099511640064, prot=prot@entry=0, flags=<optimized out>, flags@entry=16434, name=name@entry=0x7bf89f0e2bb8 "") at ../../../../src/libsanitizer/sanitizer_common/sanitizer_posix.cpp:391
+#2  0x00007bf89f0b6d18 in __sanitizer::MmapFixedNoAccess (name=0x7bf89f0e2bb8 "", size=1099511640064, fixed_addr=135239930216448) at ../../../../src/libsanitizer/sanitizer_common/sanitizer_posix_libcdep.cpp:376
+#3  __sanitizer::ReservedAddressRange::Init (this=this@entry=0x7bf89f12efc0 <__tsan::allocator_placeholder>, size=1099511640064, name=0x7bf89f0e2bb8 "", fixed_addr=fixed_addr@entry=135239930216448) at ../../../../src/libsanitizer/sanitizer_common/sanitizer_posix_libcdep.cpp:344
+#4  0x00007bf89f089807 in __sanitizer::SizeClassAllocator64<__tsan::AP64>::Init (release_to_os_interval_ms=5000, this=0x7bf89f12efc0 <__tsan::allocator_placeholder>) at ../../../../src/libsanitizer/sanitizer_common/sanitizer_allocator_primary64.h:76
+#5  __sanitizer::CombinedAllocator<__sanitizer::SizeClassAllocator64<__tsan::AP64>, __sanitizer::LargeMmapAllocatorPtrArrayDynamic>::Init (release_to_os_interval_ms=5000, this=0x7bf89f12efc0 <__tsan::allocator_placeholder>) at ../../../../src/libsanitizer/sanitizer_common/sanitizer_allocator_combined.h:40
+#6  __tsan::InitializeAllocator () at ../../../../src/libsanitizer/tsan/tsan_mman.cpp:121
+#7  0x00007bf89f093186 in __tsan::Initialize (thr=0x7bf89fbb27c0) at ../../../../src/libsanitizer/tsan/tsan_rtl.cpp:380
+#8  0x00007bf89fc405be in _dl_init (main_map=0x7bf89fc752e0, argc=1, argv=0x7ffca9d8bc18, env=0x7ffca9d8bc28) at ./elf/dl-init.c:102
+#9  0x00007bf89fc5a2ca in _dl_start_user () from /lib64/ld-linux-x86-64.so.2
+#10 0x0000000000000001 in ?? ()
+#11 0x00007ffca9d8d12b in ?? ()

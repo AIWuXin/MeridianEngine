@@ -1,0 +1,10 @@
+phase=initial edits=1000000 live=1000000 extent=1000000 pages=489 serial_pages=489 reused=0 ms=37.2118 per_s=26873196.1367
+process working_set_bytes=46284800 peak_working_set_bytes=78180352 private_bytes=39391232
+insert_250000 n=40 mean_ms=24.439085 p50_ms=23.849200 p95_ms=26.997700 p99_ms=28.808700 max_ms=28.808700 worst_index=38
+relations=10000000 relation_bytes=240341456 bytes_per_edge=24.034146 insert_wall_ms=1089.647300 edges_per_s=9177281.492828
+process working_set_bytes=299200512 peak_working_set_bytes=311201792 private_bytes=293224448
+adjacency n=50000 mean_ms=0.001553 p50_ms=0.001400 p95_ms=0.002700 p99_ms=0.003800 max_ms=0.016000 worst_index=8384
+queries=50000 matches=500000 queries_per_s=597203.178076
+phase=unlink edits=200000 live=990000 extent=1000000 pages=489 serial_pages=489 reused=0 ms=115.7222 per_s=1728276.8561
+process working_set_bytes=573927424 peak_working_set_bytes=577134592 private_bytes=568639488
+scenario=relations elapsed_ms=1376.1012 result=PASS
