@@ -385,4 +385,35 @@ for (const [pattern,value] of [
   const damaged=horizon.map(entry=>entry.info.program==='combined'?corrupt(entry,pattern,value):entry);
   expectFailure(()=>runHistory(extended,damaged));
 }
+// A passing final digest does not establish that every intermediate
+// checkpoint was read, or that all three byte comparisons were performed.
+const priorArchives=readGroup(path.resolve(dir,'../../Runtime/raw/legacy030.sslog'));
+for (const version of ['030','040']) {
+  const name='legacy'+version;
+  const cuts=readGroup(path.resolve(dir,'../legacy/'+name+'.sslog'));
+  const compare=rows=>heritage.compare(name,rows,priorArchives);
+  assert.equal(compare(cuts).length,3);
+  for (const [index,pattern,replacement] of [
+    [0,/bytes=30585645/,'bytes=30585644'],
+    [1,/crc32c=1547753586/,'crc32c=1547753585'],
+    [1,/byte_equal=110472735 /,''],
+    [1,/elapsed_ms=\S+/,'elapsed_ms=0'],
+    [2,/byte_equal=103501999/,'byte_equal=0'],
+    [2,/final_equal=101554431/,'final_equal=1']]) {
+    const broken=cuts.slice();
+    broken[index]=corrupt(broken[index],pattern,replacement);
+    expectFailure(()=>compare(broken));
+  }
+}
+const preserved=key=>fs.readFileSync(path.resolve(dir,'../legacy/'+key+'.txt'),'utf8').replace(/\r/g,'').trimEnd();
+const refLog=preserved('cross-reference'),refKey=preserved('base-repeat').match(/canonical_sha256=(\w+)/)[1];
+heritage.reference(refLog,refKey);
+for (const [pattern,replacement] of [
+  [/^checkpoint=101 .*\n/m,''],[/corrupt_rejected=1/,'corrupt_rejected=0'],
+  [/crc=2099119206/,'crc=2099119207'],[/reattached=1/,'reattached=0'],
+  [/admissions=2041910/,'admissions=2041909'],[/differences=0/,'differences=1'],
+  [/v030_equal=1/,'v030_equal=0']]) {
+  const changed=corrupt({raw:refLog},pattern,replacement);
+  expectFailure(()=>heritage.reference(changed.raw,refKey));
+}
 console.log('invalid_measurements_rejected='+bad);
