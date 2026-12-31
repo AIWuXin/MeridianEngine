@@ -29,7 +29,10 @@ function tour(root) {
     ['window-B/07-finish','终点','第 60 步，六份面包完成入库。'],
     ['window-B/09-reloaded','编辑','新增信使、道路与设施，再读回编辑后的存档。']
   ].map(([f,name,desc])=>({src:'evidence/'+f+'.png',name,desc}));
-  const data={cases,pics,resumed:proof.default.resumed_records,fps:proof.windows.B.fps};
+  const folder=path.join(root,'source/docs/benchmarks/Temporal');
+  const benchmark=require('./temporal-charts.cjs').series(
+    require('./temporal-report.cjs').report(path.join(folder,'manifest.json')));
+  const data={cases,pics,resumed:proof.default.resumed_records,fps:proof.windows.B.fps,benchmark};
   const html=fs.readFileSync(path.join(__dirname,'runtime-tour.html'),'utf8')
     .replace('__PROOF_DATA__',()=>JSON.stringify(data).replaceAll('<','\\u003c'));
   const links=[...html.split('<script>')[0].matchAll(/(?:src|href)="([^"#]+)"/g)].map(x=>x[1]);

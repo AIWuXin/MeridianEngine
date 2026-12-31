@@ -202,12 +202,25 @@ function proofs(entries,configuration) {
     checkRow(data.row('compared_event_steps='),{compared_event_steps:6000});
     if (size>1) assert.ok(row.fast>0 && row.calls<6000);
   }
-  const receipts=rows.map(({data})=>data.all('checkpoint=').map(c=>[c.checkpoint,c.byte_equal]));
-  for (const list of receipts.slice(1)) assert.deepEqual(list,receipts[0]);
+  const receipts=rows.map(({data})=>proofReceipts(data));
+  for (const list of receipts.slice(1)) assert.deepEqual(list,receipts[0],'snapshot or module mismatch');
   return rows.map(({row,data})=>({...row,...numbers(data.last,'arrivals completions snapshots reads differences')}));
+}
+function proofReceipts(data) {
+  const snapshots=data.all('checkpoint=').map(c=>{
+    assert.match(c.crc,/^\d+$/);
+    assert.ok(Number(c.crc)<=4294967295);
+    return [c.checkpoint,c.crc,c.byte_equal];
+  });
+  const modules=data.all('boundary=').map(r=>['boundary','city','freight','workshops','regions','villages'].map(k=>{
+    assert.match(r[k],/^\d+$/,'missing module digest '+k);
+    return r[k];
+  }));
+  return {snapshots,modules};
 }
 function decisions(entries) {
   const rows=entries.map(measured);
+  assert.deepEqual(rows.map(x=>x.info.args.split(' ').at(-1)).sort(),['5','7','8'],'expected three independent decisions');
   const candidate=one(rows.filter(x=>x.info.args==='30000000 4 4 1 131072 8'),'candidate decision log');
   return rows.map(({row,data,info})=>{
     assert.match(info.args,/^30000000 4 4 1 131072 (5|7|8)$/);
@@ -264,7 +277,12 @@ function displays(entries,owners,mask) {
     assert.equal(p[owners?28:26],'--temporal');
     checkRow(data.row('limiter='),{limiter:uncapped?'none':'deadline',compared_boundaries:row.steps});
     const actual=groupMetrics(data);
-    assert.ok(actual.times.physical_bytes>0 && actual.times.capture_ms>0 && actual.times.save_join_ms>=0);
+    const times=actual.times;
+    assert.ok(times.physical_bytes>0 && times.capture_ms>0 && times.capture_submit_ms>=times.capture_ms &&
+      times.save_join_ms>=0 && times.finish_seen_ms>=0 && times.finish_seen_ms<=times.elapsed_s*1000+.001);
+    assert.ok(times.offline_ms>0 && actual.frame.n===row.frames);
+    const whole=times.offline_ms+times.initialize_ms+times.elapsed_s*1000+row.loadMs+row.auditMs+times.final_state_ms;
+    assert.ok(whole<=num(info.wall)*1000+2,'process too short for sequential phases');
     const throughput=owners?{stable2000:row.at2000===30,stable500x:row.min>=10000,stable1000x:row.min>=20000}:{};
     pair[uncapped?'uncapped':'limited']={...row,...actual,...throughput};
   }
@@ -299,6 +317,7 @@ function longRun(entries,extended,horizon,configuration) {
 }
 const runs=['pairs','fixed','years','proof','endpoints','decisions','flight','owners','long','confirm','features'];
 const paired=['reserve','reserveProof'];
+const supplements=[...paired,'flightShort'];
 const groups=[...runs,'original','originalFlight','originalOwners','extended','horizon'];
 function environment(entries,record,revision,active) {
   let hardware;
@@ -320,7 +339,7 @@ function environment(entries,record,revision,active) {
 function summarize(input,env) {
   const orig=one(input.original.filter(e=>e.info.program==='combined' && e.info.args.split(' ')[3]==='360'),'original year');
   const original=baseline(orig);
-  const active=[...runs,...paired.filter(k=>Object.hasOwn(input,k))];
+  const active=[...runs,...supplements.filter(k=>Object.hasOwn(input,k))];
   const sources=active.flatMap(k=>input[k]).filter(e=>e.info.revision!==v040);
   const revision=executions(sources);
   assert.ok(revision!==v040);
@@ -352,13 +371,29 @@ function summarize(input,env) {
                      [18,12,primary.mask,primary.width,primary.layout]);
     assert.equal(reserve.years.length,sustained.years.length);
     reserve.trials=proofs(input.reserveProof,alternative);
+    assert.deepEqual(proofReceipts(ss.parse(input.proof[0].raw)),
+                     proofReceipts(ss.parse(input.reserveProof[0].raw)),'different layout changed replay');
   }
+  count(input.endpoints,2,'endpoint and history controls');
+  const local=one(input.endpoints.filter(e=>e.info.program==='temporal_lifetime'),'short history');
+  assert.equal(local.info.args,'3601');
   const ends=one(input.endpoints.filter(e=>e.info.program==='temporal_endpoints'),'endpoints');
   const endpoints=measured(ends).row;
   assert.equal(endpoints.mask,primary.mask);
   for (const e of input.endpoints) t.check(e);
   const competition=decisions(input.decisions);
   const flight=displays(input.flight,false,primary.mask);
+  let flightShort;
+  assert.equal(Object.hasOwn(input,'flightShort'),flight.limited.width>8,'shorter interactive flight evidence');
+  if (input.flightShort) {
+    flightShort=displays(input.flightShort,false,primary.mask);
+    for (const clock of ['limited','uncapped']) {
+      const a=flight[clock],b=flightShort[clock];
+      assert.equal(b.width,8);
+      assert.deepEqual([b.lanes,b.side,b.digest],[a.lanes,a.side,a.digest]);
+      assert.ok(b.commits>a.commits,'shorter intervals should publish more boundaries');
+    }
+  }
   const owners=displays(input.owners,true,primary.mask);
   const tagFlight=oldDisplay(one(input.originalFlight,'original flight'),false);
   const tagOwners=oldDisplay(one(input.originalOwners,'original allocation'),true);
@@ -366,7 +401,7 @@ function summarize(input,env) {
   assert.equal(owners.limited.digest,tagOwners.digest);
   const history=longRun(input.long,input.extended,input.horizon,primary);
   return {schema:1,revision,...host,original,pairs,controls,ablation,fixed,...sustained,reserve,endpoints,trials,competition,
-    tagFlight,tagOwners,flight,owners,history};
+    tagFlight,tagOwners,flight,flightShort,owners,history};
 }
 function report(file) {
   const manifest=load(file),base=path.dirname(file);
@@ -376,10 +411,10 @@ function report(file) {
     return path.resolve(base,relative);
   };
   const input={},env=manifest.environments?load(resolve(manifest.environments)):{};
-  for (const key of [...groups,...paired.filter(k=>Object.hasOwn(manifest.groups,k))]) {
+  for (const key of [...groups,...supplements.filter(k=>Object.hasOwn(manifest.groups,k))]) {
     const source=resolve(manifest.groups[key]);
     input[key]=ss.readGroup(source);
-    if (!manifest.environments && (runs.includes(key) || paired.includes(key))) env[key]=load(path.join(source,'environment.json'));
+    if (!manifest.environments && (runs.includes(key) || supplements.includes(key))) env[key]=load(path.join(source,'environment.json'));
   }
   return summarize(input,env);
 }

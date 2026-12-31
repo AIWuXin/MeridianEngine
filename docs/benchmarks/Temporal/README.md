@@ -75,6 +75,7 @@ if (!$? -or $LASTEXITCODE) { throw "hybrid acceptance" }
 | YearReserve、ProofReserve | 20/14 且指定 PhysicalPrimary 时，另测 18/12 完整两轮及四组逐事件对照。两种布局各自判定 |
 | Long | 单镇 96,000 日和三千万人 513 日，和保留路径的模块记录及续跑结果对照 |
 | Flight、Owners | 同场景分别限速与不限速，10 日飞行、30 日每日重建分配。每次均绘制、保存并检验恢复 |
+| FlightInteractive | 默认 48 步请求在 2,400 步/秒下可占 20 ms，长于一帧。另以宽度 8 复测限速与不限速，比较回显、复用帧与吞吐 |
 | older、old040、legacy040 | v0.3.0 参考程序、原 SS 和运行时矩阵、旧版本 SDK 拒绝、存档互读和数据测试 |
 
 ## 分段运行
@@ -100,6 +101,7 @@ $masks = 515815,515814,515813,515811,515687,515303,513767,511719,483047,450279,3
 ./tools/temporal.ps1 -Suite Long @params -Lanes 20 -TownLanes 14
 ./tools/temporal.ps1 -Suite Decisions @params
 ./tools/temporal.ps1 -Suite Flight @params
+./tools/temporal.ps1 -Suite Flight @params -Label Interactive -GraphicWidth 8
 ./tools/temporal.ps1 -Suite Owners @params -Lanes 11 -TownLanes 7 -Placement 5 -ServeSelection
 ```
 

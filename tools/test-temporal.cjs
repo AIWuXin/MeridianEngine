@@ -104,6 +104,31 @@ const paired=measurements('candidate-pairs');
 assert.equal(report.shortPairs(paired,fixed).investigate,false);
 expectFailure(()=>report.shortPairs(paired.slice(3),fixed));
 expectFailure(()=>report.shortPairs([paired[0],...paired.slice(0,-1)],fixed));
+const replay20=measurements('candidate-proof');
+const replay18=measurements('candidate-reserve-proof');
+const config20={lanes:20,side:14,mask:515815,width:256};
+const config18={...config20,lanes:18,side:12};
+assert.equal(report.proofs(replay20,config20).length,4);
+assert.equal(report.proofs(replay18,config18).length,4);
+expectFailure(()=>report.proofs(replay18,config20));
+expectFailure(()=>report.proofs([...replay20.slice(1),replay20[1]],config20));
+for (const [test,value] of [[/crc=\d+/,'crc=1'],[/freight=\d+/,'freight=1'],[/villages=\d+/,'']])
+  expectFailure(()=>report.proofs([corrupt(replay20[0],test,value),...replay20.slice(1)],config20));
+const choices=measurements('candidate-decisions');
+assert.deepEqual(report.decisions(choices).map(r=>r.order).sort(),[5,7,8]);
+expectFailure(()=>report.decisions(choices.slice(1)));
+expectFailure(()=>report.decisions([choices[0],choices[0],choices[2]]));
+const flights=measurements('candidate-flight');
+const flight=report.displays(flights,false,515815);
+assert.equal(flight.limited.width,48);
+assert.equal(flight.uncapped.times.wait_calls,0);
+assert.equal(flight.uncapped.times.render_waits,flight.uncapped.frames);
+expectFailure(()=>report.displays([flights[0],flights[0]],false,515815));
+expectFailure(()=>report.displays(flights,true,515815));
+expectFailure(()=>report.displays(flights,false,32));
+for (const [test,value] of [[/finish_seen_ms=\S+/,'finish_seen_ms=999999'],[/capture_submit_ms=\S+/,'capture_submit_ms=0.001'],
+    [/offline_ms=\S+/,'offline_ms=999999'],[/render_waits=\d+/,'render_waits=0'],[/recovery_ms=\S+/,'recovery_ms=0']])
+  expectFailure(()=>report.displays([corrupt(flights[0],test,value),flights[1]],false,515815));
 const heritage=require('./check-temporal-legacy.cjs');
 const prior=readGroup(path.resolve(dir,'../../Runtime/raw/base-matrix.sslog'));
 const rerun=readGroup(path.resolve(dir,'../legacy/base-matrix.sslog'));

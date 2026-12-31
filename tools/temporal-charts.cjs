@@ -88,7 +88,9 @@ function measures(r) {
   const omissions={0:'完整组合',1:'连续页',2:'周期交付',4:'枢纽索引',128:'活动边位集',512:'到达流',
     2048:'到达位集',4096:'有序前缀',32768:'提前借用',65536:'小组汇入',131072:'成员索引',
     262144:'方向表批量绑定',33792:'全部借用',34368:'主组并行与依赖项',344064:'合并行程与绑定'};
-  const screens=[['原飞行',r.tagFlight],['飞行限速',r.flight.limited],['飞行不限速',r.flight.uncapped],
+  const screens=[['原飞行',r.tagFlight],
+    ...[r.flight,r.flightShort].filter(Boolean).flatMap(({limited,uncapped})=>[
+      ['飞行 '+limited.width+' 步限速',limited],['飞行 '+uncapped.width+' 步不限速',uncapped]]),
     ...owners.map(([n,v])=>['分配 '+n,v])];
   const groups=[['原标签',pairs.v040],['关闭',pairs.off],['窗口',pairs.candidate]];
   const words=['# v0.5.0 逐窗、逐日和进程时间账',
@@ -135,9 +137,9 @@ function measures(r) {
       year.slice(1).flatMap(([name,s])=>s.host.map((h,i)=>[name,(i+1)*30,seconds(h.wall_ms),seconds(h.cpu_ms),h.commits,
         seconds(h.capacity_ms),seconds(h.busy_incl_save_ms),seconds(h.process_incl_save_ms),f(h.other_pct,2)+'%']))),
     '## 1080p 离屏与存档',
-    '六组均使用 60 Hz 墙钟。飞行 10 日，分配 30 日。限速目标 2,400 步/秒。计划帧由墙钟生成，发布为模拟侧快照，复用为渲染侧重复绘制。间隔列表示最长未见新内容的时间。回显为真实绘制探针。',
-    table(['组别','路数','步/秒','含排空','计划帧','发布','新帧','复用','丢帧','最长间隔 ms','回显 P95 ms','回显 P99 ms'],
-      screens.map(([name,s])=>[name,lanes(s),f(s.rate),f(s.times.with_save_drain_hz),s.times.frame_slots,s.times.published,
+    '各组均使用 60 Hz 墙钟。飞行 10 日，分配 30 日。飞行的步数标签是单次请求上限。限速目标 2,400 步/秒。计划帧由墙钟生成，发布为模拟侧快照，复用为渲染侧重复绘制。间隔列表示最长未见新内容的时间。回显为真实绘制探针。',
+    table(['组别','路数','宽度','提交','步/秒','含排空','计划帧','发布','新帧','复用','丢帧','最长间隔 ms','回显 P95 ms','回显 P99 ms'],
+      screens.map(([name,s])=>[name,lanes(s),s.width,s.commits,f(s.rate),f(s.times.with_save_drain_hz),s.times.frame_slots,s.times.published,
         s.refreshed,s.reused,s.dropped,f(s.times.longest_gap_ms),f(s.inputP95),f(s.inputP99)])),
     '图形时间账以秒计，峰值为 MiB。推进包括限速、模拟、发布和提交。后台存档从请求到可见完成之间与推进重叠。排空是推进结束后的增量。完整进程还包括独立离线运行、恢复、最终状态和回放检查。原版未分别记录的项以横线标记。',
     table(['组别','离线','初始化','推进','推进 CPU','限速','发布','存档可见','排空','恢复','核验','终态','进程墙钟','进程 CPU','峰值'],
@@ -203,4 +205,18 @@ if (require.main===module) {
   const files=publish(folder,destination);
   console.log('temporal_artifacts='+Object.keys(files).length+' mode='+mode+' result=PASS');
 }
-module.exports={plot,measures,publish,outputs};
+// Embed only displayed numbers in the offline viewer, after checking the
+// source trials. Keep the static SVG and interactive rows in the same order.
+function series(summary) {
+  const groups=[yearly(summary),daily(summary)];
+  return groups.map((list,i)=>list.map(([name,row])=>{
+    const rates=i?row.daysMeasured.map(v=>v.day_hz):row.windows;
+    const waits=i?row.workerMeasured.map(v=>v.commit_ms):null;
+    const mean=i?row.rate:row.hz;
+    assert.equal(rates.length,i?30:12);
+    if (waits) assert.equal(waits.length,rates.length);
+    assert.ok([mean,...rates].every(x=>Number.isFinite(x) && x>0));
+    return {name,mean,rates,waits};
+  }));
+}
+module.exports={plot,measures,publish,outputs,series};
