@@ -1,0 +1,33 @@
+ss_replay version=1 seed=464384013 rows=600000 cities=4 days=1 until=120 reference_lanes=1 lanes=20 camera=3 grain=8 flags=37 town_lanes=14 exhaustive=0 input=bridge_cycle_v1
+temporal_mask=515815 max_width=256
+layout=classes primary_mask=1365 town_mask=1047210 efficient_mask=1044480 owner_mask=1365 lane_masks=1365,1365,1365,1365,1365,1365,1044480,1044480,1044480,1044480,1044480,1044480,1044480,1044480,2730,2730,2730,2730,2730,2730
+checkpoint=0 crc=2370554819 byte_equal=54499227
+checkpoint=100 crc=1263079256 byte_equal=65454443
+resume=100 byte_equal=65454443
+checkpoint=101 crc=2562168234 byte_equal=65512963
+checkpoint=110 crc=2650234064 byte_equal=66074611
+background_equal=66074611 tick=110
+checkpoint=120 crc=2511912633 byte_equal=66644155
+compared_event_steps=120 observations=7 fast_ranges=5 fast_ticks=118 grouped_town_calls=5
+city_streams=7 skipped_city_ticks=0 consumed_arrivals=28593
+runtime_steps=120 runtime_boundary=120 archive_schema=3844 reattached=1 primary=6 independent=14 joins=7 fallback_steps=0 system_10=120 system_20=7 system_30=120 system_40=120 system_50=7
+process working_set_bytes=456982528 peak_working_set_bytes=557961216 private_bytes=502784000
+steps=120 batches=5 pauses=1 publications=3 snapshots=6 compared_bytes=384260010 reads=1 departures=97093 admissions=3269347 arrivals=29473 settlements=221281 moves=7168 completions=2192 differences=0 result=PASS
+ss_replay version=1 seed=464384013 rows=600000 cities=4 days=1 until=120 reference_lanes=1 lanes=19 camera=3 grain=8 flags=37 town_lanes=14 exhaustive=0 input=bridge_cycle_v1
+temporal_mask=515815 max_width=256
+lane placement needs one primary lane per performance core and enough remaining processors
+ss_replay version=1 seed=464384013 rows=600000 cities=4 days=1 until=120 reference_lanes=1 lanes=20 camera=3 grain=8 flags=37 town_lanes=14 exhaustive=0 input=bridge_cycle_v1
+temporal_mask=515815 max_width=256
+layout=lanes primary_mask=1365 town_mask=1047210 efficient_mask=1044480 owner_mask=1 lane_masks=1,4,16,64,256,1024,4096,8192,16384,32768,65536,131072,262144,524288,2,8,32,128,512,2048
+checkpoint=0 crc=2370554819 byte_equal=54499227
+checkpoint=100 crc=1263079256 byte_equal=65454443
+resume=100 byte_equal=65454443
+checkpoint=101 crc=2562168234 byte_equal=65512963
+checkpoint=110 crc=2650234064 byte_equal=66074611
+background_equal=66074611 tick=110
+checkpoint=120 crc=2511912633 byte_equal=66644155
+compared_event_steps=120 observations=7 fast_ranges=5 fast_ticks=118 grouped_town_calls=5
+city_streams=7 skipped_city_ticks=0 consumed_arrivals=28593
+runtime_steps=120 runtime_boundary=120 archive_schema=3844 reattached=1 primary=6 independent=14 joins=7 fallback_steps=0 system_10=120 system_20=7 system_30=120 system_40=120 system_50=7
+process working_set_bytes=455364608 peak_working_set_bytes=556744704 private_bytes=502751232
+steps=120 batches=5 pauses=1 publications=3 snapshots=6 compared_bytes=384260010 reads=1 departures=97093 admissions=3269347 arrivals=29473 settlements=221281 moves=7168 completions=2192 differences=0 result=PASS
