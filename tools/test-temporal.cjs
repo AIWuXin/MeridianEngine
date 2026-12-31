@@ -228,4 +228,38 @@ assert.equal(heritage.compare('base-matrix',rerun,prior).length,5);
 expectFailure(()=>heritage.compare('base-matrix',prior,prior));
 expectFailure(()=>heritage.compare('base-matrix',rerun.slice(0,-1),prior));
 expectFailure(()=>heritage.compare('base-matrix',[...rerun.slice(0,4),rerun[1]],prior));
+// Both forms of the baseline (standalone and a freshly run All suite) must
+// have the original year. Additional short controls are paired, never ignored.
+const cleanControls=['v040','head'].flatMap(version=>measurements(version+'-short').map((e,i)=>
+  ({...e,info:{...e.info,name:version+'-'+(i+1)}})));
+assert.equal(report.controlYear([base]),base);
+assert.equal(report.controlYear([...cleanControls,base]),base);
+report.chronology([...cleanControls,base]);
+expectFailure(()=>report.controlYear([base,base]));
+expectFailure(()=>report.controlYear([...cleanControls.slice(1),base]));
+expectFailure(()=>report.controlYear([base,...cleanControls,base]));
+expectFailure(()=>report.controlYear([base,...cleanControls,paired[0],paired[1]]));
+expectFailure(()=>report.chronology([base,{...base,info:{...base.info,utc:new Date(Date.parse(base.info.utc)+500).toISOString()}}]));
+expectFailure(()=>report.chronology([...paired,paired[2]]));
+expectFailure(()=>report.chronology([{info:{utc:'unknown',wall:8}}]));
+reject(base,/rows=30000000/,'rows=1 rows=30000000');
+reject(base,/result=PASS/,'result=FAIL result=PASS');
+reject(base,/result=PASS/,'result=PASS\nresult=PASS');
+reject(base,/result=PASS/,'result=PASS\nmore_records=1');
+const sources=Object.fromEntries(report.groups.map(k=>[k,k+'.sslog']));
+const manifest={schema:1,groups:sources};
+assert.deepEqual(report.evidencePaths(manifest),report.groups);
+assert.deepEqual(report.evidencePaths({...manifest,environments:'env.json'}),report.groups);
+for (const source of ['','/outside','D:/dir','file:other','a/../year','..\\outside','./a','logs//x',sources.pairs])
+  expectFailure(()=>report.evidencePaths({...manifest,groups:{...sources,years:source}}));
+expectFailure(()=>report.evidencePaths({...manifest,environments:sources.flight}));
+expectFailure(()=>report.evidencePaths({...manifest,verdict:'PASS'}));
+expectFailure(()=>report.evidencePaths({...manifest,groups:{...sources,unexpected:'extra'}}));
+expectFailure(()=>report.evidencePaths({...manifest,groups:{...sources,proof:undefined}}));
+expectFailure(()=>report.evidencePaths({...manifest,schema:2}));
+// Historical totals have no segment receipts or continuity proof.
+const historicalFile=k=>readGroup(path.resolve(dir,'../../Runtime/raw/'+k+'.sslog'));
+const runHistory=(extended,horizon)=>report.longRun(measurements('candidate-long'),extended,horizon,measured.years[0]);
+expectFailure(()=>runHistory(historicalFile('sdk-extended'),historicalFile('sdk-horizon')));
+expectFailure(()=>runHistory(historicalFile('sdk-extended'),historicalFile('sdk-horizon').slice(0,1)));
 console.log('invalid_measurements_rejected='+bad);

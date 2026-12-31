@@ -527,6 +527,18 @@ function check(entry) {
   positive(info.wall,'wall');assert.ok(number(info.cpu)>=0);
   assert.ok(Number.isFinite(Date.parse(info.utc)));
   const data=ss.parse(raw);
+  // A second result line must not turn an earlier failed process into a pass.
+  const outcome=info.program==='temporal_probe'?'probe_result=PASS':'result=PASS';
+  assert.deepEqual(raw.match(/\b(?:probe_)?result=\S+/g),[outcome],'one successful process required');
+  assert.ok(data.lines.at(-1).endsWith(outcome),'output after result');
+  // The old interchange format lists the two files on one line.
+  if (info.program!=='interchange') for (const line of data.lines) {
+    const keys=new Set();
+    for (const [,key] of line.matchAll(/([a-zA-Z0-9_.]+)=([^\s]+)/g)) {
+      assert.ok(!keys.has(key),'duplicate field '+key);
+      keys.add(key);
+    }
+  }
   if (info.program==='temporal_parts') return part(data,info);
   if (info.program==='temporal_lifetime') return lifetime(data,info);
   if (info.program==='temporal_endpoints') return endpoints(data,info);
