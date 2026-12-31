@@ -74,6 +74,22 @@ sim.declare_window(10, [](const BoundaryView& world, Tick end) {
 * `WindowResult::events` 拥有这一整段事件，按逻辑步、静态系统相位、系统内序号排列。`Runtime::events()` 保持最后一步语义，末步无事件时为空。若事件需要在下一步转为输入，必须先在反馈点截断，无法证明时用逐步模式。
 * 渲染端应复制完整边界的不可变投影。要拿到某一帧对应的中间权威状态，先把请求终点设在那里。相机、线程结束先后和墙钟都不能进入抽样或竞争裁决。
 
+### 看一次完整的推进
+
+[闹钟程序](../examples/exact_windows/main.cpp)每次都请求剩余的全部步数。这里的系统编号为 10，除了改期或响铃，它没有其他动作。表中区间的右端点是返回时的 `now()`。
+
+| 提交区间 | `cut` | `limited_by` | 返回时能看到什么 |
+| --- | --- | ---: | --- |
+| `[0,37)` | `command` | 0 | 步 37 的命令还在队列，闹钟仍定在 90 |
+| `[37,38)` | `command` | 0 | 执行改期，发出事件 1，闹钟定在 50 |
+| `[38,50)` | `action` | 10 | 到达闹钟边界，尚未响铃 |
+| `[50,51)` | `action` | 10 | 步 50 发出事件 101，新到期为 140 |
+| `[51,140)`、`[140,141)` | `action` | 10 | 第一次无事件，第二次发出 102，新到期为 230 |
+| `[141,230)`、`[230,231)` | `action` | 10 | 第一次无事件，第二次发出 103，新到期为 320 |
+| `[231,250)` | `request` | 0 | 达到宿主目标。最后一步没有事件 |
+
+合计 9 次提交，5 个无动作区间覆盖 246 步，4 次单步各调用系统一次。把每次返回的 `result.events` 接在一起得到 4 条事件。循环结束后只调用一次 `sim.events()` 会得到空列表。若要在 120 保存，就把从 51 开始的请求长度限制为 69，保存后再续跑。
+
 ## 选择系统模式
 
 | 模式 | 应用承诺 | 引擎检查与调用 |
@@ -142,3 +158,41 @@ sim.declare_window(10, [](const BoundaryView& world, Tick end) {
 `stats().windows` 的 `ranges` 和 `singles` 是多步与单步提交次数，`range_ticks + singles` 是通过窗口入口推进的逻辑步数。`idle_ticks` 和 `batch_ticks` 按系统分别累加，可能大于逻辑步数。`bulk_calls` 是实际批回调数。`stats().joins` 是实际双组汇合数，`wait_ns` 只在开启计时时统计，可能包含帮助另一组完成的工作。同一时间段的不同系统开销不能相加当作推进墙钟。
 
 验收时固定种子和逻辑输入，并行保留一份独立的逐步运行。比较有序事件、完整资源、待处理命令与自选存读边界。若程序依赖外部资源、未声明的反馈或观察时机，先缩短窗口并用原路径重放到首个分歧。
+
+### 提交为何变短
+
+`WindowCut` 记录这一段的结束原因。探针声明和运行时检查会共同决定结果。若在调用前已将请求长度裁到保存点，运行时只看见 `request`，不会推断调用者在保存。希望统计保存截断时可由相关探针返回 `WindowCut::save`。
+
+| 返回标识 | 排查入口 |
+| --- | --- |
+| `request`、`bound` | 到达请求终点，或被单次 256 步上限、时钟剩余空间裁短 |
+| `command`、`observation` | 看最早的命令时间和 `observe_each` 参数。当前步有命令时执行一步 |
+| `action`、`external`、`save`、`migration`、`feedback` | 查看提供边界的系统和应用日历。系统可以把当前步作为最早边界 |
+| `missing` | 检查声明、批回调和模式是否齐全 |
+| `dependency` | 检查系统边、共享资源、触发周期及生产者与读者的配对。另看 `stats().fallback` 中的分组原因 |
+| `stale` | 检查预报是否早于当前边界，或返回了无效的截断枚举 |
+
+`stats()` 返回一次拷贝，可以在提交之间采样。不要从系统回调中递归调用它。统计留在实例内，不写入存档。已有实例成功读回早期边界后，累计统计不会随时钟倒退。需要比较续跑阶段时，在读回后重新取一次起始样本。普通 `advance` 和 `step` 不增加窗口提交数。
+
+```cpp
+#include <meridian/runtime.hpp>
+#include <cstdint>
+
+struct WindowUse {
+    std::uint64_t commits, steps;
+    double fallback_fraction;
+};
+
+WindowUse usage(const meridian::Runtime& sim) {
+    const auto stats = sim.stats();
+    const auto& w = stats.windows;
+    const auto commits = w.ranges + w.singles;
+    const auto rejected = w.cuts_for(meridian::WindowCut::missing)
+                        + w.cuts_for(meridian::WindowCut::dependency)
+                        + w.cuts_for(meridian::WindowCut::stale);
+    return {commits, w.range_ticks + w.singles,
+            commits ? double(rejected) / double(commits) : 0.0};
+}
+```
+
+这里的比例只计缺声明、依赖和过期三类。若探针用这些标识表达自定义原因，应同时查看每次返回的 `limited_by`。只统计单步比例会把宿主主动请求一步、命令或到期误判为证明失败。

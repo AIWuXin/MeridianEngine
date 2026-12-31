@@ -10,64 +10,101 @@ const f=(n,d=2)=>{
   assert.ok(typeof n==='number' && Number.isFinite(n),'missing value for rendering');
   return n.toFixed(d);
 };
-const colors=['#546578','#cc562c','#007a71','#4a49af','#82530b','#913367','#0065a4','#60456a','#09763f','#994417'];
 const label=(v,n=0)=>f(v,n).replace(/\B(?=(\d{3})+(?!\d))/g,',');
 const lanes=r=>r.lanes+'/'+r.side+(r.pinned?' 逐路':r.classes?' 核类型':'');
 const yearly=r=>[['v0.4.0 · 8/6',r.original],['v0.5.0 · 8/6',r.fixed],
-  ...[r,r.reserve,r.pinned,r.classes].filter(Boolean).flatMap(g=>g.years.map((v,i)=>['v0.5.0 · '+lanes(v)+' · 第 '+(i+1)+' 次',v]))];
+  ...[r,r.reserve,r.pinned,r.classes].filter(Boolean).flatMap(g=>g.years.map((v,i)=>['v0.5.0 · '+lanes(v)+' · 第 '+(i+1)+' 次',v,i+1]))];
 const daily=r=>[['v0.4.0 · 限速',r.tagOwners],
   ...[r.owners,r.ownersShort].filter(Boolean).flatMap(({limited,uncapped})=>[
     ['v0.5.0 · '+limited.width+' 步限速',limited],['v0.5.0 · '+uncapped.width+' 步不限速',uncapped]])];
 function plot(r,owners) {
-  const series=(owners?daily(r):yearly(r)).map(([name,s],i)=>({
-    name,points:owners?s.daysMeasured.map(x=>x.day_hz):s.windows,color:colors[i%colors.length]
-  }));
-  const title=owners?'每日全员分配与离屏绘制':'360 个模拟日的连续推进';
-  const desc=owners?'每天重新构造一亿两千万份志愿，含图形、后台存档和分配交付。':
-    '无画面，连续 30 日为一窗。图例列出总路数和乡镇路数。';
-  const v=['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1060 HEIGHT" width="1060" height="HEIGHT" role="img" aria-labelledby="title desc">',
-    '<title id="title">'+title+'</title><desc id="desc">'+desc+'完整数值见 MEASUREMENTS.md。</desc>',
-    '<rect width="1060" height="HEIGHT" rx="16" fill="#f6f8fb"/>',
-    '<g fill="#172d3b" font-family="Segoe UI,Microsoft YaHei,sans-serif" font-size="16">'];
-  const txt=(x,y,str,attr='')=>v.push('<text x="'+x+'" y="'+y+'" '+attr+'>'+str+'</text>');
-  const line=(x,y,x2,y2,stroke,attr='')=>v.push('<path d="M'+x+' '+y+' L'+x2+' '+y2+'" fill="none" stroke="'+stroke+'" '+attr+'/>');
-  txt(36,47,title,'font-size="26" font-weight="700"');
-  txt(1024,46,'MERIDIAN　/　30,000,000 人','font-size="15" text-anchor="end" fill="#435767"');
-  txt(36,81,desc,'fill="#435767"');
-  const n=owners?30:12,step=owners?500:5000,goal=owners?2000:10000;
-  const ceiling=Math.max(owners?3000:20000,Math.ceil(Math.max(...series.flatMap(s=>s.points))*1.02/step)*step);
-  const top=126+Math.ceil(series.length/3)*30,bottom=top+300;
-  const xx=i=>+(99+904*i/(n-1)).toFixed(2),yy=h=>+(bottom-300*h/ceiling).toFixed(2);
-  for (let k=0;k<=ceiling;k+=step) {
-    const y=yy(k);
-    line(86,y,1015,y,k===goal?'#4c776c':'#cdd9df',k===goal?'stroke-width="1.5" stroke-dasharray="5 5"':'');
-    txt(77,y+5,label(k),'text-anchor="end" fill="#475b6d"');
-  }
-  txt(36,top-20,'步/秒','font-size="14" fill="#475b6d"');
-  for (let i=0;i<n;++i) {
-    const x=xx(i);
-    line(x,bottom,x,bottom+6,'#8b9aa0');
-    if (!owners || i===0 || (i+1)%5===0) txt(x,bottom+28,(i+1)*(owners?1:30),'text-anchor="middle"');
-  }
-  txt(553,bottom+62,owners?'模拟日':'窗口结束日','text-anchor="middle" fill="#475b6d"');
-  series.forEach(({name,points,color},j)=>{
-    assert.equal(points.length,n);
-    const px=42+(j%3)*334,py=110+Math.floor(j/3)*30;
-    const dash=j===0?'stroke-dasharray="6 4"':j%4===3?'stroke-dasharray="10 3"':'';
-    line(px,py,px+24,py,color,'stroke-width="3" '+dash);
-    txt(px+34,py+5,name,'font-size="16" fill="'+color+'" font-weight="600"');
-    v.push('<polyline fill="none" stroke="'+color+'" stroke-width="2.5" '+dash+
-      ' points="'+points.map((h,i)=>xx(i)+','+yy(h)).join(' ')+'"/>');
-    points.forEach((h,i)=>{
-      const x=xx(i),y=yy(h);
-      const shape=j%2?'<rect x="-4" y="-4" width="8" height="8" rx="1"':'<circle r="4.5"';
-      v.push(shape+' transform="translate('+x+' '+y+')" stroke="'+color+'" stroke-width="2" fill="'+
-        (j===2?color:'#fff')+'"><title>'+name+' · 第 '+(i+1)*(owners?1:30)+' 日 · '+f(h)+' 步/秒</title></'+
-        (j%2?'rect':'circle')+'>');
-    });
+  const series=(owners?daily(r):yearly(r)).map(([name,s,run],i)=>{
+    const rates=owners?s.daysMeasured.map(x=>x.day_hz):s.windows;
+    assert.equal(rates.length,owners?30:12);
+    assert.ok(rates.every(n=>Number.isFinite(n) && n>0));
+    const short=owners?(i?name.replace('v0.5.0 · ',''):'0.4.0 · 限速'):
+      i===0?'0.4.0 · 8/6':i===1?'0.5.0 · 8/6':
+      (s.pinned?'逐路':s.classes?'核类型':s.physical?'分组':'常规')+' '+s.lanes+'/'+s.side+' · '+run;
+    const min=Math.min(...rates);
+    return {name,short,rates,mean:owners?s.rate:s.hz,min,index:rates.indexOf(min),count:rates.filter(h=>h>=(owners?2000:10000)).length};
   });
+  const title=owners?'每日全员分配与离屏绘制':'连续 360 日的推进速度';
+  const desc=owners?'三千万人，每天重建 1.2 亿份志愿。各行共用相同纵轴，虚线表示每日目标。':
+    '三千万人，无画面。每格连续 30 日，按结束日排列。路数为总路数 / 乡镇路数。';
+  const width=1280,height=owners?184+series.length*108:224+series.length*46;
+  const v=['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+width+' '+height+'" width="'+width+'" height="'+height+'" role="img" aria-labelledby="title desc">',
+    '<title id="title">'+title+'</title><desc id="desc">'+desc+'完整数值见 MEASUREMENTS.md。</desc>',
+    '<rect width="'+width+'" height="'+height+'" rx="18" fill="#f6f8fb"/>',
+    '<g fill="#172d3b" font-family="Segoe UI,Microsoft YaHei,sans-serif" font-size="17" style="font-variant-numeric:tabular-nums">'];
+  const txt=(x,y,str,attrs='')=>v.push('<text x="'+x+'" y="'+y+'" '+attrs+'>'+str+'</text>');
+  const line=(x,y,x2,y2,color,style='')=>v.push('<path d="M'+x+' '+y+' L'+x2+' '+y2+'" fill="none" stroke="'+color+'" '+style+'/>');
+  const box=(x,y,w,h,fill,stroke='none')=>v.push('<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="5" fill="'+fill+'" stroke="'+stroke+'" stroke-width="2.5"/>');
+  const middle='text-anchor="middle"',muted='fill="#455d6c"',strong='font-weight="700"';
+  txt(32,45,title,'font-size="29" '+strong);
+  txt(1248,43,'MERIDIAN　/　步/秒','font-size="16" text-anchor="end" '+muted);
+  txt(32,79,desc,muted);
+  const heads=(top,left,right)=>{
+    txt(32,top,left,muted);
+    ['平均','最慢',right].forEach((s,i)=>txt(1054+80*i,top,s,middle+' '+muted));
+  };
+  const summary=(s,y,n)=>{
+    txt(1054,y,label(s.mean),middle+' '+strong);
+    txt(1134,y,label(s.min),middle+' '+strong);
+    txt(1214,y,s.count+'/'+n,middle+' '+strong+' fill="'+(s.count===n?'#10604d':'#914510')+'"');
+  };
+  if (!owners) {
+    const colors=['#e3e9ef','#fbe2c8','#c8eadc','#10604d'];
+    const ink=['#3a5165','#80390d','#0a5947','#ffffff'];
+    ['低于 5,000','5,000 档','10,000 档','20,000 档'].forEach((name,i)=>{
+      const x=32+i*211;
+      box(x,102,23,18,colors[i]);
+      txt(x+33,117,name,muted);
+    });
+    box(884,102,23,18,'none','#243e54');
+    txt(917,117,'本轮最低',muted);
+    heads(157,'布局 · 轮次','过万窗');
+    for (let i=0;i<12;++i) txt(227+i*68,157,(i+1)*30+' 日',middle+' '+muted);
+    for (const [i,s] of series.entries()) {
+      const y=172+i*46;
+      txt(32,y+25,s.short,strong);
+      summary(s,y+25,12);
+      for (const [j,h] of s.rates.entries()) {
+        const x=195+68*j,level=Number(h>=5000)+Number(h>=10000)+Number(h>=20000);
+        v.push('<g><title>'+s.name+' · 第 '+(j*30+1)+'–'+(j*30+30)+' 日 · '+label(h,2)+' 步/秒</title>');
+        box(x,y,64,38,colors[level],h===s.min?'#243e54':'none');
+        txt(x+32,y+25,f(h,0),middle+' font-weight="600" fill="'+ink[level]+'"');
+        v.push('</g>');
+      }
+    }
+    txt(32,height-22,'数字四舍五入，颜色与达标窗数按未舍入值计算。持续通过还要求同一布局至少两轮，每轮平均与每一窗都达标。',muted);
+  } else {
+    const all=series.flatMap(s=>s.rates);
+    const floor=Math.min(1500,Math.floor(Math.min(...all)/500)*500);
+    const ceiling=Math.max(3000,Math.ceil(Math.max(...all)/500)*500);
+    const x=i=>+(232+i*748/29).toFixed(2);
+    heads(117,'配置 · 目标 2,000','达标日');
+    for (const day of [1,5,10,15,20,25,30]) txt(x(day-1),117,day+' 日',middle+' '+muted);
+    for (const [i,s] of series.entries()) {
+      const top=138+108*i,mid=top+40,color=i===0?'#526c82':i%2?'#1d6585':'#087363';
+      const y=h=>+(top+80*(ceiling-h)/(ceiling-floor)).toFixed(2);
+      txt(32,mid+6,s.short,strong);
+      summary(s,mid+6,30);
+      for (const h of [floor,2000,ceiling]) {
+        const ref=h===2000;
+        line(220,y(h),994,y(h),ref?'#b36434':'#cbd7df',ref?'stroke-dasharray="5 5" stroke-width="1.5"':'');
+        txt(210,y(h)+5,f(h,0),'font-size="14" text-anchor="end" fill="'+(ref?'#914510':'#526574')+'"');
+      }
+      v.push('<polyline fill="none" stroke="'+color+'" stroke-width="2.5" points="'+s.rates.map((h,j)=>x(j)+','+y(h)).join(' ')+'"/>');
+      for (const [j,h] of s.rates.entries()) {
+        v.push('<circle cx="'+x(j)+'" cy="'+y(h)+'" r="'+(j===s.index?5.8:3.5)+'" fill="'+
+          (h<2000?'#b44e1a':color)+'" stroke="#fff" stroke-width="1.3"><title>'+s.name+' · 第 '+(j+1)+
+          ' 日 · '+label(h,2)+' 步/秒</title></circle>');
+      }
+    }
+    txt(32,height-22,'橙色点表示未达标，大点标记本轮最慢日。限速目标为 2,400 步/秒。每日成绩包含提交前的等待，名额结果只用于核账。',muted);
+  }
   v.push('</g></svg>');
-  return v.join('\n').replaceAll('HEIGHT',String(bottom+86))+'\n';
+  return v.join('\n')+'\n';
 }
 const table=(header,rows)=>{
   const row=fields=>{
