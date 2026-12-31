@@ -1,0 +1,116 @@
+@@run {"name":"tune-w128-m999-1","program":"combined","args":"30000000 4 16 10 0 2 2 1 0 1 1 1 8 37 10 --temporal 999 128 --runtime","exit":0,"wall":11.241086,"cpu":65.203125,"peakBytes":2833514496,"utc":"2026-12-31T15:59:52.4700738Z","revision":"1e535d5b949a6b84f6c53eb436f7830db181475f","dirty":true,"binary":"297C003EFEBD68AB761911D58165B541ED99DC937A3ACB2D8B236A3D7AEB3B2F"}
+combined seed=464384013 rows=30000000 cities=4 lanes=16 days=10 reload=0 regions=2 trace=2 workshops=1 prepared=0 local=1 basins=1 capital=1 grain=8 flags=37 main_lanes=6 town_lanes=10 warmup_ticks=0
+temporal_mask=999 max_width=128
+initialize_ms=3224
+process working_set_bytes=2511212544 peak_working_set_bytes=2833514496 private_bytes=2542891008
+temporal_day=10 steps=60000 wall_ms=7011.616300 cpu_ms=59171.875000 steps_per_s=8557.228096 commits=569
+regions=30000 geography=11038280257852382619 anchored_commuters=12000000 trips=106868 passenger_moves=1709888 peak_passengers_in_transit=6752 units_delivered=5129664 hops=3618309 integrated_person_ticks=1800000000000 windows=1287443 equivalent_member_updates=22687273256
+workshops=7500000 layout=1 arrivals=1600000 team_jobs=400000 deadline=800 late_jobs=223580 independent_jobs=74600000 unused_work=298997690 work_digest=15477468814428714786
+ordered_joins=0 sorted_joins=11340
+crossing seed=42 records=100000 nodes=14355 links=36032 sent=40000 delivered=40000 hops=28903360 last_tick=55659 longest=1462 wait_sum=1317920 peak_queue=710 peak_pending=0 requeued=0 on_closed_link=400 cache_hits=0 builds=0 invalidated=0 expanded=0 digest=2005908691054989265
+street_cells=51714 connected=50569 footpaths=7293 original_links=123046 nodes=14355 links=36032 graph_bytes=6532248 longest_approach=134 homes=7245 workplaces=819 wells=302 isolated_homes=0 isolated_sites=0 main_quota=10 north_quota=9 streets_digest=1859965753644725122
+capital_plan=13423725946605692340 global_first=0 global_count=40000 homeward_trips=400000 homeward_arrived=40000 homeward_hops=28373840 homeward_wait=170090 homeward_digest=10519135309026761064 outward_units=1000000
+districts=29996 agents=11840000 share=40 stagger=250 signature=2984762840032913761 sent=236727459 arrived=236578162 hops=722871643 travel_ticks=9011368528 wait_ticks=5310778763 changed=70246997 arrival_digest=8058792476164269336
+visited=50352900 possible=1799760000 peak_active=188914 peak_queued=112954 memory_bytes=94720000 idle_payload_bytes=0 choice_bytes=0
+initial_ordinary=29996 first_min=100 first_p25=100 first_p50=542 first_p75=1648 first_p90=2500 first_max=2500 at_floor=9848 at_cap=6592 initial_layout=16165888292725864138
+coverage_level=7 cells=98304 empty_cells=93492 empty_area_pct=94.751026 empty_land_sample_pct=88.046730
+audit_ms=591.813000 visits=300000000 trips=1600000 digest=5474814384866897885
+process working_set_bytes=2624102400 peak_working_set_bytes=2833514496 private_bytes=2646474752
+program_ms=10865.847400 process_cpu_ms=64906.250000
+city_streams=569 skipped_city_ticks=187470 consumed_arrivals=1600000
+runtime_steps=60000 runtime_boundary=60000 archive_schema=7941 reattached=0 primary=6 independent=10 joins=569 fallback_steps=0 system_10=60000 system_20=569 system_30=60000 system_40=60000 system_50=569
+shared_after_load=41320840
+route_index=1 bytes_used=1249088 via_hubs=3517247 queries=3618309 labels=0 evictions=0 overlay_updates=21 hub_fallback=0
+commit_latency n=569 mean_ms=12.321902 p50_ms=10.148200 p95_ms=39.960100 p99_ms=71.624700 max_ms=92.142100 worst_index=287
+window_exec=569 ranges=500 range_ticks=59931 singles=69 idle_system_ticks=0 batch_calls=1000 batch_ticks=119862 max_steps=128 host_saves=0 runtime_events=0 town_owners=1070252 town_wakes=50352900 town_blocks=127384 primary_ticks=60000 parallel_ranges=500 parallel_ticks=59931
+window_cuts=1 request=450 bound=0 command=29 action=10 external=80 observation=0 save=0 migration=0 feedback=0 missing=0 dependency=0 stale=0
+releases=861153563 arrivals=238685030 completions=75000000 events_per_s=167556030.269369
+phase_totals_ms=1 input=8.511200 people=2485.265900 city=3073.599200 region=3233.264900 jobs=958.226700 primary=5870.883200 town=4959.874600 tail_wait=1126.475000 finish=13.803800 max_primary_work=317688101 unit=cycles
+temporal_steps=60000 advance_wall_ms=7011.616300 advance_cpu_ms=59171.875000 commit_ms=7011.162000 host_ms=0.454300 checkpoint_excluded_ms=0.000000 checkpoint_cpu_ms=0.000000 windows=1 advance_steps_per_s=8557.228096 worst_steps_per_s=8557.228096 result=PASS
+@@run {"name":"tune-w256-m999-1","program":"combined","args":"30000000 4 16 10 0 2 2 1 0 1 1 1 8 37 10 --temporal 999 256 --runtime","exit":0,"wall":10.3759298,"cpu":60.984375,"peakBytes":2834522112,"utc":"2026-12-31T16:00:02.8523588Z","revision":"1e535d5b949a6b84f6c53eb436f7830db181475f","dirty":true,"binary":"297C003EFEBD68AB761911D58165B541ED99DC937A3ACB2D8B236A3D7AEB3B2F"}
+combined seed=464384013 rows=30000000 cities=4 lanes=16 days=10 reload=0 regions=2 trace=2 workshops=1 prepared=0 local=1 basins=1 capital=1 grain=8 flags=37 main_lanes=6 town_lanes=10 warmup_ticks=0
+temporal_mask=999 max_width=256
+initialize_ms=3246.65
+process working_set_bytes=2514157568 peak_working_set_bytes=2834522112 private_bytes=2543136768
+temporal_day=10 steps=60000 wall_ms=6152.884300 cpu_ms=54781.250000 steps_per_s=9751.524175 commits=329
+regions=30000 geography=11038280257852382619 anchored_commuters=12000000 trips=106868 passenger_moves=1709888 peak_passengers_in_transit=6752 units_delivered=5129664 hops=3618309 integrated_person_ticks=1800000000000 windows=1287443 equivalent_member_updates=22687273256
+workshops=7500000 layout=1 arrivals=1600000 team_jobs=400000 deadline=800 late_jobs=223580 independent_jobs=74600000 unused_work=298997690 work_digest=15477468814428714786
+ordered_joins=0 sorted_joins=11340
+crossing seed=42 records=100000 nodes=14355 links=36032 sent=40000 delivered=40000 hops=28903360 last_tick=55659 longest=1462 wait_sum=1317920 peak_queue=710 peak_pending=0 requeued=0 on_closed_link=400 cache_hits=0 builds=0 invalidated=0 expanded=0 digest=2005908691054989265
+street_cells=51714 connected=50569 footpaths=7293 original_links=123046 nodes=14355 links=36032 graph_bytes=6532248 longest_approach=134 homes=7245 workplaces=819 wells=302 isolated_homes=0 isolated_sites=0 main_quota=10 north_quota=9 streets_digest=1859965753644725122
+capital_plan=13423725946605692340 global_first=0 global_count=40000 homeward_trips=400000 homeward_arrived=40000 homeward_hops=28373840 homeward_wait=170090 homeward_digest=10519135309026761064 outward_units=1000000
+districts=29996 agents=11840000 share=40 stagger=250 signature=2984762840032913761 sent=236727459 arrived=236578162 hops=722871643 travel_ticks=9011368528 wait_ticks=5310778763 changed=70246997 arrival_digest=8058792476164269336
+visited=50352900 possible=1799760000 peak_active=188914 peak_queued=112954 memory_bytes=94720000 idle_payload_bytes=0 choice_bytes=0
+initial_ordinary=29996 first_min=100 first_p25=100 first_p50=542 first_p75=1648 first_p90=2500 first_max=2500 at_floor=9848 at_cap=6592 initial_layout=16165888292725864138
+coverage_level=7 cells=98304 empty_cells=93492 empty_area_pct=94.751026 empty_land_sample_pct=88.046730
+audit_ms=595.028600 visits=300000000 trips=1600000 digest=5474814384866897885
+process working_set_bytes=2622341120 peak_working_set_bytes=2834522112 private_bytes=2647023616
+program_ms=10055.155100 process_cpu_ms=60718.750000
+city_streams=329 skipped_city_ticks=186190 consumed_arrivals=1600000
+runtime_steps=60000 runtime_boundary=60000 archive_schema=7941 reattached=0 primary=6 independent=10 joins=329 fallback_steps=0 system_10=60000 system_20=329 system_30=60000 system_40=60000 system_50=329
+shared_after_load=41320840
+route_index=1 bytes_used=1249088 via_hubs=3517247 queries=3618309 labels=0 evictions=0 overlay_updates=21 hub_fallback=0
+commit_latency n=329 mean_ms=18.701080 p50_ms=18.072100 p95_ms=46.099600 p99_ms=104.091200 max_ms=105.265000 worst_index=233
+window_exec=329 ranges=260 range_ticks=59931 singles=69 idle_system_ticks=0 batch_calls=520 batch_ticks=119862 max_steps=256 host_saves=0 runtime_events=0 town_owners=867162 town_wakes=50352900 town_blocks=101902 primary_ticks=60000 parallel_ranges=260 parallel_ticks=59931
+window_cuts=1 request=210 bound=0 command=29 action=10 external=80 observation=0 save=0 migration=0 feedback=0 missing=0 dependency=0 stale=0
+releases=861153563 arrivals=238685030 completions=75000000 events_per_s=190941115.697560
+phase_totals_ms=1 input=7.892700 people=2244.773800 city=2498.065200 region=2657.624400 jobs=919.582300 primary=4868.093300 town=4564.068700 tail_wait=1275.075200 finish=9.486800 max_primary_work=364652011 unit=cycles
+temporal_steps=60000 advance_wall_ms=6152.884300 advance_cpu_ms=54781.250000 commit_ms=6152.655300 host_ms=0.229000 checkpoint_excluded_ms=0.000000 checkpoint_cpu_ms=0.000000 windows=1 advance_steps_per_s=9751.524175 worst_steps_per_s=9751.524175 result=PASS
+@@run {"name":"tune-w256-m999-2","program":"combined","args":"30000000 4 16 10 0 2 2 1 0 1 1 1 8 37 10 --temporal 999 256 --runtime","exit":0,"wall":10.4909021,"cpu":62.796875,"peakBytes":2835206144,"utc":"2026-12-31T16:00:13.3460535Z","revision":"1e535d5b949a6b84f6c53eb436f7830db181475f","dirty":true,"binary":"297C003EFEBD68AB761911D58165B541ED99DC937A3ACB2D8B236A3D7AEB3B2F"}
+combined seed=464384013 rows=30000000 cities=4 lanes=16 days=10 reload=0 regions=2 trace=2 workshops=1 prepared=0 local=1 basins=1 capital=1 grain=8 flags=37 main_lanes=6 town_lanes=10 warmup_ticks=0
+temporal_mask=999 max_width=256
+initialize_ms=3292.04
+process working_set_bytes=2512203776 peak_working_set_bytes=2835206144 private_bytes=2544480256
+temporal_day=10 steps=60000 wall_ms=6220.534800 cpu_ms=56453.125000 steps_per_s=9645.472926 commits=329
+regions=30000 geography=11038280257852382619 anchored_commuters=12000000 trips=106868 passenger_moves=1709888 peak_passengers_in_transit=6752 units_delivered=5129664 hops=3618309 integrated_person_ticks=1800000000000 windows=1287443 equivalent_member_updates=22687273256
+workshops=7500000 layout=1 arrivals=1600000 team_jobs=400000 deadline=800 late_jobs=223580 independent_jobs=74600000 unused_work=298997690 work_digest=15477468814428714786
+ordered_joins=0 sorted_joins=11340
+crossing seed=42 records=100000 nodes=14355 links=36032 sent=40000 delivered=40000 hops=28903360 last_tick=55659 longest=1462 wait_sum=1317920 peak_queue=710 peak_pending=0 requeued=0 on_closed_link=400 cache_hits=0 builds=0 invalidated=0 expanded=0 digest=2005908691054989265
+street_cells=51714 connected=50569 footpaths=7293 original_links=123046 nodes=14355 links=36032 graph_bytes=6532248 longest_approach=134 homes=7245 workplaces=819 wells=302 isolated_homes=0 isolated_sites=0 main_quota=10 north_quota=9 streets_digest=1859965753644725122
+capital_plan=13423725946605692340 global_first=0 global_count=40000 homeward_trips=400000 homeward_arrived=40000 homeward_hops=28373840 homeward_wait=170090 homeward_digest=10519135309026761064 outward_units=1000000
+districts=29996 agents=11840000 share=40 stagger=250 signature=2984762840032913761 sent=236727459 arrived=236578162 hops=722871643 travel_ticks=9011368528 wait_ticks=5310778763 changed=70246997 arrival_digest=8058792476164269336
+visited=50352900 possible=1799760000 peak_active=188914 peak_queued=112954 memory_bytes=94720000 idle_payload_bytes=0 choice_bytes=0
+initial_ordinary=29996 first_min=100 first_p25=100 first_p50=542 first_p75=1648 first_p90=2500 first_max=2500 at_floor=9848 at_cap=6592 initial_layout=16165888292725864138
+coverage_level=7 cells=98304 empty_cells=93492 empty_area_pct=94.751026 empty_land_sample_pct=88.046730
+audit_ms=592.433600 visits=300000000 trips=1600000 digest=5474814384866897885
+process working_set_bytes=2628243456 peak_working_set_bytes=2835206144 private_bytes=2652094464
+program_ms=10171.682900 process_cpu_ms=62546.875000
+city_streams=329 skipped_city_ticks=186190 consumed_arrivals=1600000
+runtime_steps=60000 runtime_boundary=60000 archive_schema=7941 reattached=0 primary=6 independent=10 joins=329 fallback_steps=0 system_10=60000 system_20=329 system_30=60000 system_40=60000 system_50=329
+shared_after_load=41320840
+route_index=1 bytes_used=1249088 via_hubs=3517247 queries=3618309 labels=0 evictions=0 overlay_updates=21 hub_fallback=0
+commit_latency n=329 mean_ms=18.906705 p50_ms=18.350800 p95_ms=45.014000 p99_ms=101.771500 max_ms=114.107600 worst_index=233
+window_exec=329 ranges=260 range_ticks=59931 singles=69 idle_system_ticks=0 batch_calls=520 batch_ticks=119862 max_steps=256 host_saves=0 runtime_events=0 town_owners=867162 town_wakes=50352900 town_blocks=101902 primary_ticks=60000 parallel_ranges=260 parallel_ticks=59931
+window_cuts=1 request=210 bound=0 command=29 action=10 external=80 observation=0 save=0 migration=0 feedback=0 missing=0 dependency=0 stale=0
+releases=861153563 arrivals=238685030 completions=75000000 events_per_s=188864564.024302
+phase_totals_ms=1 input=8.148000 people=2376.481500 city=2548.270200 region=2745.683300 jobs=910.517300 primary=4998.529600 town=4618.235500 tail_wait=1212.626100 finish=9.150400 max_primary_work=394481335 unit=cycles
+temporal_steps=60000 advance_wall_ms=6220.534800 advance_cpu_ms=56453.125000 commit_ms=6220.306100 host_ms=0.228700 checkpoint_excluded_ms=0.000000 checkpoint_cpu_ms=0.000000 windows=1 advance_steps_per_s=9645.472926 worst_steps_per_s=9645.472926 result=PASS
+@@run {"name":"tune-w128-m999-2","program":"combined","args":"30000000 4 16 10 0 2 2 1 0 1 1 1 8 37 10 --temporal 999 128 --runtime","exit":0,"wall":11.0944224,"cpu":67.265625,"peakBytes":2834337792,"utc":"2026-12-31T16:00:24.4447074Z","revision":"1e535d5b949a6b84f6c53eb436f7830db181475f","dirty":true,"binary":"297C003EFEBD68AB761911D58165B541ED99DC937A3ACB2D8B236A3D7AEB3B2F"}
+combined seed=464384013 rows=30000000 cities=4 lanes=16 days=10 reload=0 regions=2 trace=2 workshops=1 prepared=0 local=1 basins=1 capital=1 grain=8 flags=37 main_lanes=6 town_lanes=10 warmup_ticks=0
+temporal_mask=999 max_width=128
+initialize_ms=3216.07
+process working_set_bytes=2510909440 peak_working_set_bytes=2834337792 private_bytes=2540773376
+temporal_day=10 steps=60000 wall_ms=6913.045000 cpu_ms=61203.125000 steps_per_s=8679.243372 commits=569
+regions=30000 geography=11038280257852382619 anchored_commuters=12000000 trips=106868 passenger_moves=1709888 peak_passengers_in_transit=6752 units_delivered=5129664 hops=3618309 integrated_person_ticks=1800000000000 windows=1287443 equivalent_member_updates=22687273256
+workshops=7500000 layout=1 arrivals=1600000 team_jobs=400000 deadline=800 late_jobs=223580 independent_jobs=74600000 unused_work=298997690 work_digest=15477468814428714786
+ordered_joins=0 sorted_joins=11340
+crossing seed=42 records=100000 nodes=14355 links=36032 sent=40000 delivered=40000 hops=28903360 last_tick=55659 longest=1462 wait_sum=1317920 peak_queue=710 peak_pending=0 requeued=0 on_closed_link=400 cache_hits=0 builds=0 invalidated=0 expanded=0 digest=2005908691054989265
+street_cells=51714 connected=50569 footpaths=7293 original_links=123046 nodes=14355 links=36032 graph_bytes=6532248 longest_approach=134 homes=7245 workplaces=819 wells=302 isolated_homes=0 isolated_sites=0 main_quota=10 north_quota=9 streets_digest=1859965753644725122
+capital_plan=13423725946605692340 global_first=0 global_count=40000 homeward_trips=400000 homeward_arrived=40000 homeward_hops=28373840 homeward_wait=170090 homeward_digest=10519135309026761064 outward_units=1000000
+districts=29996 agents=11840000 share=40 stagger=250 signature=2984762840032913761 sent=236727459 arrived=236578162 hops=722871643 travel_ticks=9011368528 wait_ticks=5310778763 changed=70246997 arrival_digest=8058792476164269336
+visited=50352900 possible=1799760000 peak_active=188914 peak_queued=112954 memory_bytes=94720000 idle_payload_bytes=0 choice_bytes=0
+initial_ordinary=29996 first_min=100 first_p25=100 first_p50=542 first_p75=1648 first_p90=2500 first_max=2500 at_floor=9848 at_cap=6592 initial_layout=16165888292725864138
+coverage_level=7 cells=98304 empty_cells=93492 empty_area_pct=94.751026 empty_land_sample_pct=88.046730
+audit_ms=600.896800 visits=300000000 trips=1600000 digest=5474814384866897885
+process working_set_bytes=2618744832 peak_working_set_bytes=2834337792 private_bytes=2640662528
+program_ms=10760.318800 process_cpu_ms=67015.625000
+city_streams=569 skipped_city_ticks=187470 consumed_arrivals=1600000
+runtime_steps=60000 runtime_boundary=60000 archive_schema=7941 reattached=0 primary=6 independent=10 joins=569 fallback_steps=0 system_10=60000 system_20=569 system_30=60000 system_40=60000 system_50=569
+shared_after_load=41320840
+route_index=1 bytes_used=1249088 via_hubs=3517247 queries=3618309 labels=0 evictions=0 overlay_updates=21 hub_fallback=0
+commit_latency n=569 mean_ms=12.148560 p50_ms=10.181700 p95_ms=36.696900 p99_ms=72.266700 max_ms=91.262800 worst_index=59
+window_exec=569 ranges=500 range_ticks=59931 singles=69 idle_system_ticks=0 batch_calls=1000 batch_ticks=119862 max_steps=128 host_saves=0 runtime_events=0 town_owners=1070252 town_wakes=50352900 town_blocks=127384 primary_ticks=60000 parallel_ranges=500 parallel_ticks=59931
+window_cuts=1 request=450 bound=0 command=29 action=10 external=80 observation=0 save=0 migration=0 feedback=0 missing=0 dependency=0 stale=0
+releases=861153563 arrivals=238685030 completions=75000000 events_per_s=169945167.867416
+phase_totals_ms=1 input=9.722300 people=2680.572700 city=2989.938600 region=3439.125200 jobs=961.547600 primary=5961.846000 town=4927.958000 tail_wait=937.024100 finish=13.660500 max_primary_work=303505260 unit=cycles
+temporal_steps=60000 advance_wall_ms=6913.045000 advance_cpu_ms=61203.125000 commit_ms=6912.530600 host_ms=0.514400 checkpoint_excluded_ms=0.000000 checkpoint_cpu_ms=0.000000 windows=1 advance_steps_per_s=8679.243372 worst_steps_per_s=8679.243372 result=PASS

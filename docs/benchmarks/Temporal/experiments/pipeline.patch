@@ -1,0 +1,151 @@
+diff --git a/labs/compact_allocation.hpp b/labs/compact_allocation.hpp
+index 9db0002..3dd2624 100644
+--- a/labs/compact_allocation.hpp
++++ b/labs/compact_allocation.hpp
+@@ -14,7 +14,7 @@ namespace lab::allocation {
+ // at most 30,000 destinations, and priorities in [0,31].
+ class Compact {
+ public:
+-    enum class Order {heap,blocks,simd,wide,packed,separate,detached};
++    enum class Order {heap,blocks,simd,wide,packed,separate,detached,pipeline};
+ private:
+     static constexpr U32 width=32,degree=8,limit=30'000'000;
+     static constexpr U32 mask=(1u<<27)-1;
+@@ -64,6 +64,38 @@ private:
+     std::array<U32,width> queue_{};
+     std::array<Offer,width> offers_{};
+     MatchStats totals_{};
++    // A full pool's replacement is already decided. Only the cached
++    // cutoff for its *next* visitor remains to be refreshed. Finish it
++    // before ANY subsequent use and at the end of each public advance.
++    // This permits cache misses for unrelated pools to overlap without
++    // reordering proposals, retries, held seats, or externally read state.
++    static constexpr U32 index_mask=255;
++    static_assert(SeatBlock::heads<=index_mask);
++    struct Repairs {
++        std::array<Offer,64> queue;
++        U32 count=0;
++    };
++    std::unique_ptr<Repairs> repairs_;
++#if defined(MERIDIAN_SEAT_AVX2)
++    void refresh(Offer item) noexcept {
++        auto& p=pools_[item.resource];
++        p.group&=index_mask;
++        SeatBlock::replace_detached(front(item.resource),ranks_.get()+p.begin+p.group*SeatBlock::width,
++                                    p.quota,item.rank,p.worst,p.group);
++    }
++    void flush() noexcept {
++        auto& pending=*repairs_;
++        for (U32 i=0;i<pending.count;++i)
++            if (pending.queue[i].resource!=unmatched) refresh(pending.queue[i]);
++        pending.count=0;
++    }
++    void defer(Offer item) noexcept {
++        auto& pending=*repairs_;
++        pending.queue[pending.count++]=item;
++        pools_[item.resource].group|=pending.count<<8;
++        if (pending.count==pending.queue.size()) flush();
++    }
++#endif
+ 
+     // The packed and separate variants store application state in the free
+     // high byte of the first choice. Proposals can then prefetch both the
+@@ -137,7 +169,7 @@ private:
+     void generate(bool scattered,Executor& workers) {
+         // Specialize only a divisor, never the random draws or assignments.
+         // This lets the compiler use an exact reciprocal for a fixed shape.
+-        if (order_==Order::detached && n_==limit) generate_rows<limit/4000>(scattered,workers);
++        if (order_>=Order::detached && n_==limit) generate_rows<limit/4000>(scattered,workers);
+         else generate_rows(scattered,workers);
+     }
+     // Matching consumes retries before new rows, in exactly this window
+@@ -168,7 +200,8 @@ private:
+                     hint(heads);
+                     if (p.quota>16*SeatBlock::width) hint(heads+16);
+                     if (p.quota>32*SeatBlock::width) hint(heads+32);
+-                    const auto* leaf=base+p.group*SeatBlock::width;
++                    const auto group=order==Order::pipeline?(p.group&index_mask):p.group;
++                    const auto* leaf=base+group*SeatBlock::width;
+                     hint(leaf);
+                     hint(leaf+16);
+                     hint(state_address(person(p.worst)));
+@@ -210,11 +243,20 @@ private:
+         auto& p=pools_[item.resource];
+         auto* base=ranks_.get()+p.begin;
+         if constexpr (order!=Order::heap) {
++#if defined(MERIDIAN_SEAT_AVX2)
++            if constexpr (order==Order::pipeline) {
++                if (const auto prior=p.group>>8) {
++                    auto& pending=repairs_->queue[prior-1];
++                    refresh(pending);
++                    pending.resource=unmatched;
++                }
++            }
++#endif
+             if (p.used<p.quota) {
+                 if constexpr (order>=Order::separate) {
+                     auto* heads=front(item.resource);
+                     SeatBlock::insert(heads,base,p.used++,rank,p.worst,p.group);
+-                    if constexpr (order==Order::detached) {
++                    if constexpr (order>=Order::detached) {
+                         if (p.used==p.quota) heads[p.group]=0;
+                     }
+                 } else SeatBlock::insert(base,base+SeatBlock::heads,p.used++,rank,p.worst,p.group);
+@@ -222,7 +264,8 @@ private:
+             } else if (rank<p.worst) {
+                 give_back(p.worst);
+ #if defined(MERIDIAN_SEAT_AVX2)
+-                if constexpr (order==Order::detached)
++                if constexpr (order==Order::pipeline) defer(item);
++                else if constexpr (order==Order::detached)
+                     SeatBlock::replace_detached(front(item.resource),base+p.group*SeatBlock::width,
+                                                 p.quota,rank,p.worst,p.group);
+                 else if constexpr (order==Order::separate)
+@@ -280,6 +323,9 @@ private:
+             budget-=count;
+             totals_.proposals+=count;
+         }
++#if defined(MERIDIAN_SEAT_AVX2)
++        if constexpr (order==Order::pipeline) flush();
++#endif
+         totals_.pending=n_-fresh_+used_-at_+retry_;
+         return totals_.proposals-before;
+     }
+@@ -287,6 +333,7 @@ public:
+     explicit Compact(U32 n,bool scattered,Executor& workers,Order order=Order::heap):n_(n),order_(order) {
+         require(n && n<=limit && !(n%4000),"unsupported compact allocation");
+         if (order_>=Order::separate && !SeatBlock::wide()) order_=Order::packed;
++        if (order_==Order::pipeline) repairs_=std::make_unique<Repairs>();
+         build(scattered,workers);
+     }
+     // Only for a plan that has already been delivered and has no external
+@@ -308,6 +355,7 @@ public:
+     U32 advance(U32 budget=UINT32_MAX) noexcept {
+         if (order_==Order::heap) return run<Order::heap>(budget);
+ #if defined(MERIDIAN_SEAT_AVX2)
++        if (order_==Order::pipeline) return run<Order::pipeline>(budget);
+         if (order_==Order::detached) return run<Order::detached>(budget);
+         if (order_==Order::separate) return run<Order::separate>(budget);
+         if (order_>=Order::wide && SeatBlock::wide()) return run<Order::wide>(budget);
+@@ -342,7 +390,7 @@ public:
+     Results assignments() const noexcept {return {*this};}
+     U64 storage_bytes() const noexcept {
+         return sizeof(*this)+(U64{4}*n_+seats_+input_.capacity.capacity())*sizeof(U32)
+-            +state_.capacity()+pools_.capacity()*sizeof(Pool);
++            +state_.capacity()+pools_.capacity()*sizeof(Pool)+(repairs_?sizeof(Repairs):0u);
+     }
+ };
+ } // namespace lab::allocation
+diff --git a/labs/competition.cpp b/labs/competition.cpp
+index ba64d61..5b131bb 100644
+--- a/labs/competition.cpp
++++ b/labs/competition.cpp
+@@ -138,7 +138,7 @@ int main(int argc,char** argv) try {
+     const auto method=argc>3?number(argv[3],0,3):2;
+     const bool scattered=argc>4?number(argv[4],0,1)!=0:true;
+     const auto budget=argc>5?number(argv[5],1,UINT32_MAX):12'288;
+-    const auto backend=argc>6?number(argv[6],0,6):0u;
++    const auto backend=argc>6?number(argv[6],0,7):0u;
+     const auto pairs=argc>7?number(argv[7],1,50):0u;
+     const auto order=static_cast<Compact::Order>(backend);
+     require(argc<=8 && !(n%4000) && (method!=3 || backend>=4) &&

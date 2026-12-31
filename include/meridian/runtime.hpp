@@ -70,17 +70,22 @@ struct WindowStats {
     std::array<std::uint64_t,static_cast<std::size_t>(WindowCut::count)> cuts{};
 };
 
+enum class WorkerLending {
+    disabled,          // Strict partition lane budgets.
+    after_partition,   // After every primary callback has returned.
+    after_chain        // Also while isolated parallel callbacks finish.
+};
 struct RuntimeConfig {
     std::uint64_t seed{},rules{};
     std::uint32_t lanes=1; // Total, including both dispatchers.
     std::uint32_t independent_lanes=UINT32_MAX; // Automatic split if useful.
     bool profile=false;
     Tick first=0;
-    // After the primary's final callback, its lanes may help an ongoing
-    // Executor::run in a purely batched independent partition. Opt in only
-    // for block-indexed state. Simultaneous tasks there may exceed that
-    // partition's resident lane count, never the global budget.
-    bool lend_idle=false;
+    // Idle primary lanes may help Executor::run in a purely batched
+    // independent partition. Opt in only for block-indexed state.
+    // Its simultaneous tasks may exceed the resident lane count,
+    // never the total runtime budget.
+    WorkerLending lending=WorkerLending::disabled;
 };
 struct SystemStats {
     SystemId id{};
@@ -126,6 +131,8 @@ public:
 // References, spans and workers may never escape a callback or its barrier.
 class StepView {
     friend struct detail::RuntimeState;
+    template<class> friend class WindowStream;
+    [[nodiscard]] std::uint64_t dispatch_id() const;
     detail::StepScope* scope_{};
     std::uint64_t epoch_{};
     std::weak_ptr<void> lifetime_;

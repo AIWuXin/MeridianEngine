@@ -1,0 +1,24 @@
+@@run {"name":"part-2","program":"temporal_parts","args":"2 1 8 128 5 4 20","exit":0,"wall":3.7683512,"cpu":3.71875,"peakBytes":26910720,"utc":"2026-12-31T17:10:37.3235466Z","revision":"1e535d5b949a6b84f6c53eb436f7830db181475f","dirty":true,"binary":"AE4B4E1705D457BEF8FF310947A7652BFACEA4F598ED7E00CCE27C2DE883B3AF"}
+micro=2 lanes=1 days=8 width=128 repeats=5 methods=2
+avoided_queries=0 ordered_releases=424128 packed_moves=0
+run=0 method=4 wall_ms=456.159100 cpu_ms=453.125000 thread_work=1582705477 unit=cycles digest=14207113158233524273 releases=20590616 visits=48000 batches=48000 objects=320000
+avoided_queries=0 ordered_releases=424128 packed_moves=12506888
+run=0 method=20 wall_ms=320.089000 cpu_ms=328.125000 thread_work=1111046900 unit=cycles digest=14207113158233524273 releases=20590616 visits=48000 batches=48000 objects=320000
+avoided_queries=0 ordered_releases=424128 packed_moves=12506888
+run=1 method=20 wall_ms=311.702700 cpu_ms=312.500000 thread_work=1080559332 unit=cycles digest=14207113158233524273 releases=20590616 visits=48000 batches=48000 objects=320000
+avoided_queries=0 ordered_releases=424128 packed_moves=0
+run=1 method=4 wall_ms=414.638900 cpu_ms=421.875000 thread_work=1436082222 unit=cycles digest=14207113158233524273 releases=20590616 visits=48000 batches=48000 objects=320000
+avoided_queries=0 ordered_releases=424128 packed_moves=0
+run=2 method=4 wall_ms=422.320500 cpu_ms=421.875000 thread_work=1463936017 unit=cycles digest=14207113158233524273 releases=20590616 visits=48000 batches=48000 objects=320000
+avoided_queries=0 ordered_releases=424128 packed_moves=12506888
+run=2 method=20 wall_ms=299.650600 cpu_ms=312.500000 thread_work=1040079939 unit=cycles digest=14207113158233524273 releases=20590616 visits=48000 batches=48000 objects=320000
+avoided_queries=0 ordered_releases=424128 packed_moves=12506888
+run=3 method=20 wall_ms=318.005400 cpu_ms=312.500000 thread_work=1100632016 unit=cycles digest=14207113158233524273 releases=20590616 visits=48000 batches=48000 objects=320000
+avoided_queries=0 ordered_releases=424128 packed_moves=0
+run=3 method=4 wall_ms=400.287600 cpu_ms=406.250000 thread_work=1390242328 unit=cycles digest=14207113158233524273 releases=20590616 visits=48000 batches=48000 objects=320000
+avoided_queries=0 ordered_releases=424128 packed_moves=0
+run=4 method=4 wall_ms=417.595300 cpu_ms=421.875000 thread_work=1449504070 unit=cycles digest=14207113158233524273 releases=20590616 visits=48000 batches=48000 objects=320000
+avoided_queries=0 ordered_releases=424128 packed_moves=12506888
+run=4 method=20 wall_ms=311.213400 cpu_ms=312.500000 thread_work=1078656153 unit=cycles digest=14207113158233524273 releases=20590616 visits=48000 batches=48000 objects=320000
+process working_set_bytes=11255808 peak_working_set_bytes=26910720 private_bytes=3964928
+isolated=1 comparisons=9 differences=0 result=PASS

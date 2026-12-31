@@ -10,7 +10,7 @@ function Get-MeridianSourceFiles([string]$Root) {
         examples=@('.cpp','.hpp','.txt','.cmake','.md')
         cmake=@('.in','.cmake')
         shaders=@('.hlsl')
-        docs=@('.md','.png','.txt','.json','.svg','.sslog')
+        docs=@('.md','.png','.txt','.json','.svg','.sslog','.patch')
         tools=@('.cjs','.ps1','.html','.css','.js','.md','.sh')
     }
     foreach ($folder in $include.Keys) {

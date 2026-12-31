@@ -425,7 +425,7 @@ if(MERIDIAN_BUILD_LABS)
                 -DREPLAY=$<TARGET_FILE:meridian_replay> -DRESTART_MODE=--runtime
                 -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/replay_restart.cmake ${optimized})
             add_test(NAME Labs.runtime_replay COMMAND meridian_replay 600000 4 1 2 260 8 37 2 --runtime-ss ${optimized})
-            add_test(NAME Labs.temporal_endpoints COMMAND meridian_temporal_endpoints 8167 ${optimized})
+            add_test(NAME Labs.temporal_endpoints COMMAND meridian_temporal_endpoints 57063 ${optimized})
             add_test(NAME Labs.temporal_lifetime COMMAND meridian_temporal_lifetime 8 ${optimized})
             add_test(NAME Labs.temporal_negative COMMAND ${CMAKE_COMMAND}
                 -DREPLAY=$<TARGET_FILE:meridian_replay> -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/temporal_negative.cmake ${optimized})

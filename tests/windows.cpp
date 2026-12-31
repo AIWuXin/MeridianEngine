@@ -289,8 +289,8 @@ void worker_setup() {
     Executor serial(1,[](Id){CHECK(false);});
     THROWS_AS(std::runtime_error,Executor(4,[](Id){throw std::runtime_error("setup");}));
 }
-void lend_idle() {
-    Runtime sim({72,9,6,3,false,0,true});
+void lend_idle(WorkerLending lending) {
+    Runtime sim({72,9,6,3,false,0,lending});
     counter(sim,1);
     counter(sim,2);
     std::latch running(1);
@@ -301,6 +301,13 @@ void lend_idle() {
         if (!v.tick()) running.wait();
     });
     ordered(sim,1);
+    counter(sim,3);
+    sim.system({3,{},{3}},[](const StepView& v) {
+        CHECK(v.workers().lanes()==1);
+        if (v.tick()%7==0) std::this_thread::yield();
+        ++v.write<Value>(3);
+    });
+    sim.declare_window(3,[](const BoundaryView&,Tick end){return WindowHint{end,WindowMode::parallel};});
     sim.system({2,{},{2},{},{},{},Partition::independent},[](const StepView& v) {
         ++v.write<Value>(2);
     });
@@ -330,18 +337,48 @@ void lend_idle() {
     fail=false;
     CHECK(sim.advance_window(8).steps==8);
     sim.inspect([](const BoundaryView& v){
-        CHECK(v.read<Value>(1)==2008 && v.read<Value>(2)==2008);
+        CHECK(v.read<Value>(1)==2008 && v.read<Value>(2)==2008 && v.read<Value>(3)==2008);
     });
 }
 void streams() {
     WindowStream<Value> buffer;
-    THROWS_AS(std::invalid_argument,buffer.begin(5,5));
-    THROWS_AS(std::invalid_argument,buffer.begin(0,Runtime::max_window+1));
-    buffer.begin(UINT64_MAX-2,UINT64_MAX);
-    THROWS_AS(std::logic_error,buffer.append(UINT64_MAX-1));
-    buffer.append(UINT64_MAX-2);
-    buffer.append(UINT64_MAX-1);
-    THROWS_AS(std::logic_error,buffer.append(UINT64_MAX));
+    THROWS_AS(std::logic_error,buffer.begin(StepView{}));
+    THROWS_AS(std::logic_error,buffer.append(0));
+    {
+        Runtime extreme({1,1,1,0,false,UINT64_MAX-2});
+        auto send=[&](const StepView& v) {
+            buffer.begin(v);
+            THROWS_AS(std::logic_error,buffer.append(UINT64_MAX-1));
+            buffer.append(UINT64_MAX-2);
+            buffer.append(UINT64_MAX-1);
+            THROWS_AS(std::logic_error,buffer.append(UINT64_MAX));
+        };
+        extreme.system({1},send);
+        extreme.declare_window(1,[](const BoundaryView&,Tick end){return WindowHint{end,WindowMode::batch};},send);
+        extreme.start();
+        CHECK(extreme.advance_window(2).steps==2);
+    }
+    for (Id i=0;i<2;++i) {
+        // A fresh runtime may start at the same address and tick. A
+        // restore can roll the same runtime back to that boundary too.
+        Runtime repeated;
+        bool publish=!i;
+        counter(repeated,1);
+        repeated.system({1,{},{1}},[&](const StepView& v) {
+            if (publish) {
+                buffer.begin(v);
+                THROWS_AS(std::logic_error,buffer.read(v));
+                buffer.append(v.tick());
+                CHECK(buffer.read(v).empty());
+            } else THROWS_AS(std::logic_error,buffer.read(v));
+        });
+        repeated.start();
+        const auto start=repeated.freeze();
+        CHECK(repeated.step());
+        repeated.restore(start);
+        publish=false;
+        CHECK(repeated.step());
+    }
     for (Id variant=0;variant<6;++variant) {
         // Missing consent, missing edge, shared write, feedback or
         // a reader preceding the writer all force a single ordinary tick.
@@ -355,7 +392,7 @@ void streams() {
         if (variant==5) {consumer.after.clear();producer.after={20};}
         auto source=[&](const StepView& v) {
             auto& total=v.write<Value>(1);
-            buffer.begin(v.tick(),v.end());
+            buffer.begin(v);
             for (auto t=v.tick();t<v.end();++t) {
                 std::array<Value,2> records{t,t+7};
                 if (t%3==0) buffer.append(t);
@@ -587,7 +624,8 @@ int main() {
     strands();
     streams();
     worker_setup();
-    lend_idle();
+    lend_idle(WorkerLending::after_partition);
+    lend_idle(WorkerLending::after_chain);
     loaned_lanes();
     interruption();
     failure();

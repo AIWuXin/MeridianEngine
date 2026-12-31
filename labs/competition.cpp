@@ -152,8 +152,24 @@ void compare(U32 n,bool scattered,Executor& workers,Compact::Order order,U32 pai
         Stopwatch check;
         const auto parallel=inspect_parallel(exact,scattered,workers);
         require(parallel==serial,"worker audit disagrees with generic result");
-        std::cout<<"audit_lanes="<<workers.lanes()<<" worker_audit_ms="<<check.ms()
+        const auto parallel_ms=check.ms();
+        std::cout<<"audit_lanes="<<workers.lanes()<<" worker_audit_ms="<<parallel_ms
                  <<" audit_equal=1\n";
+        if (batch) {
+            for (unsigned repetition=0;repetition<5;++repetition) {
+                for (unsigned flip=0;flip<2;++flip) {
+                    const bool compact=(repetition+flip)%2!=0;
+                    Stopwatch measure;
+                    const auto outcome=compact?inspect_extrema(exact,scattered,workers):
+                                               inspect_parallel(exact,scattered,workers);
+                    const auto elapsed=measure.ms();
+                    require(outcome==serial,"inconsistent independent audit");
+                    std::cout<<"rejection_pair="<<repetition+1<<" extrema="<<compact
+                             <<" elapsed_ms="<<elapsed<<" checked_rows="<<n
+                             <<" checked_proposals="<<outcome.proposals<<" checked_digest="<<outcome.digest<<'\n';
+                }
+            }
+        }
     }
     // Time the scans of the same immutable plan without the cost of a new
     // proposal stream. Alternate the order to expose warm-cache effects.

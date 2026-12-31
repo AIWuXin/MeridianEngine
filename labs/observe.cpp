@@ -259,7 +259,7 @@ template<class Solver> void paced(Reference& ref,const fs::path& art,unsigned n,
     const auto flags=pace.temporal;
     const bool windowed=flags.enabled(Temporal::windows);
     Execution dispatch(pace.lanes,pace.town_lanes,pace.registered,flags.enabled(Temporal::split),
-                       flags.enabled(Temporal::flows),flags.enabled(Temporal::lending));
+                       flags.enabled(Temporal::flows),flags.policy(),pace.placement.setup());
     WindowReceipts receipts;
     auto& pool=dispatch.main;
     Scenario world;
@@ -284,7 +284,7 @@ template<class Solver> void paced(Reference& ref,const fs::path& art,unsigned n,
              <<" initial_inherited="<<initial.inherited<<" initial_fallbacks="<<initial.fallbacks
              <<" initial_active="<<initial.pending<<std::endl;
     // Optional next-day proposals. Modes 1/2 prepare ahead of timing.
-    // Modes 3-10 include input preparation on the scheduled worker.
+    // Modes 3-11 include input preparation on the scheduled worker.
     // 4-9 use identical scattered choices with generic, compact heap,
     // SSE2, AVX2, packed and separate block cutoffs respectively.
     // Scratch is a deterministic function of the fixture and proposal
@@ -294,7 +294,7 @@ template<class Solver> void paced(Reference& ref,const fs::path& art,unsigned n,
         if constexpr (std::is_same_v<Solver,Matching>) return Matching(allocation::fixture(rows,wide,workers));
         else {
             using Order=allocation::Compact::Order;
-            const auto method=jobs==10?Order::detached:jobs==9?Order::separate:jobs==8?Order::packed:
+            const auto method=jobs==10?Order::detached:(jobs==9 || jobs==11)?Order::separate:jobs==8?Order::packed:
                               jobs==7?Order::wide:jobs==6?Order::simd:Order::heap;
             return allocation::Compact(rows,wide,workers,method);
         }
@@ -429,7 +429,7 @@ template<class Solver> void paced(Reference& ref,const fs::path& art,unsigned n,
                             bench::OnCores worker_affinity(pace.placement.allocation);
                             const bool recycled=bool(storage);
                             auto plan=[&] {
-                                Executor generation(pace.inputs);
+                                Executor generation(pace.inputs,pace.placement.setup());
                                 if constexpr (std::is_same_v<Solver,allocation::Compact>) {
                                     if (storage) {
                                         storage->restart(scattered,generation);
@@ -453,8 +453,9 @@ template<class Solver> void paced(Reference& ref,const fs::path& art,unsigned n,
                                 Stopwatch check;
                                 if (pace.audit_lanes==1) receipt=allocation::inspect(plan,scattered);
                                 else {
-                                    Executor verifier(pace.audit_lanes);
-                                    receipt=allocation::inspect_parallel(plan,scattered,verifier);
+                                    Executor verifier(pace.audit_lanes,pace.placement.setup());
+                                    receipt=jobs==11?allocation::inspect_extrema(plan,scattered,verifier):
+                                                     allocation::inspect_parallel(plan,scattered,verifier);
                                 }
                                 audit=check.ms();
                             }
@@ -546,7 +547,10 @@ template<class Solver> void paced(Reference& ref,const fs::path& art,unsigned n,
                         tuning.progress=[&](U64 written){ bytes.store(written,std::memory_order_relaxed); };
                     }
                     require(saver.submit(ref.saved,version->header,
-                        [version](ArchiveWriter& out){version->save(out);},std::move(tuning)),
+                        [version,mask=pace.placement.writer](ArchiveWriter& out){
+                            bench::OnCores place_writer(mask);
+                            version->save(out);
+                        },std::move(tuning)),
                         "cannot submit capture");
                     issued_ms=capture.ms();
                     writing.store(true);
@@ -875,7 +879,7 @@ int main(int argc,char** argv) try {
     // Keep historical CLI invocations as controls. The interactive viewer
     // uses retained detail by default.
     const bool retain=argc>14 && number(argv[14],0,1);
-    const auto jobs=argc>7?number(argv[7],0,mode>=2?10:4):0u;
+    const auto jobs=argc>7?number(argv[7],0,mode>=2?11:4):0u;
     Pace pace;
     pace.registered=registered;
     pace.temporal=temporal;
@@ -894,10 +898,11 @@ int main(int argc,char** argv) try {
         pace.wall_publish=argc>24 && number(argv[24],0,1);
         pace.audit_lanes=argc>25?number(argv[25],0,16):0;
         pace.recycle=argc>26 && number(argv[26],0,1);
-        const auto placement=argc>27?number(argv[27],0,2):0u;
+        const auto placement=argc>27?number(argv[27],0,4):0u;
         if (placement) {
             require(jobs>=3,"placement experiment requires a daily allocation worker");
-            pace.placement=bench::Placement::choose(placement==2);
+            require(placement<=2 || pace.registered,"pool placement needs registered runtime");
+            pace.placement=bench::Placement::choose(placement);
         }
         pace.methods.validate();
         require(!pace.town_lanes || local,"split requires local traffic");
@@ -926,9 +931,11 @@ int main(int argc,char** argv) try {
         std::cout<<" stress="<<mode<<" days="<<pace.days<<" town_lanes="<<pace.town_lanes
                  <<" wall_publish="<<pace.wall_publish<<" audit_lanes="<<pace.audit_lanes
                  <<" recycle="<<pace.recycle<<" daily_timing=1";
-        if (pace.placement.owner) std::cout<<" placement="<<(pace.placement.drawing?1:2)
+        if (pace.placement.owner) std::cout<<" placement="<<pace.placement.layout
             <<" owner_mask="<<pace.placement.owner
             <<" allocation_mask="<<pace.placement.allocation<<" drawing_mask="<<pace.placement.drawing;
+        if (pace.placement.workers) std::cout<<" pool_mask="<<pace.placement.workers
+            <<" writer_mask="<<pace.placement.writer<<" reserved_mask="<<pace.placement.reserved;
         pace.methods.print();
     }
     std::cout<<std::endl;

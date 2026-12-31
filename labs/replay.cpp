@@ -126,7 +126,7 @@ void run(U32 rows,U32 lanes,U32 days,U32 mode,Tick stop,Methods methods,U32 town
     Execution oracle(direct?lanes:1,direct?town_lanes:0);
     auto& serial=oracle.main;
     Execution dispatch(lanes,town_lanes,diagnostic.registered,temporal.enabled(Temporal::split),
-                       temporal.enabled(Temporal::flows),temporal.enabled(Temporal::lending));
+                       temporal.enabled(Temporal::flows),temporal.policy());
     auto& pool=dispatch.main;
     auto reference=std::make_unique<Scenario>();
     auto trial=std::make_unique<Scenario>();

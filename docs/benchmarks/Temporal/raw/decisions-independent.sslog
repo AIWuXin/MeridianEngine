@@ -1,0 +1,8 @@
+@@run {"name":"decisions-7","program":"competition","args":"30000000 4 4 1 131072 7","exit":0,"wall":14.9957972,"cpu":16.046875,"peakBytes":2145800192,"utc":"2026-12-31T17:11:19.0227248Z","revision":"1e535d5b949a6b84f6c53eb436f7830db181475f","dirty":true,"binary":"ACF58A0C1B3236396B67C87F48CC8D29776698DB4635EAB2929889361774B6CD"}
+competition rows=30000000 input_lanes=4 method=4 scattered=1 budget=131072 order=7 avx2=1 sse2=0 audit_pairs=0 seed=4242
+verified_slices=471 verified_evictions=20827595 verified_decisions=61677836
+audit_lanes=4 worker_audit_ms=213.832 audit_equal=1
+seats=27000000 proposals=61677836 assigned=27000000 unmatched=3000000 displaced=20827595 first_choice=13136743 digest=8532160628563337592
+compared_choices=120000000 compared_offers=61677836 final_rows=30000000 differences=0
+process working_set_bytes=10756096 peak_working_set_bytes=2145800192 private_bytes=3747840
+result=PASS

@@ -87,7 +87,7 @@ void series(U32 mask,U32 closures,std::span<const Tick> cuts,Coverage& checked) 
             const auto index=checked.endpoints%lanes.size();
             Temporal method{mask,256};
             Execution engine(lanes[index],towns[index],true,method.enabled(Temporal::split),
-                             method.enabled(Temporal::flows),method.enabled(Temporal::lending));
+                             method.enabled(Temporal::flows),method.policy());
             auto trial=read(seed);
             Methods{index%2?8u:3u,37}.apply(*trial);
             method.apply(*trial);

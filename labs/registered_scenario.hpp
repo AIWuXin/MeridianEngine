@@ -79,7 +79,7 @@ class RegisteredScenario {
         }
     }
 public:
-    RegisteredScenario(U32 lanes,U32 secondary,bool split=false,bool flows=false,bool lend=false,
+    RegisteredScenario(U32 lanes,U32 secondary,bool split=false,bool flows=false,WorkerLending lend=WorkerLending::disabled,
                        const Executor::WorkerSetup& setup={})
         :schedule_({Population::seed,Scenario::content,lanes,secondary,false,0,lend}),split_(split),
          parallel_surge_(lanes-secondary>=4),flows_(flows?std::make_unique<CityStreams>():nullptr) {

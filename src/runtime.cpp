@@ -141,6 +141,9 @@ struct RuntimeState {
     std::vector<Event> published;
     std::function<void(const BoundaryView&)> restore_check;
     Tick tick,until{};
+    // Never restored or reused. A producer stream from an earlier
+    // attempt must not be mistaken for a new run of the same ticks.
+    Count dispatch_id{};
     RuntimeStats counters;
     std::binary_semaphore ready{0},done{0};
     bool closing=false;
@@ -149,6 +152,8 @@ struct RuntimeState {
     std::thread dispatcher;
 
     explicit RuntimeState(RuntimeConfig c):config(c),boundary(c.first),tick(c.first) {
+        if (c.lending<WorkerLending::disabled || c.lending>WorkerLending::after_chain)
+            throw std::invalid_argument("unknown worker lending policy");
         if (!c.lanes || c.lanes>256 || (c.independent_lanes!=UINT32_MAX && c.independent_lanes>=c.lanes))
             throw std::invalid_argument("invalid runtime lane budget");
     }
@@ -174,6 +179,7 @@ struct RuntimeState {
     Failure run(const std::vector<StepScope*>& group) noexcept;
     Failure dispatch(std::span<StepScope* const> tasks) noexcept;
     Failure invoke(StepScope& task,Tick at,Tick end,bool batch) noexcept;
+    void help_independent();
     void run_groups(bool launch);
     void step(WindowResult* result=nullptr);
     void range(Tick end,WindowResult& result);
@@ -396,7 +402,14 @@ RuntimeState::Failure RuntimeState::run(const std::vector<StepScope*>& group) no
         } restore{independent,pool};
         auto run_one=[&](Id i,Range) {failures[i]=dispatch({independent.data()+i,1});};
         if (chain.empty()) pool.run(count,1,run_one);
-        else pool.alongside(count-1,run_one,[&]{failures.back()=dispatch(chain);});
+        else pool.alongside(count-1,run_one,[&]{
+            failures.back()=dispatch(chain);
+            // This is the final use of the shared primary pool. Parallel
+            // strands still running own private serial executors, so the
+            // unoccupied lanes can help a disjoint batch immediately.
+            if (config.lending==WorkerLending::after_chain && &group==&first && other && !failures.back().error)
+                help_independent();
+        });
         return *std::min_element(failures.begin(),failures.end(),[](const auto& a,const auto& b) {
             return std::tie(a.at,a.phase)<std::tie(b.at,b.phase);
         });
@@ -431,26 +444,29 @@ RuntimeState::Failure RuntimeState::dispatch(std::span<StepScope* const> group) 
     }
     return {};
 }
+void RuntimeState::help_independent() {
+    if (!std::all_of(second.begin(),second.end(),[](auto* s){return s->mode==WindowMode::batch;}) ||
+        !other->available()) return;
+    std::atomic<Id> loans=0;
+    main->run(main->lanes(),1,[&](Id,Range) {
+        if (other->assist()) loans.fetch_add(1,std::memory_order_relaxed);
+    });
+    if (const auto used=loans.load(std::memory_order_relaxed)) {
+        ++counters.windows.assisted_ranges;
+        counters.windows.loans+=used;
+    }
+}
 void RuntimeState::run_groups(bool launch) {
+    if (dispatch_id==UINT64_MAX) throw std::overflow_error("runtime dispatch id exhausted");
+    ++dispatch_id;
+    const auto before=counters.windows.assisted_ranges;
     if (launch) ready.release();
     auto failure=run(first);
     if (launch) {
         const auto wait=config.profile?Steady::now():Steady::time_point{};
-        if (config.lend_idle && until-tick>1 && !failure.error &&
-                std::all_of(second.begin(),second.end(),[](auto* s){return s->mode==WindowMode::batch;})) {
-            try {
-                if (other->available()) {
-                    std::atomic<Id> loans=0;
-                    main->run(main->lanes(),1,[&](Id,Range) {
-                        if (other->assist()) loans.fetch_add(1,std::memory_order_relaxed);
-                    });
-                    const auto used=loans.load(std::memory_order_relaxed);
-                    if (used) {
-                        ++counters.windows.assisted_ranges;
-                        counters.windows.loans+=used;
-                    }
-                }
-            } catch (...) {failure={0,std::current_exception(),tick};}
+        if (config.lending!=WorkerLending::disabled && until-tick>1 && !failure.error && before==counters.windows.assisted_ranges) {
+            try {help_independent();}
+            catch (...) {failure={0,std::current_exception(),tick};}
         }
         done.acquire();
         if (config.profile) counters.wait_ns+=elapsed(wait);
@@ -577,6 +593,7 @@ StepScope& StepView::checked() const {
     if (!valid()) throw std::logic_error("expired or foreign system view");
     return *scope_;
 }
+std::uint64_t StepView::dispatch_id() const {return checked().world->dispatch_id;}
 Tick StepView::tick() const {return checked().at;}
 Tick StepView::end() const {return checked().until;}
 std::uint64_t StepView::sample_at(Tick at,std::uint64_t object,std::uint64_t occurrence) const {

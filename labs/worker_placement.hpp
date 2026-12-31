@@ -1,6 +1,7 @@
 #pragma once
 
 #include "metrics.hpp"
+#include <meridian/executor.hpp>
 #include <bit>
 #include <cstdint>
 #include <vector>
@@ -10,7 +11,17 @@
 namespace lab::bench {
 struct Placement {
     DWORD_PTR owner{},allocation{},drawing{};
-    static Placement choose(bool free_renderer) {
+    DWORD_PTR workers{},writer{},reserved{};
+    unsigned layout{};
+    meridian::Executor::WorkerSetup setup() const {
+        if (!workers) return {};
+        // The worker thread lives only as long as the local pool. Its
+        // initial mask expires with that thread, including on failure.
+        return [mask=workers](std::uint32_t) {
+            require(SetThreadAffinityMask(GetCurrentThread(),mask)!=0,"cannot place pool worker");
+        };
+    }
+    static Placement choose(unsigned layout) {
         DWORD_PTR allowed=0,system=0;
         require(GetActiveProcessorGroupCount()==1 &&
                 GetProcessAffinityMask(GetCurrentProcess(),&allowed,&system),
@@ -41,17 +52,30 @@ struct Placement {
         // Leave the first fast core free and allow the renderer to migrate
         // across the low-power cluster. No change to the other workers.
         Placement out;
+        out.layout=layout;
         unsigned fast=0;
+        DWORD_PTR leading=0,owner_core=0;
         for (auto core:cores) {
             if (core.efficiency!=fastest) {out.drawing|=core.threads;continue;}
             const auto first=DWORD_PTR{1}<<std::countr_zero(core.threads);
             ++fast;
-            if (fast==2) out.owner=first;
-            if (fast==3) out.allocation=first;
+            leading|=first;
+            if (fast==2) {out.owner=first;owner_core=core.threads;}
+            if (fast==3 || (layout==4 && fast>3)) {
+                out.allocation=first;
+                out.reserved=core.threads;
+            }
         }
         require(out.owner && out.allocation && out.drawing,
                 "placement needs at least three performance cores and one efficiency core");
-        if (free_renderer) out.drawing=0;
+        if (layout==2) out.drawing=0;
+        if (layout>=3) {
+            // Test contention on the physical core, including a possible
+            // SMT sibling. No process mask, power or priority changes.
+            out.writer=out.drawing;
+            out.workers=(layout==4?(leading|out.drawing):allowed)&~(owner_core|out.reserved);
+            require(out.workers!=0,"no workers outside the reserved cores");
+        }
         return out;
     }
 };

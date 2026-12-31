@@ -1,6 +1,10 @@
 #pragma once
 #include <meridian/runtime.hpp>
+#include <array>
+#include <memory>
+#include <span>
 #include <stdexcept>
+#include <vector>
 
 namespace meridian {
 // Scratch storage for a forward-only producer -> consumer edge. One
@@ -11,12 +15,19 @@ namespace meridian {
 template<class T>
 class WindowStream {
     Tick first_{},next_{},end_{};
+    std::weak_ptr<void> lifetime_;
+    std::uint64_t dispatch_{};
     std::vector<T> values_;
     std::array<std::size_t,Runtime::max_window+1> offsets_{};
 public:
-    void begin(Tick first,Tick end) {
+    // Bind on the producer's dispatcher. Worker tasks may then populate
+    // distinct streams without borrowing the callback view.
+    void begin(const StepView& producer) {
+        const Tick first=producer.tick(),end=producer.end();
         if (end<=first || end-first>Runtime::max_window)
             throw std::invalid_argument("invalid stream range");
+        lifetime_=producer.lifetime_;
+        dispatch_=producer.dispatch_id();
         values_.clear();
         first_=next_=first;
         end_=end;
@@ -29,7 +40,9 @@ public:
     }
     [[nodiscard]] std::span<const T> read(const StepView& view) const {
         const auto t=view.tick();
-        if (t<first_ || t>=end_ || next_!=end_ || view.end()!=t+1)
+        if (t<first_ || t>=end_ || next_!=end_ || view.end()!=t+1 ||
+            view.dispatch_id()!=dispatch_ || lifetime_.owner_before(view.lifetime_) ||
+            view.lifetime_.owner_before(lifetime_))
             throw std::logic_error("unpublished or stale stream");
         const auto i=t-first_;
         return std::span<const T>{values_}.subspan(offsets_[i],offsets_[i+1]-offsets_[i]);

@@ -407,6 +407,23 @@ function history(data) {
   positive(one(data,'history_first_load_ms=').history_first_load_ms,'restore');
   return {segments,restart};
 }
+// Earlier exploratory runs predate extrema checks. A formal comparison
+// always needs both auditors, with every applicant and the ordered digest.
+function rejectionPairs(data) {
+  const h=one(data,'competition '),totals=one(data,'seats=');
+  match(h,{method:4,audit_pairs:0});
+  match(one(data,'audit_lanes='),{audit_equal:1,audit_lanes:h.input_lanes});
+  const rows=data.all('rejection_pair=');
+  assert.equal(rows.length,10,'missing independent audit');
+  const times=[[],[]];
+  rows.forEach((v,i)=>{
+    const index=Math.floor(i/2),mode=(index+i)%2;
+    match(v,{rejection_pair:1+index,extrema:mode,checked_rows:h.rows,
+      checked_proposals:totals.proposals,checked_digest:totals.digest});
+    times[mode].push(positive(v.elapsed_ms,'audit time'));
+  });
+  return times;
+}
 function check(entry) {
   const {info,raw}=entry;
   assert.equal(info.exit,0);
@@ -420,7 +437,8 @@ function check(entry) {
   const mode=/ --temporal (\d+) (\d+)(?= (?:--uncapped )?--runtime(?:-ss)?$|$)/.exec(info.args);
   if (mode) {
     const mask=integer(mode[1]),width=integer(mode[2]);
-    assert.ok(mask<=32767 && (!(mask&512) || (mask&64)) && (!(mask&64) || (mask&32)) && width>=1 && width<=256 && ['replay','combined','observe'].includes(info.program));
+    assert.ok(mask<=65535 && (!(mask&512) || (mask&64)) && (!(mask&64) || (mask&32)) && width>=1 && width<=256 && ['replay','combined','observe'].includes(info.program));
+    if (mask&32768) assert.ok((mask&1024) && (mask&64),'chain lending requires a parallel window');
     if (mask) match(one(data,'temporal_mask='),{temporal_mask:mask,max_width:width});
     if (info.program==='replay') return replayRun(data,info,mask,width);
     if (info.program==='observe') {
@@ -442,6 +460,7 @@ function check(entry) {
   }
   assert.equal(data.all('temporal_mask=').length,0);
   const result=ss.check(entry);
+  if (info.program==='competition' && data.all('rejection_pair=').length) rejectionPairs(data);
   if (info.program==='observe') return observation(data,info,result);
   return result;
 }
@@ -475,4 +494,4 @@ function main(args) {
   console.log('validated='+entries.length);
 }
 if (require.main===module) main(process.argv.slice(2));
-module.exports={check,verify,writePack,describe,validatePairs,history,townBoundaries};
+module.exports={check,verify,writePack,describe,validatePairs,history,townBoundaries,rejectionPairs};

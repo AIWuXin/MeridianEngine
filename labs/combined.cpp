@@ -67,7 +67,7 @@ int main(int argc, char** argv) try {
     require(!temporal.enabled(Temporal::windows) || registered,"windows need the registered host");
     temporal.print();
     Execution dispatch(lanes,town_lanes,registered,temporal.enabled(Temporal::split),
-                       temporal.enabled(Temporal::flows),temporal.enabled(Temporal::lending));
+                       temporal.enabled(Temporal::flows),temporal.policy());
     auto& pool=dispatch.main;
 #endif
     auto w = std::make_unique<Scenario>();

@@ -1,0 +1,14 @@
+@@run {"name":"part-0","program":"temporal_parts","args":"0 6 4 128 5 0 1","exit":0,"wall":23.8263828,"cpu":131.484375,"peakBytes":150208512,"utc":"2026-12-31T15:49:45.5984585Z","revision":"1e535d5b949a6b84f6c53eb436f7830db181475f","dirty":true,"binary":"37B0BC653B374C0E51C4BA85905BFED26C9422C1A401D361C81ABC5BAE589A28"}
+micro=0 lanes=6 days=4 width=128 repeats=5 methods=2
+run=0 method=0 wall_ms=2409.764400 cpu_ms=14093.750000 thread_work=8163104886 unit=cycles digest=13294601555066260569 releases=290355566 visits=20167994 batches=188 objects=398029
+run=0 method=1 wall_ms=2113.245900 cpu_ms=12156.250000 thread_work=7280584013 unit=cycles digest=13294601555066260569 releases=290355566 visits=20167994 batches=188 objects=398029
+run=1 method=1 wall_ms=2292.943000 cpu_ms=13062.500000 thread_work=7850387714 unit=cycles digest=13294601555066260569 releases=290355566 visits=20167994 batches=188 objects=398029
+run=1 method=0 wall_ms=2315.058100 cpu_ms=13421.875000 thread_work=7958749179 unit=cycles digest=13294601555066260569 releases=290355566 visits=20167994 batches=188 objects=398029
+run=2 method=0 wall_ms=2353.387100 cpu_ms=13718.750000 thread_work=8080542342 unit=cycles digest=13294601555066260569 releases=290355566 visits=20167994 batches=188 objects=398029
+run=2 method=1 wall_ms=2081.095400 cpu_ms=12281.250000 thread_work=7178768526 unit=cycles digest=13294601555066260569 releases=290355566 visits=20167994 batches=188 objects=398029
+run=3 method=1 wall_ms=2266.153200 cpu_ms=13093.750000 thread_work=7780856373 unit=cycles digest=13294601555066260569 releases=290355566 visits=20167994 batches=188 objects=398029
+run=3 method=0 wall_ms=2296.760200 cpu_ms=13265.625000 thread_work=7874007833 unit=cycles digest=13294601555066260569 releases=290355566 visits=20167994 batches=188 objects=398029
+run=4 method=0 wall_ms=2277.010500 cpu_ms=13156.250000 thread_work=7850433460 unit=cycles digest=13294601555066260569 releases=290355566 visits=20167994 batches=188 objects=398029
+run=4 method=1 wall_ms=2104.840300 cpu_ms=11984.375000 thread_work=7248060164 unit=cycles digest=13294601555066260569 releases=290355566 visits=20167994 batches=188 objects=398029
+process working_set_bytes=20971520 peak_working_set_bytes=150208512 private_bytes=14974976
+isolated=1 comparisons=9 differences=0 result=PASS

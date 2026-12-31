@@ -1,0 +1,38 @@
+@@run {"name":"short-one","program":"replay","args":"600000 1 1 0 120 8 37 0 --temporal 24295 256 --runtime","exit":0,"wall":2.4780274,"cpu":3.71875,"peakBytes":548433920,"utc":"2026-12-31T17:18:22.7447601Z","revision":"123cc9cbaa798467f82eadcd6f3558ce69e54da6","dirty":true,"binary":"D8C142B4A549A3CFA0BBF4796981D6C3BC971CA361C2B2E9841786B5BCCECB1C"}
+ss_replay version=1 seed=464384013 rows=600000 cities=4 days=1 until=120 reference_lanes=1 lanes=1 camera=0 grain=8 flags=37 town_lanes=0 exhaustive=0 input=bridge_cycle_v1
+temporal_mask=24295 max_width=256
+checkpoint=0 crc=2370554819 byte_equal=54499227
+checkpoint=100 crc=1263079256 byte_equal=65454443
+resume=100 byte_equal=65454443
+checkpoint=101 crc=2562168234 byte_equal=65512963
+checkpoint=110 crc=2650234064 byte_equal=66074611
+background_equal=66074611 tick=110
+checkpoint=120 crc=2511912633 byte_equal=66644155
+compared_event_steps=120 observations=7 fast_ranges=5 fast_ticks=118 grouped_town_calls=5
+city_streams=7 skipped_city_ticks=0 consumed_arrivals=28593
+runtime_steps=120 runtime_boundary=120 archive_schema=3844 reattached=1 primary=1 independent=0 joins=0 fallback_steps=0 system_10=120 system_20=7 system_30=120 system_40=120 system_50=7
+process working_set_bytes=447746048 peak_working_set_bytes=548433920 private_bytes=495677440
+steps=120 batches=5 pauses=1 publications=0 snapshots=6 compared_bytes=384260010 reads=1 departures=97093 admissions=3269347 arrivals=29473 settlements=221281 moves=7168 completions=2192 differences=0 result=PASS
+@@run {"name":"short-split","program":"replay","args":"600000 4 1 3 120 8 37 2 --temporal 24295 256 --runtime-ss","exit":0,"wall":2.2741518,"cpu":3.625,"peakBytes":550162432,"utc":"2026-12-31T17:18:25.0286724Z","revision":"123cc9cbaa798467f82eadcd6f3558ce69e54da6","dirty":true,"binary":"D8C142B4A549A3CFA0BBF4796981D6C3BC971CA361C2B2E9841786B5BCCECB1C"}
+ss_replay version=1 seed=464384013 rows=600000 cities=4 days=1 until=120 reference_lanes=4 lanes=4 camera=3 grain=8 flags=37 town_lanes=2 exhaustive=0 input=bridge_cycle_v1
+temporal_mask=24295 max_width=256
+checkpoint=0 crc=2370554819 byte_equal=54499227
+checkpoint=100 crc=1263079256 byte_equal=65454443
+resume=100 byte_equal=65454443
+checkpoint=101 crc=2562168234 byte_equal=65512963
+checkpoint=110 crc=2650234064 byte_equal=66074611
+background_equal=66074611 tick=110
+checkpoint=120 crc=2511912633 byte_equal=66644155
+compared_event_steps=120 observations=7 fast_ranges=5 fast_ticks=118 grouped_town_calls=5
+city_streams=7 skipped_city_ticks=0 consumed_arrivals=28593
+runtime_steps=120 runtime_boundary=120 archive_schema=3844 reattached=1 primary=2 independent=2 joins=7 fallback_steps=0 system_10=120 system_20=7 system_30=120 system_40=120 system_50=7
+process working_set_bytes=452636672 peak_working_set_bytes=550162432 private_bytes=499646464
+steps=120 batches=5 pauses=1 publications=3 snapshots=6 compared_bytes=384260010 reads=1 departures=97093 admissions=3269347 arrivals=29473 settlements=221281 moves=7168 completions=2192 differences=0 result=PASS
+@@run {"name":"small-offers","program":"competition","args":"80000 4 4 1 131072 5","exit":0,"wall":0.0683715,"cpu":0.03125,"peakBytes":0,"utc":"2026-12-31T17:18:25.0995408Z","revision":"123cc9cbaa798467f82eadcd6f3558ce69e54da6","dirty":true,"binary":"113A6037191815143D6C64455E12CC5AB692D232E4F4A9542C6876558DB45CCE"}
+competition rows=80000 input_lanes=4 method=4 scattered=1 budget=131072 order=5 avx2=1 sse2=0 audit_pairs=0 seed=4242
+verified_slices=2 verified_evictions=55831 verified_decisions=164593
+audit_lanes=4 worker_audit_ms=0.6275 audit_equal=1
+seats=72000 proposals=164593 assigned=72000 unmatched=8000 displaced=55831 first_choice=35061 digest=13122342470636382642
+compared_choices=320000 compared_offers=164593 final_rows=80000 differences=0
+process working_set_bytes=11509760 peak_working_set_bytes=18771968 private_bytes=4562944
+result=PASS

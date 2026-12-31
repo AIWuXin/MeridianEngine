@@ -32,6 +32,7 @@ public:
         const auto count=static_cast<U32>(lanes_.size());
         require(count==s.cities.size() && (input.empty() || first+1==end),"invalid traffic interval");
         if (log) for (Tick i=0;i<end-first;++i) log[i].cities.resize(count);
+        for (auto& lane:lanes_) lane.stream.begin(view);
         auto advance=[&](U32,Range part) {
             for (U32 i=part.begin;i<part.end;++i) {
                 if (trace) trace->lane[i].enter=trace->watch.ms();
@@ -39,7 +40,6 @@ public:
                 lane.skipped=0;
                 auto& c=s.cities[i];
                 require(c.transport.now()==first,"city stream drift");
-                lane.stream.begin(first,end);
                 for (const auto& e:input) if (e.source==i) c.edit(e.payload!=0);
                 // Reopen, return, reset and edit ticks force a single
                 // ordinary interval. In between, only a fully drained

@@ -63,7 +63,7 @@ inline void after_reload(Scenario& original,Scenario& reader,Temporal options) {
     const auto first=original.calendar.now(),end=first+std::min<Tick>(64,original.horizon()-first);
     const bool grouped=options.enabled(Temporal::windows);
     Execution fork(4,2,true,options.enabled(Temporal::split),options.enabled(Temporal::flows),
-                   options.enabled(Temporal::lending));
+                   options.policy());
     Executor serial(1);
     proof::Difference diff;
     diff.checkpoint=first;
