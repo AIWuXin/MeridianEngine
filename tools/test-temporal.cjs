@@ -416,4 +416,53 @@ for (const [pattern,replacement] of [
   const changed=corrupt({raw:refLog},pattern,replacement);
   expectFailure(()=>heritage.reference(changed.raw,refKey));
 }
+const trials=require('./temporal-allocation-trials.cjs');
+const trialEvidence=group=>readGroup(path.resolve(dir,'../experiments/'+group+'.txt'));
+const brokenTrial=(check,set,index,pattern,value)=>{
+  const altered=set.slice();
+  altered[index]=corrupt(set[index],pattern,value);
+  expectFailure(()=>check(altered));
+};
+const prefixSeats=trialEvidence('prefix-seats'),stateSeats=trialEvidence('state-seats');
+assert.equal(trials.compare(prefixSeats).differences,0);
+assert.equal(trials.publications(stateSeats).differences,0);
+for (const [index,pattern,value] of [
+  [0,/first_choice=13136743/,'first_choice=13136742'],
+  [1,/prefix_wait_ms=\S+/,'prefix_wait_ms=90000'],
+  [1,/generation_ms=\S+/,'generation_ms=0'],
+  [10,/compared_choices=120000000/,'compared_choices=119999999'],
+  [10,/verified_evictions=20827595/,'verified_evictions=20827594'],
+  [10,/^rejection_pair=3 .*\n/m,''],
+  [10,/differences=0/,'differences=1']])
+  brokenTrial(trials.compare,prefixSeats,index,pattern,value);
+for (const [index,pattern,value] of [
+  [0,/proposals=61677836/,'proposals=61677835'],
+  [9,/allocation_audit_ms=\S+/,'allocation_audit_ms=0'],
+  [24,/pending_checks=\d+/,'pending_checks=0'],
+  [24,/deferred_enabled=1/,'deferred_enabled=0'],
+  [25,/deferred_updates=\d+/,'deferred_updates=1'],
+  [26,/eager_updates=\d+/,'eager_updates=1'],
+  [26,/verified_decisions=61677836/,'verified_decisions=61677835']])
+  brokenTrial(trials.publications,stateSeats,index,pattern,value);
+const badControl=(group,pattern,value)=>{
+  const source=fs.readFileSync(path.resolve(dir,'../experiments/'+group+'-small.txt'),'utf8');
+  const changed=corrupt({raw:source},pattern,value);
+  expectFailure(()=>trials.controls(changed.raw,group==='prefix'));
+};
+badControl('state',/budget=31 /,'budget=30 ');
+badControl('state',/regenerated=80000/,'regenerated=79999');
+badControl('state',/incomplete_rejected=1/,'incomplete_rejected=0');
+badControl('prefix',/compared_choices=3200000/,'compared_choices=3199999');
+badControl('prefix',/verified_slices=\d+/,'verified_slices=0');
+const integratedTrials=trialEvidence('prefix-graphics');
+assert.equal(trials.testGraphics(integratedTrials).differences,0);
+for(const [index,pattern,value] of [
+  [1,/generation_ms=\S+/,'generation_ms=0'],
+  [2,/prefix_wait_ms=\S+/,'prefix_wait_ms=30000'],
+  [4,/proposed=61677836/,'proposed=61677835'],
+  [5,/block_avx2=1/,'block_avx2=0'],
+  [6,/input_lanes=4/,'input_lanes=3'],
+  [7,/^final_allocation_audit_ms=.*\n/m,''],
+  [9,/digest=6004355870408743395/g,'digest=6004355870408743396']])
+  brokenTrial(trials.testGraphics,integratedTrials,index,pattern,value);
 console.log('invalid_measurements_rejected='+bad);

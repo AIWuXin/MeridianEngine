@@ -1,0 +1,201 @@
+diff --git a/labs/compact_allocation.hpp b/labs/compact_allocation.hpp
+index 5742b5f..13b5a04 100644
+--- a/labs/compact_allocation.hpp
++++ b/labs/compact_allocation.hpp
+@@ -5,0 +6,3 @@
++#include <atomic>
++#include <exception>
++#include <thread>
+@@ -93 +96 @@ private:
+-    void build(bool scattered,Executor& workers) {
++    void allocate() {
+@@ -114 +116,0 @@ private:
+-        generate(scattered,workers);
+@@ -119 +121 @@ private:
+-    void generate_rows(bool scattered,Executor& workers) {
++    void generate_rows(bool scattered,Executor& workers,U32 first,U32 count) {
+@@ -123 +125 @@ private:
+-        workers.run(n_,8192,[&](U32,Range rows) {
++        workers.run(count,8192,[&](U32,Range rows) {
+@@ -125 +127 @@ private:
+-            for (auto i=rows.begin;i<rows.end;++i) {
++            for (auto i=first+rows.begin;i<first+rows.end;++i) {
+@@ -142 +144 @@ private:
+-    void generate(bool scattered,Executor& workers) {
++    void generate(bool scattered,Executor& workers,U32 first,U32 count) {
+@@ -145,2 +147,2 @@ private:
+-        if (order_>=Order::detached && n_==limit) generate_rows<limit/4000>(scattered,workers);
+-        else generate_rows(scattered,workers);
++        if (order_>=Order::detached && n_==limit) generate_rows<limit/4000>(scattered,workers,first,count);
++        else generate_rows(scattered,workers,first,count);
+@@ -326 +328,59 @@ public:
+-    explicit Compact(U32 n,bool scattered,Executor& workers,Order order=Order::heap):n_(n),order_(order) {
++    // Experiment. The dispatcher may read a new applicant only after
++    // all four preferences in the corresponding prefix have been produced.
++    // The row array is never moved or resized while the producer is active.
++    class Feed {
++        Compact& plan_;
++        std::atomic<U32> ready_{0};
++        std::exception_ptr failure_;
++        double generated_{};
++        std::jthread worker_;
++        double waiting_{};
++    public:
++        Feed(Compact& plan,bool scattered,U32 lanes,Executor::WorkerSetup setup={}):plan_(plan) {
++            require(lanes>1 && plan.order_>=Order::packed && !(plan.fresh_ || plan.at_ || plan.used_ || plan.retry_),
++                    "need a fresh packed allocation");
++            worker_=std::jthread([this,scattered,lanes,setup=std::move(setup)] {
++                try {
++                    Stopwatch elapsed;
++                    if (setup) setup(1);
++                    Executor tasks(lanes-1,[&](U32 index) {if (setup) setup(index+1);});
++                    constexpr U32 block=262144;
++                    for (U32 first=0;first<plan_.n_;) {
++                        const auto count=std::min(block,plan_.n_-first);
++                        plan_.generate(scattered,tasks,first,count);
++                        first+=count;
++                        ready_.store(first,std::memory_order_release);
++                        ready_.notify_one();
++                    }
++                    generated_=elapsed.ms();
++                } catch (...) {
++                    failure_=std::current_exception();
++                    ready_.store(UINT32_MAX,std::memory_order_release);
++                    ready_.notify_one();
++                }
++            });
++        }
++        // New applicants enter monotonically. A gather may look ahead
++        // by one extra 32-offer group. All retries belong to older rows.
++        void before(U32 budget) {
++            const auto end=std::min<U64>(plan_.n_,U64{plan_.fresh_}+budget+width-1);
++            auto current=ready_.load(std::memory_order_acquire);
++            if (current<end) {
++                Stopwatch blocked;
++                do {
++                    ready_.wait(current,std::memory_order_acquire);
++                    current=ready_.load(std::memory_order_acquire);
++                } while (current<end);
++                waiting_+=blocked.ms();
++            }
++            if (current==UINT32_MAX) std::rethrow_exception(failure_);
++        }
++        void finish() {
++            worker_.join();
++            if (failure_) std::rethrow_exception(failure_);
++            require(ready_.load()==plan_.n_,"missing generated choices");
++        }
++        double generation_ms() const {return generated_;}
++        double wait_ms() const {return waiting_;}
++    };
++    explicit Compact(U32 n,Order order):n_(n),order_(order) {
+@@ -329 +389,4 @@ public:
+-        build(scattered,workers);
++        allocate();
++    }
++    explicit Compact(U32 n,bool scattered,Executor& workers,Order order=Order::heap):Compact(n,order) {
++        generate(scattered,workers,0,n);
+@@ -335 +398 @@ public:
+-    void restart(bool scattered,Executor& workers) {
++    void clear_rows() {
+@@ -345 +408,4 @@ public:
+-        generate(scattered,workers);
++    }
++    void restart(bool scattered,Executor& workers) {
++        clear_rows();
++        generate(scattered,workers,0,n_);
+diff --git a/labs/competition.cpp b/labs/competition.cpp
+index aa0e49f..b32f370 100644
+--- a/labs/competition.cpp
++++ b/labs/competition.cpp
+@@ -8 +8 @@ using namespace lab::allocation;
+-template<class Solver> void timed(Solver& solve,U32 budget,double setup,bool scattered) {
++template<class Solver> void timed(Solver& solve,U32 budget,double setup,bool scattered,Compact::Feed* feed=nullptr) {
+@@ -12,0 +13 @@ template<class Solver> void timed(Solver& solve,U32 budget,double setup,bool sca
++        if (feed) feed->before(budget);
+@@ -16,0 +18 @@ template<class Solver> void timed(Solver& solve,U32 budget,double setup,bool sca
++    if (feed) feed->finish();
+@@ -17,0 +20 @@ template<class Solver> void timed(Solver& solve,U32 budget,double setup,bool sca
++    if (feed) std::cout<<"generation_ms="<<feed->generation_ms()<<" prefix_wait_ms="<<feed->wait_ms()<<'\n';
+@@ -50 +53 @@ void recycle_trials(Compact& finished,bool scattered,Executor& workers,Compact::
+-void compare(U32 n,bool scattered,Executor& workers,Compact::Order order,U32 pairs,bool recycle,U32 batch) {
++void compare(U32 n,bool scattered,Executor& workers,Compact::Order order,U32 pairs,bool recycle,U32 batch,U32 staged=0) {
+@@ -52 +55,3 @@ void compare(U32 n,bool scattered,Executor& workers,Compact::Order order,U32 pai
+-    Compact exact(n,recycle?!scattered:scattered,workers,order);
++    Compact exact=staged?Compact(n,order):Compact(n,recycle?!scattered:scattered,workers,order);
++    std::optional<Compact::Feed> feed;
++    if (staged) feed.emplace(exact,scattered,staged);
+@@ -70 +75 @@ void compare(U32 n,bool scattered,Executor& workers,Compact::Order order,U32 pai
+-    for (U32 j=0;j<4*n;++j)
++    if (!feed) for (U32 j=0;j<4*n;++j)
+@@ -82,0 +88 @@ void compare(U32 n,bool scattered,Executor& workers,Compact::Order order,U32 pai
++            if (feed) feed->before(batch);
+@@ -103 +109 @@ void compare(U32 n,bool scattered,Executor& workers,Compact::Order order,U32 pai
+-                             <<" repro=meridian_competition "<<n<<' '<<workers.lanes()<<" 4 "
++                             <<" repro=meridian_competition "<<n<<' '<<workers.lanes()<<(staged?" 6 ":" 4 ")
+@@ -116,0 +123 @@ void compare(U32 n,bool scattered,Executor& workers,Compact::Order order,U32 pai
++        if (feed) feed->finish();
+@@ -200 +207 @@ int main(int argc,char** argv) try {
+-    const auto method=argc>3?number(argv[3],0,4):2;
++    const auto method=argc>3?number(argv[3],0,6):2;
+@@ -214 +221,2 @@ int main(int argc,char** argv) try {
+-    Executor inputs(lanes);
++    if (method>=5) require(lanes>1 && backend==8,"staged prefix shape");
++    Executor inputs(method==5?1:lanes);
+@@ -222 +230,5 @@ int main(int argc,char** argv) try {
+-    } else compare(n,scattered,inputs,order,pairs,method==3,method==4?budget:0);
++    } else if (method==5) {
++        Compact fast(n,order);
++        Compact::Feed feed(fast,scattered,lanes);
++        timed(fast,budget,start.ms(),scattered,&feed);
++    } else compare(n,scattered,inputs,order,pairs,method==3,(method==4 || method==6)?budget:0,method==6?lanes:0);
+diff --git a/labs/observe.cpp b/labs/observe.cpp
+index c92e4f6..4aaa340 100644
+--- a/labs/observe.cpp
++++ b/labs/observe.cpp
+@@ -288 +288 @@ template<class Solver> void paced(Reference& ref,const fs::path& art,unsigned n,
+-    // Modes 3-12 include input preparation on the scheduled worker.
++    // Modes 3-14 include input preparation within scheduled work.
+@@ -298 +298 @@ template<class Solver> void paced(Reference& ref,const fs::path& art,unsigned n,
+-            const auto method=jobs==13?Order::partial:jobs==12?Order::hot:jobs==10?Order::detached:(jobs==9 || jobs==11)?Order::separate:jobs==8?Order::packed:
++            const auto method=jobs>=13?Order::partial:jobs==12?Order::hot:jobs==10?Order::detached:(jobs==9 || jobs==11)?Order::separate:jobs==8?Order::packed:
+@@ -313 +313 @@ template<class Solver> void paced(Reference& ref,const fs::path& art,unsigned n,
+-        double setup,compute,worker,audit;
++        double setup,compute,worker,audit,generated,waiting;
+@@ -318 +318 @@ template<class Solver> void paced(Reference& ref,const fs::path& art,unsigned n,
+-    struct AllocationTime {U32 due,observed;double setup,commit,audit,compute,worker,checked,release;
++    struct AllocationTime {U32 due,observed;double setup,commit,audit,compute,worker,checked,release,generated,waiting;
+@@ -441,0 +442,9 @@ template<class Solver> void paced(Reference& ref,const fs::path& art,unsigned n,
++                                if constexpr (std::is_same_v<Solver,allocation::Compact>) {
++                                    if (jobs==14) {
++                                        if (storage) {
++                                            storage->clear_rows();
++                                            return std::move(*storage);
++                                        }
++                                        return allocation::Compact(n,allocation::Compact::Order::partial);
++                                    }
++                                }
+@@ -451,0 +461,4 @@ template<class Solver> void paced(Reference& ref,const fs::path& art,unsigned n,
++                            std::optional<allocation::Compact::Feed> feed;
++                            if constexpr (std::is_same_v<Solver,allocation::Compact>) {
++                                if (jobs==14) feed.emplace(plan,scattered,pace.inputs,pace.placement.setup());
++                            }
+@@ -455,0 +469 @@ template<class Solver> void paced(Reference& ref,const fs::path& art,unsigned n,
++                                if (feed) feed->before(budget);
+@@ -461,0 +476 @@ template<class Solver> void paced(Reference& ref,const fs::path& art,unsigned n,
++                            if (feed) feed->finish();
+@@ -474 +489,2 @@ template<class Solver> void paced(Reference& ref,const fs::path& art,unsigned n,
+-                            return Completed{std::move(plan),receipt,setup,compute_ms,start.ms(),audit,recycled,slices};
++                            return Completed{std::move(plan),receipt,setup,compute_ms,start.ms(),audit,
++                                feed?feed->generation_ms():0.,feed?feed->wait_ms():0.,recycled,slices};
+@@ -554 +570,2 @@ template<class Solver> void paced(Reference& ref,const fs::path& art,unsigned n,
+-                            audit,result->compute,result->worker,result->audit,release,result->recycled,result->slices,outcome});
++                            audit,result->compute,result->worker,result->audit,release,result->generated,result->waiting,
++                            result->recycled,result->slices,outcome});
+@@ -897,0 +915 @@ template<class Solver> void paced(Reference& ref,const fs::path& art,unsigned n,
++                 <<" generation_ms="<<a.generated<<" prefix_wait_ms="<<a.waiting
+@@ -956 +974 @@ int main(int argc,char** argv) try {
+-    const auto jobs=argc>7?number(argv[7],0,mode>=2?13:4):0u;
++    const auto jobs=argc>7?number(argv[7],0,mode>=2?14:4):0u;
+@@ -983,0 +1002 @@ int main(int argc,char** argv) try {
++        require(jobs!=14 || pace.inputs>1,"staged allotment requires another lane");

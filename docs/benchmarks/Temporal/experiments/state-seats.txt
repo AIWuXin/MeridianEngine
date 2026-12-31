@@ -1,0 +1,225 @@
+@@run {"name":"order8-1","program":"competition","args":"30000000 4 1 1 131072 8","exit":0,"wall":2.3636265,"cpu":2.8125,"peakBytes":606101504,"utc":"2026-12-31T22:34:57.1154735Z","revision":"ffd3723661164b0f0ede6685871d99fc7ce3fdaf","dirty":true,"binary":"CEB7E2155FDBF463C4F458057F2A4D2C4F0C651B3BCE008A3F846361FFE41465"}
+competition rows=30000000 input_lanes=4 method=1 scattered=1 budget=131072 order=8 avx2=1 sse2=0 audit_pairs=0 seed=4242
+slices n=471 mean_ms=3.397179 p50_ms=3.601300 p95_ms=5.524600 p99_ms=6.370700 max_ms=6.896900 worst_index=257
+seats=27000000 proposals=61677836 assigned=27000000 unmatched=3000000 displaced=20827595 first_choice=13136743 digest=8532160628563337592
+setup_ms=191.472100 solve_ms=1600.160300 setup_plus_solve_ms=1791.632400 allocation_audit_ms=471.338400 reserved_bytes=595800580
+process working_set_bytes=10522624 peak_working_set_bytes=606101504 private_bytes=3305472
+result=PASS
+@@run {"name":"order9-1","program":"competition","args":"30000000 4 1 1 131072 9","exit":0,"wall":2.3406755,"cpu":2.703125,"peakBytes":606130176,"utc":"2026-12-31T22:34:59.5028822Z","revision":"ffd3723661164b0f0ede6685871d99fc7ce3fdaf","dirty":true,"binary":"CEB7E2155FDBF463C4F458057F2A4D2C4F0C651B3BCE008A3F846361FFE41465"}
+competition rows=30000000 input_lanes=4 method=1 scattered=1 budget=131072 order=9 avx2=1 sse2=0 audit_pairs=0 seed=4242
+slices n=471 mean_ms=3.413172 p50_ms=3.607400 p95_ms=5.793000 p99_ms=7.023500 max_ms=8.763400 worst_index=323
+seats=27000000 proposals=61677836 assigned=27000000 unmatched=3000000 displaced=20827595 first_choice=13136743 digest=8532160628563337592
+setup_ms=159.032200 solve_ms=1607.686500 setup_plus_solve_ms=1766.718700 allocation_audit_ms=471.238400 reserved_bytes=595800580
+process working_set_bytes=10530816 peak_working_set_bytes=606130176 private_bytes=3338240
+result=PASS
+@@run {"name":"order10-1","program":"competition","args":"30000000 4 1 1 131072 10","exit":0,"wall":2.332339,"cpu":2.65625,"peakBytes":606150656,"utc":"2026-12-31T22:35:01.8388044Z","revision":"ffd3723661164b0f0ede6685871d99fc7ce3fdaf","dirty":true,"binary":"CEB7E2155FDBF463C4F458057F2A4D2C4F0C651B3BCE008A3F846361FFE41465"}
+competition rows=30000000 input_lanes=4 method=1 scattered=1 budget=131072 order=10 avx2=1 sse2=0 audit_pairs=0 seed=4242
+slices n=471 mean_ms=3.417183 p50_ms=3.708100 p95_ms=5.653500 p99_ms=6.296400 max_ms=7.156500 worst_index=316
+seats=27000000 proposals=61677836 assigned=27000000 unmatched=3000000 displaced=20827595 first_choice=13136743 digest=8532160628563337592
+setup_ms=156.850700 solve_ms=1609.595100 setup_plus_solve_ms=1766.445800 allocation_audit_ms=470.549200 reserved_bytes=595800580
+process working_set_bytes=10526720 peak_working_set_bytes=606150656 private_bytes=3309568
+result=PASS
+@@run {"name":"order11-1","program":"competition","args":"30000000 4 1 1 131072 11","exit":0,"wall":2.343772,"cpu":2.671875,"peakBytes":606142464,"utc":"2026-12-31T22:35:04.1853819Z","revision":"ffd3723661164b0f0ede6685871d99fc7ce3fdaf","dirty":true,"binary":"CEB7E2155FDBF463C4F458057F2A4D2C4F0C651B3BCE008A3F846361FFE41465"}
+competition rows=30000000 input_lanes=4 method=1 scattered=1 budget=131072 order=11 avx2=1 sse2=0 audit_pairs=0 seed=4242
+slices n=471 mean_ms=3.421906 p50_ms=3.654300 p95_ms=5.855000 p99_ms=6.351200 max_ms=7.196300 worst_index=295
+seats=27000000 proposals=61677836 assigned=27000000 unmatched=3000000 displaced=20827595 first_choice=13136743 digest=8532160628563337592
+setup_ms=158.157600 solve_ms=1611.825600 setup_plus_solve_ms=1769.983200 allocation_audit_ms=473.668000 reserved_bytes=595800580
+process working_set_bytes=9924608 peak_working_set_bytes=606142464 private_bytes=2670592
+result=PASS
+@@run {"name":"order11-2","program":"competition","args":"30000000 4 1 1 131072 11","exit":0,"wall":2.3341062,"cpu":2.703125,"peakBytes":606150656,"utc":"2026-12-31T22:35:06.5228185Z","revision":"ffd3723661164b0f0ede6685871d99fc7ce3fdaf","dirty":true,"binary":"CEB7E2155FDBF463C4F458057F2A4D2C4F0C651B3BCE008A3F846361FFE41465"}
+competition rows=30000000 input_lanes=4 method=1 scattered=1 budget=131072 order=11 avx2=1 sse2=0 audit_pairs=0 seed=4242
+slices n=471 mean_ms=3.377039 p50_ms=3.466000 p95_ms=5.469400 p99_ms=6.361700 max_ms=6.615700 worst_index=288
+seats=27000000 proposals=61677836 assigned=27000000 unmatched=3000000 displaced=20827595 first_choice=13136743 digest=8532160628563337592
+setup_ms=170.859100 solve_ms=1590.685700 setup_plus_solve_ms=1761.544800 allocation_audit_ms=474.103400 reserved_bytes=595800580
+process working_set_bytes=10539008 peak_working_set_bytes=606150656 private_bytes=3293184
+result=PASS
+@@run {"name":"order10-2","program":"competition","args":"30000000 4 1 1 131072 10","exit":0,"wall":2.3050296,"cpu":2.6875,"peakBytes":606146560,"utc":"2026-12-31T22:35:08.8302099Z","revision":"ffd3723661164b0f0ede6685871d99fc7ce3fdaf","dirty":true,"binary":"CEB7E2155FDBF463C4F458057F2A4D2C4F0C651B3BCE008A3F846361FFE41465"}
+competition rows=30000000 input_lanes=4 method=1 scattered=1 budget=131072 order=10 avx2=1 sse2=0 audit_pairs=0 seed=4242
+slices n=471 mean_ms=3.368932 p50_ms=3.555200 p95_ms=5.577800 p99_ms=6.317800 max_ms=7.379700 worst_index=323
+seats=27000000 proposals=61677836 assigned=27000000 unmatched=3000000 displaced=20827595 first_choice=13136743 digest=8532160628563337592
+setup_ms=157.830900 solve_ms=1586.871000 setup_plus_solve_ms=1744.701900 allocation_audit_ms=473.155700 reserved_bytes=595800580
+process working_set_bytes=10526720 peak_working_set_bytes=606146560 private_bytes=3272704
+result=PASS
+@@run {"name":"order9-2","program":"competition","args":"30000000 4 1 1 131072 9","exit":0,"wall":2.3050102,"cpu":2.671875,"peakBytes":606138368,"utc":"2026-12-31T22:35:11.1377777Z","revision":"ffd3723661164b0f0ede6685871d99fc7ce3fdaf","dirty":true,"binary":"CEB7E2155FDBF463C4F458057F2A4D2C4F0C651B3BCE008A3F846361FFE41465"}
+competition rows=30000000 input_lanes=4 method=1 scattered=1 budget=131072 order=9 avx2=1 sse2=0 audit_pairs=0 seed=4242
+slices n=471 mean_ms=3.361768 p50_ms=3.553800 p95_ms=5.816700 p99_ms=6.606200 max_ms=7.397300 worst_index=290
+seats=27000000 proposals=61677836 assigned=27000000 unmatched=3000000 displaced=20827595 first_choice=13136743 digest=8532160628563337592
+setup_ms=159.266800 solve_ms=1583.504000 setup_plus_solve_ms=1742.770800 allocation_audit_ms=474.580000 reserved_bytes=595800580
+process working_set_bytes=9932800 peak_working_set_bytes=606138368 private_bytes=2682880
+result=PASS
+@@run {"name":"order8-2","program":"competition","args":"30000000 4 1 1 131072 8","exit":0,"wall":2.4470561,"cpu":2.90625,"peakBytes":606138368,"utc":"2026-12-31T22:35:13.5873803Z","revision":"ffd3723661164b0f0ede6685871d99fc7ce3fdaf","dirty":true,"binary":"CEB7E2155FDBF463C4F458057F2A4D2C4F0C651B3BCE008A3F846361FFE41465"}
+competition rows=30000000 input_lanes=4 method=1 scattered=1 budget=131072 order=8 avx2=1 sse2=0 audit_pairs=0 seed=4242
+slices n=471 mean_ms=3.602780 p50_ms=3.805400 p95_ms=6.260200 p99_ms=7.596000 max_ms=9.167800 worst_index=355
+seats=27000000 proposals=61677836 assigned=27000000 unmatched=3000000 displaced=20827595 first_choice=13136743 digest=8532160628563337592
+setup_ms=186.944800 solve_ms=1697.003300 setup_plus_solve_ms=1883.948100 allocation_audit_ms=474.525200 reserved_bytes=595800580
+process working_set_bytes=10530816 peak_working_set_bytes=606138368 private_bytes=3350528
+result=PASS
+@@run {"name":"order8-3","program":"competition","args":"30000000 4 1 1 131072 8","exit":0,"wall":2.3784973,"cpu":2.765625,"peakBytes":606130176,"utc":"2026-12-31T22:35:15.9680696Z","revision":"ffd3723661164b0f0ede6685871d99fc7ce3fdaf","dirty":true,"binary":"CEB7E2155FDBF463C4F458057F2A4D2C4F0C651B3BCE008A3F846361FFE41465"}
+competition rows=30000000 input_lanes=4 method=1 scattered=1 budget=131072 order=8 avx2=1 sse2=0 audit_pairs=0 seed=4242
+slices n=471 mean_ms=3.429902 p50_ms=3.644200 p95_ms=5.620200 p99_ms=6.640300 max_ms=7.860800 worst_index=281
+seats=27000000 proposals=61677836 assigned=27000000 unmatched=3000000 displaced=20827595 first_choice=13136743 digest=8532160628563337592
+setup_ms=170.642700 solve_ms=1615.581600 setup_plus_solve_ms=1786.224300 allocation_audit_ms=477.558900 reserved_bytes=595800580
+process working_set_bytes=10522624 peak_working_set_bytes=606130176 private_bytes=3272704
+result=PASS
+@@run {"name":"order9-3","program":"competition","args":"30000000 4 1 1 131072 9","exit":0,"wall":2.286739,"cpu":2.65625,"peakBytes":606142464,"utc":"2026-12-31T22:35:18.2569328Z","revision":"ffd3723661164b0f0ede6685871d99fc7ce3fdaf","dirty":true,"binary":"CEB7E2155FDBF463C4F458057F2A4D2C4F0C651B3BCE008A3F846361FFE41465"}
+competition rows=30000000 input_lanes=4 method=1 scattered=1 budget=131072 order=9 avx2=1 sse2=0 audit_pairs=0 seed=4242
+slices n=471 mean_ms=3.296793 p50_ms=3.514200 p95_ms=5.414600 p99_ms=5.768400 max_ms=6.573900 worst_index=324
+seats=27000000 proposals=61677836 assigned=27000000 unmatched=3000000 displaced=20827595 first_choice=13136743 digest=8532160628563337592
+setup_ms=166.087600 solve_ms=1552.876200 setup_plus_solve_ms=1718.963800 allocation_audit_ms=470.358600 reserved_bytes=595800580
+process working_set_bytes=9940992 peak_working_set_bytes=606142464 private_bytes=2691072
+result=PASS
+@@run {"name":"order10-3","program":"competition","args":"30000000 4 1 1 131072 10","exit":0,"wall":2.3923446,"cpu":2.734375,"peakBytes":606146560,"utc":"2026-12-31T22:35:20.6514248Z","revision":"ffd3723661164b0f0ede6685871d99fc7ce3fdaf","dirty":true,"binary":"CEB7E2155FDBF463C4F458057F2A4D2C4F0C651B3BCE008A3F846361FFE41465"}
+competition rows=30000000 input_lanes=4 method=1 scattered=1 budget=131072 order=10 avx2=1 sse2=0 audit_pairs=0 seed=4242
+slices n=471 mean_ms=3.430726 p50_ms=3.481600 p95_ms=5.624500 p99_ms=6.333600 max_ms=6.519300 worst_index=351
+seats=27000000 proposals=61677836 assigned=27000000 unmatched=3000000 displaced=20827595 first_choice=13136743 digest=8532160628563337592
+setup_ms=165.520700 solve_ms=1615.983000 setup_plus_solve_ms=1781.503700 allocation_audit_ms=474.688900 reserved_bytes=595800580
+process working_set_bytes=9945088 peak_working_set_bytes=606146560 private_bytes=2695168
+result=PASS
+@@run {"name":"order11-3","program":"competition","args":"30000000 4 1 1 131072 11","exit":0,"wall":2.3855328,"cpu":2.828125,"peakBytes":606113792,"utc":"2026-12-31T22:35:23.0390999Z","revision":"ffd3723661164b0f0ede6685871d99fc7ce3fdaf","dirty":true,"binary":"CEB7E2155FDBF463C4F458057F2A4D2C4F0C651B3BCE008A3F846361FFE41465"}
+competition rows=30000000 input_lanes=4 method=1 scattered=1 budget=131072 order=11 avx2=1 sse2=0 audit_pairs=0 seed=4242
+slices n=471 mean_ms=3.484803 p50_ms=3.759500 p95_ms=5.575400 p99_ms=6.237600 max_ms=7.703900 worst_index=316
+seats=27000000 proposals=61677836 assigned=27000000 unmatched=3000000 displaced=20827595 first_choice=13136743 digest=8532160628563337592
+setup_ms=176.742800 solve_ms=1641.472100 setup_plus_solve_ms=1818.214900 allocation_audit_ms=476.875600 reserved_bytes=595800580
+process working_set_bytes=10514432 peak_working_set_bytes=606113792 private_bytes=3276800
+result=PASS
+@@run {"name":"order11-4","program":"competition","args":"30000000 4 1 1 131072 11","exit":0,"wall":2.2983458,"cpu":2.671875,"peakBytes":606142464,"utc":"2026-12-31T22:35:25.3396845Z","revision":"ffd3723661164b0f0ede6685871d99fc7ce3fdaf","dirty":true,"binary":"CEB7E2155FDBF463C4F458057F2A4D2C4F0C651B3BCE008A3F846361FFE41465"}
+competition rows=30000000 input_lanes=4 method=1 scattered=1 budget=131072 order=11 avx2=1 sse2=0 audit_pairs=0 seed=4242
+slices n=471 mean_ms=3.344084 p50_ms=3.485400 p95_ms=5.477700 p99_ms=6.063300 max_ms=6.716100 worst_index=300
+seats=27000000 proposals=61677836 assigned=27000000 unmatched=3000000 displaced=20827595 first_choice=13136743 digest=8532160628563337592
+setup_ms=162.662100 solve_ms=1575.161100 setup_plus_solve_ms=1737.823200 allocation_audit_ms=470.536500 reserved_bytes=595800580
+process working_set_bytes=9936896 peak_working_set_bytes=606142464 private_bytes=2686976
+result=PASS
+@@run {"name":"order10-4","program":"competition","args":"30000000 4 1 1 131072 10","exit":0,"wall":2.3182517,"cpu":2.625,"peakBytes":606117888,"utc":"2026-12-31T22:35:27.6596092Z","revision":"ffd3723661164b0f0ede6685871d99fc7ce3fdaf","dirty":true,"binary":"CEB7E2155FDBF463C4F458057F2A4D2C4F0C651B3BCE008A3F846361FFE41465"}
+competition rows=30000000 input_lanes=4 method=1 scattered=1 budget=131072 order=10 avx2=1 sse2=0 audit_pairs=0 seed=4242
+slices n=471 mean_ms=3.358371 p50_ms=3.566900 p95_ms=5.507800 p99_ms=6.150700 max_ms=7.131600 worst_index=295
+seats=27000000 proposals=61677836 assigned=27000000 unmatched=3000000 displaced=20827595 first_choice=13136743 digest=8532160628563337592
+setup_ms=149.215000 solve_ms=1581.892900 setup_plus_solve_ms=1731.107900 allocation_audit_ms=473.095600 reserved_bytes=595800580
+process working_set_bytes=10522624 peak_working_set_bytes=606117888 private_bytes=3268608
+result=PASS
+@@run {"name":"order9-4","program":"competition","args":"30000000 4 1 1 131072 9","exit":0,"wall":2.3415335,"cpu":2.703125,"peakBytes":606150656,"utc":"2026-12-31T22:35:30.0032863Z","revision":"ffd3723661164b0f0ede6685871d99fc7ce3fdaf","dirty":true,"binary":"CEB7E2155FDBF463C4F458057F2A4D2C4F0C651B3BCE008A3F846361FFE41465"}
+competition rows=30000000 input_lanes=4 method=1 scattered=1 budget=131072 order=9 avx2=1 sse2=0 audit_pairs=0 seed=4242
+slices n=471 mean_ms=3.359608 p50_ms=3.503600 p95_ms=5.802500 p99_ms=6.413400 max_ms=7.045500 worst_index=288
+seats=27000000 proposals=61677836 assigned=27000000 unmatched=3000000 displaced=20827595 first_choice=13136743 digest=8532160628563337592
+setup_ms=164.552700 solve_ms=1582.467200 setup_plus_solve_ms=1747.019900 allocation_audit_ms=477.270800 reserved_bytes=595800580
+process working_set_bytes=9961472 peak_working_set_bytes=606150656 private_bytes=2719744
+result=PASS
+@@run {"name":"order8-4","program":"competition","args":"30000000 4 1 1 131072 8","exit":0,"wall":2.3961814,"cpu":2.703125,"peakBytes":606150656,"utc":"2026-12-31T22:35:32.4012837Z","revision":"ffd3723661164b0f0ede6685871d99fc7ce3fdaf","dirty":true,"binary":"CEB7E2155FDBF463C4F458057F2A4D2C4F0C651B3BCE008A3F846361FFE41465"}
+competition rows=30000000 input_lanes=4 method=1 scattered=1 budget=131072 order=8 avx2=1 sse2=0 audit_pairs=0 seed=4242
+slices n=471 mean_ms=3.417536 p50_ms=3.572200 p95_ms=5.834900 p99_ms=6.381300 max_ms=6.872200 worst_index=290
+seats=27000000 proposals=61677836 assigned=27000000 unmatched=3000000 displaced=20827595 first_choice=13136743 digest=8532160628563337592
+setup_ms=158.461600 solve_ms=1609.752900 setup_plus_solve_ms=1768.214500 allocation_audit_ms=476.905100 reserved_bytes=595800580
+process working_set_bytes=10551296 peak_working_set_bytes=606150656 private_bytes=3358720
+result=PASS
+@@run {"name":"order8-5","program":"competition","args":"30000000 4 1 1 131072 8","exit":0,"wall":2.3724263,"cpu":2.703125,"peakBytes":606142464,"utc":"2026-12-31T22:35:34.7756950Z","revision":"ffd3723661164b0f0ede6685871d99fc7ce3fdaf","dirty":true,"binary":"CEB7E2155FDBF463C4F458057F2A4D2C4F0C651B3BCE008A3F846361FFE41465"}
+competition rows=30000000 input_lanes=4 method=1 scattered=1 budget=131072 order=8 avx2=1 sse2=0 audit_pairs=0 seed=4242
+slices n=471 mean_ms=3.445214 p50_ms=3.746900 p95_ms=5.690200 p99_ms=6.111800 max_ms=7.490600 worst_index=293
+seats=27000000 proposals=61677836 assigned=27000000 unmatched=3000000 displaced=20827595 first_choice=13136743 digest=8532160628563337592
+setup_ms=166.222300 solve_ms=1622.807800 setup_plus_solve_ms=1789.030100 allocation_audit_ms=475.314900 reserved_bytes=595800580
+process working_set_bytes=10551296 peak_working_set_bytes=606142464 private_bytes=3297280
+result=PASS
+@@run {"name":"order9-5","program":"competition","args":"30000000 4 1 1 131072 9","exit":0,"wall":2.3452138,"cpu":2.765625,"peakBytes":606146560,"utc":"2026-12-31T22:35:37.1231016Z","revision":"ffd3723661164b0f0ede6685871d99fc7ce3fdaf","dirty":true,"binary":"CEB7E2155FDBF463C4F458057F2A4D2C4F0C651B3BCE008A3F846361FFE41465"}
+competition rows=30000000 input_lanes=4 method=1 scattered=1 budget=131072 order=9 avx2=1 sse2=0 audit_pairs=0 seed=4242
+slices n=471 mean_ms=3.390864 p50_ms=3.636200 p95_ms=5.561500 p99_ms=6.940900 max_ms=8.649200 worst_index=323
+seats=27000000 proposals=61677836 assigned=27000000 unmatched=3000000 displaced=20827595 first_choice=13136743 digest=8532160628563337592
+setup_ms=171.056000 solve_ms=1597.194700 setup_plus_solve_ms=1768.250700 allocation_audit_ms=474.634900 reserved_bytes=595800580
+process working_set_bytes=10543104 peak_working_set_bytes=606146560 private_bytes=3362816
+result=PASS
+@@run {"name":"order10-5","program":"competition","args":"30000000 4 1 1 131072 10","exit":0,"wall":2.3543068,"cpu":2.734375,"peakBytes":606121984,"utc":"2026-12-31T22:35:39.4794841Z","revision":"ffd3723661164b0f0ede6685871d99fc7ce3fdaf","dirty":true,"binary":"CEB7E2155FDBF463C4F458057F2A4D2C4F0C651B3BCE008A3F846361FFE41465"}
+competition rows=30000000 input_lanes=4 method=1 scattered=1 budget=131072 order=10 avx2=1 sse2=0 audit_pairs=0 seed=4242
+slices n=471 mean_ms=3.441706 p50_ms=3.670100 p95_ms=6.016900 p99_ms=7.381800 max_ms=7.929400 worst_index=364
+seats=27000000 proposals=61677836 assigned=27000000 unmatched=3000000 displaced=20827595 first_choice=13136743 digest=8532160628563337592
+setup_ms=167.118800 solve_ms=1621.129400 setup_plus_solve_ms=1788.248200 allocation_audit_ms=474.043600 reserved_bytes=595800580
+process working_set_bytes=10522624 peak_working_set_bytes=606121984 private_bytes=3272704
+result=PASS
+@@run {"name":"order11-5","program":"competition","args":"30000000 4 1 1 131072 11","exit":0,"wall":2.2955385,"cpu":2.65625,"peakBytes":606142464,"utc":"2026-12-31T22:35:41.7770475Z","revision":"ffd3723661164b0f0ede6685871d99fc7ce3fdaf","dirty":true,"binary":"CEB7E2155FDBF463C4F458057F2A4D2C4F0C651B3BCE008A3F846361FFE41465"}
+competition rows=30000000 input_lanes=4 method=1 scattered=1 budget=131072 order=11 avx2=1 sse2=0 audit_pairs=0 seed=4242
+slices n=471 mean_ms=3.303420 p50_ms=3.499800 p95_ms=5.403800 p99_ms=5.849000 max_ms=6.623200 worst_index=298
+seats=27000000 proposals=61677836 assigned=27000000 unmatched=3000000 displaced=20827595 first_choice=13136743 digest=8532160628563337592
+setup_ms=162.944300 solve_ms=1556.007300 setup_plus_solve_ms=1718.951600 allocation_audit_ms=476.653700 reserved_bytes=595800580
+process working_set_bytes=10522624 peak_working_set_bytes=606142464 private_bytes=3317760
+result=PASS
+@@run {"name":"order11-6","program":"competition","args":"30000000 4 1 1 131072 11","exit":0,"wall":2.3146239,"cpu":2.6875,"peakBytes":606138368,"utc":"2026-12-31T22:35:44.0937101Z","revision":"ffd3723661164b0f0ede6685871d99fc7ce3fdaf","dirty":true,"binary":"CEB7E2155FDBF463C4F458057F2A4D2C4F0C651B3BCE008A3F846361FFE41465"}
+competition rows=30000000 input_lanes=4 method=1 scattered=1 budget=131072 order=11 avx2=1 sse2=0 audit_pairs=0 seed=4242
+slices n=471 mean_ms=3.350007 p50_ms=3.473800 p95_ms=5.477300 p99_ms=6.154000 max_ms=7.881500 worst_index=340
+seats=27000000 proposals=61677836 assigned=27000000 unmatched=3000000 displaced=20827595 first_choice=13136743 digest=8532160628563337592
+setup_ms=165.100500 solve_ms=1577.961700 setup_plus_solve_ms=1743.062200 allocation_audit_ms=476.595600 reserved_bytes=595800580
+process working_set_bytes=10530816 peak_working_set_bytes=606138368 private_bytes=3305472
+result=PASS
+@@run {"name":"order10-6","program":"competition","args":"30000000 4 1 1 131072 10","exit":0,"wall":2.4635213,"cpu":2.796875,"peakBytes":606117888,"utc":"2026-12-31T22:35:46.5643298Z","revision":"ffd3723661164b0f0ede6685871d99fc7ce3fdaf","dirty":true,"binary":"CEB7E2155FDBF463C4F458057F2A4D2C4F0C651B3BCE008A3F846361FFE41465"}
+competition rows=30000000 input_lanes=4 method=1 scattered=1 budget=131072 order=10 avx2=1 sse2=0 audit_pairs=0 seed=4242
+slices n=471 mean_ms=3.620775 p50_ms=3.615100 p95_ms=6.347300 p99_ms=7.165400 max_ms=8.078600 worst_index=295
+seats=27000000 proposals=61677836 assigned=27000000 unmatched=3000000 displaced=20827595 first_choice=13136743 digest=8532160628563337592
+setup_ms=156.969100 solve_ms=1705.492400 setup_plus_solve_ms=1862.461500 allocation_audit_ms=472.472800 reserved_bytes=595800580
+process working_set_bytes=10518528 peak_working_set_bytes=606117888 private_bytes=3272704
+result=PASS
+@@run {"name":"order9-6","program":"competition","args":"30000000 4 1 1 131072 9","exit":0,"wall":2.3880538,"cpu":2.78125,"peakBytes":606093312,"utc":"2026-12-31T22:35:48.9543952Z","revision":"ffd3723661164b0f0ede6685871d99fc7ce3fdaf","dirty":true,"binary":"CEB7E2155FDBF463C4F458057F2A4D2C4F0C651B3BCE008A3F846361FFE41465"}
+competition rows=30000000 input_lanes=4 method=1 scattered=1 budget=131072 order=9 avx2=1 sse2=0 audit_pairs=0 seed=4242
+slices n=471 mean_ms=3.421920 p50_ms=3.665900 p95_ms=5.625500 p99_ms=6.760900 max_ms=9.622800 worst_index=391
+seats=27000000 proposals=61677836 assigned=27000000 unmatched=3000000 displaced=20827595 first_choice=13136743 digest=8532160628563337592
+setup_ms=174.277800 solve_ms=1611.818300 setup_plus_solve_ms=1786.096100 allocation_audit_ms=474.397000 reserved_bytes=595800580
+process working_set_bytes=10506240 peak_working_set_bytes=606093312 private_bytes=3301376
+result=PASS
+@@run {"name":"order8-6","program":"competition","args":"30000000 4 1 1 131072 8","exit":0,"wall":2.3838973,"cpu":2.765625,"peakBytes":606105600,"utc":"2026-12-31T22:35:51.3400013Z","revision":"ffd3723661164b0f0ede6685871d99fc7ce3fdaf","dirty":true,"binary":"CEB7E2155FDBF463C4F458057F2A4D2C4F0C651B3BCE008A3F846361FFE41465"}
+competition rows=30000000 input_lanes=4 method=1 scattered=1 budget=131072 order=8 avx2=1 sse2=0 audit_pairs=0 seed=4242
+slices n=471 mean_ms=3.478567 p50_ms=3.630700 p95_ms=5.713400 p99_ms=7.307300 max_ms=7.586800 worst_index=311
+seats=27000000 proposals=61677836 assigned=27000000 unmatched=3000000 displaced=20827595 first_choice=13136743 digest=8532160628563337592
+setup_ms=163.986800 solve_ms=1638.511300 setup_plus_solve_ms=1802.498100 allocation_audit_ms=475.686700 reserved_bytes=595800580
+process working_set_bytes=10522624 peak_working_set_bytes=606105600 private_bytes=3301376
+result=PASS
+@@run {"name":"check9","program":"competition","args":"30000000 4 4 1 131072 9","exit":0,"wall":18.4513759,"cpu":22.9375,"peakBytes":2145677312,"utc":"2026-12-31T22:36:09.7934571Z","revision":"ffd3723661164b0f0ede6685871d99fc7ce3fdaf","dirty":true,"binary":"CEB7E2155FDBF463C4F458057F2A4D2C4F0C651B3BCE008A3F846361FFE41465"}
+competition rows=30000000 input_lanes=4 method=4 scattered=1 budget=131072 order=9 avx2=1 sse2=0 audit_pairs=0 seed=4242
+pending_checks=7828 eager_updates=82505431 deferred_updates=50835423 deferred_enabled=1
+verified_slices=471 verified_evictions=20827595 verified_decisions=61677836
+audit_lanes=4 worker_audit_ms=217.316 audit_equal=1
+rejection_pair=1 extrema=0 elapsed_ms=216.636 checked_rows=30000000 checked_proposals=61677836 checked_digest=8532160628563337592
+rejection_pair=1 extrema=1 elapsed_ms=142.644 checked_rows=30000000 checked_proposals=61677836 checked_digest=8532160628563337592
+rejection_pair=2 extrema=1 elapsed_ms=144.333 checked_rows=30000000 checked_proposals=61677836 checked_digest=8532160628563337592
+rejection_pair=2 extrema=0 elapsed_ms=215.579 checked_rows=30000000 checked_proposals=61677836 checked_digest=8532160628563337592
+rejection_pair=3 extrema=0 elapsed_ms=216.09 checked_rows=30000000 checked_proposals=61677836 checked_digest=8532160628563337592
+rejection_pair=3 extrema=1 elapsed_ms=142.558 checked_rows=30000000 checked_proposals=61677836 checked_digest=8532160628563337592
+rejection_pair=4 extrema=1 elapsed_ms=143.615 checked_rows=30000000 checked_proposals=61677836 checked_digest=8532160628563337592
+rejection_pair=4 extrema=0 elapsed_ms=214.745 checked_rows=30000000 checked_proposals=61677836 checked_digest=8532160628563337592
+rejection_pair=5 extrema=0 elapsed_ms=214.686 checked_rows=30000000 checked_proposals=61677836 checked_digest=8532160628563337592
+rejection_pair=5 extrema=1 elapsed_ms=142.89 checked_rows=30000000 checked_proposals=61677836 checked_digest=8532160628563337592
+seats=27000000 proposals=61677836 assigned=27000000 unmatched=3000000 displaced=20827595 first_choice=13136743 digest=8532160628563337592
+compared_choices=120000000 compared_offers=61677836 final_rows=30000000 differences=0
+process working_set_bytes=11390976 peak_working_set_bytes=2145677312 private_bytes=4296704
+result=PASS
+@@run {"name":"check10","program":"competition","args":"30000000 4 4 1 131072 10","exit":0,"wall":18.2559446,"cpu":22.84375,"peakBytes":2145693696,"utc":"2026-12-31T22:36:28.0518080Z","revision":"ffd3723661164b0f0ede6685871d99fc7ce3fdaf","dirty":true,"binary":"CEB7E2155FDBF463C4F458057F2A4D2C4F0C651B3BCE008A3F846361FFE41465"}
+competition rows=30000000 input_lanes=4 method=4 scattered=1 budget=131072 order=10 avx2=1 sse2=0 audit_pairs=0 seed=4242
+pending_checks=7828 eager_updates=82505431 deferred_updates=50835423 deferred_enabled=0
+verified_slices=471 verified_evictions=20827595 verified_decisions=61677836
+audit_lanes=4 worker_audit_ms=221.357 audit_equal=1
+rejection_pair=1 extrema=0 elapsed_ms=215.567 checked_rows=30000000 checked_proposals=61677836 checked_digest=8532160628563337592
+rejection_pair=1 extrema=1 elapsed_ms=152.648 checked_rows=30000000 checked_proposals=61677836 checked_digest=8532160628563337592
+rejection_pair=2 extrema=1 elapsed_ms=147.833 checked_rows=30000000 checked_proposals=61677836 checked_digest=8532160628563337592
+rejection_pair=2 extrema=0 elapsed_ms=219.619 checked_rows=30000000 checked_proposals=61677836 checked_digest=8532160628563337592
+rejection_pair=3 extrema=0 elapsed_ms=215.162 checked_rows=30000000 checked_proposals=61677836 checked_digest=8532160628563337592
+rejection_pair=3 extrema=1 elapsed_ms=145.24 checked_rows=30000000 checked_proposals=61677836 checked_digest=8532160628563337592
+rejection_pair=4 extrema=1 elapsed_ms=143.297 checked_rows=30000000 checked_proposals=61677836 checked_digest=8532160628563337592
+rejection_pair=4 extrema=0 elapsed_ms=216.888 checked_rows=30000000 checked_proposals=61677836 checked_digest=8532160628563337592
+rejection_pair=5 extrema=0 elapsed_ms=217.78 checked_rows=30000000 checked_proposals=61677836 checked_digest=8532160628563337592
+rejection_pair=5 extrema=1 elapsed_ms=144.01 checked_rows=30000000 checked_proposals=61677836 checked_digest=8532160628563337592
+seats=27000000 proposals=61677836 assigned=27000000 unmatched=3000000 displaced=20827595 first_choice=13136743 digest=8532160628563337592
+compared_choices=120000000 compared_offers=61677836 final_rows=30000000 differences=0
+process working_set_bytes=9973760 peak_working_set_bytes=2145693696 private_bytes=2711552
+result=PASS
+@@run {"name":"check11","program":"competition","args":"30000000 4 4 1 131072 11","exit":0,"wall":17.8326383,"cpu":22.140625,"peakBytes":2145685504,"utc":"2026-12-31T22:36:45.8868354Z","revision":"ffd3723661164b0f0ede6685871d99fc7ce3fdaf","dirty":true,"binary":"CEB7E2155FDBF463C4F458057F2A4D2C4F0C651B3BCE008A3F846361FFE41465"}
+competition rows=30000000 input_lanes=4 method=4 scattered=1 budget=131072 order=11 avx2=1 sse2=0 audit_pairs=0 seed=4242
+pending_checks=7828 eager_updates=82505431 deferred_updates=50835423 deferred_enabled=1
+verified_slices=471 verified_evictions=20827595 verified_decisions=61677836
+audit_lanes=4 worker_audit_ms=220.099 audit_equal=1
+rejection_pair=1 extrema=0 elapsed_ms=217.798 checked_rows=30000000 checked_proposals=61677836 checked_digest=8532160628563337592
+rejection_pair=1 extrema=1 elapsed_ms=143.52 checked_rows=30000000 checked_proposals=61677836 checked_digest=8532160628563337592
+rejection_pair=2 extrema=1 elapsed_ms=144.263 checked_rows=30000000 checked_proposals=61677836 checked_digest=8532160628563337592
+rejection_pair=2 extrema=0 elapsed_ms=219.078 checked_rows=30000000 checked_proposals=61677836 checked_digest=8532160628563337592
+rejection_pair=3 extrema=0 elapsed_ms=216.321 checked_rows=30000000 checked_proposals=61677836 checked_digest=8532160628563337592
+rejection_pair=3 extrema=1 elapsed_ms=145.247 checked_rows=30000000 checked_proposals=61677836 checked_digest=8532160628563337592
+rejection_pair=4 extrema=1 elapsed_ms=145.492 checked_rows=30000000 checked_proposals=61677836 checked_digest=8532160628563337592
+rejection_pair=4 extrema=0 elapsed_ms=214.388 checked_rows=30000000 checked_proposals=61677836 checked_digest=8532160628563337592
+rejection_pair=5 extrema=0 elapsed_ms=216.728 checked_rows=30000000 checked_proposals=61677836 checked_digest=8532160628563337592
+rejection_pair=5 extrema=1 elapsed_ms=143.995 checked_rows=30000000 checked_proposals=61677836 checked_digest=8532160628563337592
+seats=27000000 proposals=61677836 assigned=27000000 unmatched=3000000 displaced=20827595 first_choice=13136743 digest=8532160628563337592
+compared_choices=120000000 compared_offers=61677836 final_rows=30000000 differences=0
+process working_set_bytes=9957376 peak_working_set_bytes=2145685504 private_bytes=2699264
+result=PASS

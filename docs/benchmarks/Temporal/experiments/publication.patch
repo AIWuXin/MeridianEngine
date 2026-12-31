@@ -1,0 +1,116 @@
+diff --git a/labs/compact_allocation.hpp b/labs/compact_allocation.hpp
+index 5742b5f..014dabc 100644
+--- a/labs/compact_allocation.hpp
++++ b/labs/compact_allocation.hpp
+@@ -5,0 +6 @@
++#include <bit>
+@@ -17 +18 @@ public:
+-    enum class Order {heap,blocks,simd,wide,packed,separate,detached,hot,partial};
++    enum class Order {heap,blocks,simd,wide,packed,separate,detached,hot,partial,deferred,byte_state,combined};
+@@ -85,0 +87 @@ private:
++    template<Order order>
+@@ -89 +91,4 @@ private:
+-            word=(word&0x00ffffffu)|(code<<24);
++            if constexpr ((order==Order::byte_state || order==Order::combined) &&
++                          std::endian::native==std::endian::little)
++                reinterpret_cast<unsigned char*>(&word)[3]=static_cast<unsigned char>(code);
++            else word=(word&0x00ffffffu)|(code<<24);
+@@ -207 +212 @@ private:
+-    void give_back(U32 rank) noexcept {
++    template<Order order> void give_back(U32 rank) noexcept {
+@@ -209 +214,5 @@ private:
+-        record(person(rank),number);
++        // A pending retry is fully described by its token. Between calls,
++        // publish that token's state if the retry has not yet been processed.
++        if constexpr (order==Order::deferred || order==Order::combined) {
++            if (number==4) record<order>(person(rank),number);
++        } else record<order>(person(rank),number);
+@@ -216 +225 @@ private:
+-    template<Order order> void propose(Offer item) noexcept {
++    template<Order order> bool propose(Offer item) noexcept {
+@@ -224 +233 @@ private:
+-                    if constexpr (order==Order::partial) {
++                    if constexpr (order>=Order::partial) {
+@@ -252 +261 @@ private:
+-                give_back(p.worst);
++                give_back<order>(p.worst);
+@@ -266,2 +275,2 @@ private:
+-                give_back(rank);
+-                return;
++                give_back<order>(rank);
++                return false;
+@@ -281 +290 @@ private:
+-            give_back(p.worst);
++            give_back<order>(p.worst);
+@@ -296,2 +305,2 @@ private:
+-            give_back(rank);
+-            return;
++            give_back<order>(rank);
++            return false;
+@@ -299 +308,2 @@ private:
+-        record(person(rank),8+preference(rank)+1);
++        record<order>(person(rank),8+preference(rank)+1);
++        return true;
+@@ -313 +323 @@ private:
+-                    propose<order>(item);
++                    const auto accepted=propose<order>(item);
+@@ -315 +325 @@ private:
+-                                displaced!=totals_.displacements?prior:unmatched,(state(id)&8u)!=0};
++                                displaced!=totals_.displacements?prior:unmatched,accepted};
+@@ -321,0 +332,15 @@ private:
++        if constexpr (order==Order::deferred || order==Order::combined) {
++            // Every pending retry is either in the unconsumed gather suffix
++            // or was generated since that gather. There are at most 32
++            // distinct applicants across both lists. No fresh row needs a write.
++            if (totals_.proposals!=before) {
++                for (U32 i=at_;i<used_;++i) {
++                    const auto rank=offers_[i].rank;
++                    if (preference(rank)) record<order>(person(rank),preference(rank));
++                }
++                for (U32 i=0;i<retry_;++i) {
++                    const auto rank=queue_[i];
++                    record<order>(person(rank),preference(rank));
++                }
++            }
++        }
+@@ -350,0 +376,3 @@ private:
++        if (order_==Order::combined) return run<Order::combined,trace>(budget,journal);
++        if (order_==Order::byte_state) return run<Order::byte_state,trace>(budget,journal);
++        if (order_==Order::deferred) return run<Order::deferred,trace>(budget,journal);
+@@ -373,0 +402,17 @@ public:
++    // Differential trials call this after each slice, outside timing.
++    // Expose all interrupted retries from both portions of the 32-offer queue.
++    template<class Visit> U32 check_pending(Visit visit) const {
++        U32 count=0;
++        for (U32 i=at_;i<used_;++i) {
++            const auto rank=offers_[i].rank;
++            if (preference(rank)) {visit(person(rank),preference(rank));++count;}
++        }
++        for (U32 i=0;i<retry_;++i) {
++            const auto rank=queue_[i];
++            visit(person(rank),preference(rank));
++            ++count;
++        }
++        require(count<=width,"too many interrupted retries");
++        return count;
++    }
++    bool deferred_writes() const noexcept {return order_==Order::deferred || order_==Order::combined;}
+diff --git a/labs/competition.cpp b/labs/competition.cpp
+index aa0e49f..a345b02 100644
+--- a/labs/competition.cpp
++++ b/labs/competition.cpp
+@@ -81,0 +82 @@ void compare(U32 n,bool scattered,Executor& workers,Compact::Order order,U32 pai
++        U64 pending_checks=0;
+@@ -109,0 +111,4 @@ void compare(U32 n,bool scattered,Executor& workers,Compact::Order order,U32 pai
++            pending_checks+=exact.check_pending([&](U32 id,U32 ordinal) {
++                require(ordinal>0 && ordinal<4 && oracle.tried(id)==ordinal && original[id]==unmatched && same(id),
++                        "invisible pending retry");
++            });
+@@ -117,0 +123,4 @@ void compare(U32 n,bool scattered,Executor& workers,Compact::Order order,U32 pai
++        const auto eager=U64{oracle.stats().proposals}+evictions;
++        const auto deferred=U64{n}+evictions+pending_checks;
++        std::cout<<"pending_checks="<<pending_checks<<" eager_updates="<<eager
++                 <<" deferred_updates="<<deferred<<" deferred_enabled="<<exact.deferred_writes()<<'\n';
+@@ -203 +212 @@ int main(int argc,char** argv) try {
+-    const auto backend=argc>6?number(argv[6],0,8):0u;
++    const auto backend=argc>6?number(argv[6],0,11):0u;

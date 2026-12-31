@@ -1,0 +1,85 @@
+competition rows=4000 input_lanes=2 method=6 scattered=1 budget=1 order=8 avx2=1 sse2=0 audit_pairs=0 seed=4242
+verified_slices=8271 verified_evictions=2789 verified_decisions=8271
+audit_lanes=2 worker_audit_ms=0.0658 audit_equal=1
+rejection_pair=1 extrema=0 elapsed_ms=0.0522 checked_rows=4000 checked_proposals=8271 checked_digest=1744009435887646357
+rejection_pair=1 extrema=1 elapsed_ms=0.0524 checked_rows=4000 checked_proposals=8271 checked_digest=1744009435887646357
+rejection_pair=2 extrema=1 elapsed_ms=0.0462 checked_rows=4000 checked_proposals=8271 checked_digest=1744009435887646357
+rejection_pair=2 extrema=0 elapsed_ms=0.0483 checked_rows=4000 checked_proposals=8271 checked_digest=1744009435887646357
+rejection_pair=3 extrema=0 elapsed_ms=0.0469 checked_rows=4000 checked_proposals=8271 checked_digest=1744009435887646357
+rejection_pair=3 extrema=1 elapsed_ms=0.0434 checked_rows=4000 checked_proposals=8271 checked_digest=1744009435887646357
+rejection_pair=4 extrema=1 elapsed_ms=0.0402 checked_rows=4000 checked_proposals=8271 checked_digest=1744009435887646357
+rejection_pair=4 extrema=0 elapsed_ms=0.0454 checked_rows=4000 checked_proposals=8271 checked_digest=1744009435887646357
+rejection_pair=5 extrema=0 elapsed_ms=0.0448 checked_rows=4000 checked_proposals=8271 checked_digest=1744009435887646357
+rejection_pair=5 extrema=1 elapsed_ms=0.0413 checked_rows=4000 checked_proposals=8271 checked_digest=1744009435887646357
+seats=3600 proposals=8271 assigned=3600 unmatched=400 displaced=2789 first_choice=1741 digest=1744009435887646357
+compared_choices=16000 compared_offers=8271 final_rows=4000 differences=0
+process working_set_bytes=10121216 peak_working_set_bytes=10244096 private_bytes=2994176
+result=PASS
+competition rows=80000 input_lanes=4 method=6 scattered=1 budget=131072 order=8 avx2=1 sse2=0 audit_pairs=0 seed=4242
+verified_slices=2 verified_evictions=55831 verified_decisions=164593
+audit_lanes=4 worker_audit_ms=0.7321 audit_equal=1
+rejection_pair=1 extrema=0 elapsed_ms=1.0202 checked_rows=80000 checked_proposals=164593 checked_digest=13122342470636382642
+rejection_pair=1 extrema=1 elapsed_ms=0.7466 checked_rows=80000 checked_proposals=164593 checked_digest=13122342470636382642
+rejection_pair=2 extrema=1 elapsed_ms=0.6674 checked_rows=80000 checked_proposals=164593 checked_digest=13122342470636382642
+rejection_pair=2 extrema=0 elapsed_ms=0.6319 checked_rows=80000 checked_proposals=164593 checked_digest=13122342470636382642
+rejection_pair=3 extrema=0 elapsed_ms=0.6678 checked_rows=80000 checked_proposals=164593 checked_digest=13122342470636382642
+rejection_pair=3 extrema=1 elapsed_ms=0.7446 checked_rows=80000 checked_proposals=164593 checked_digest=13122342470636382642
+rejection_pair=4 extrema=1 elapsed_ms=0.7415 checked_rows=80000 checked_proposals=164593 checked_digest=13122342470636382642
+rejection_pair=4 extrema=0 elapsed_ms=0.9906 checked_rows=80000 checked_proposals=164593 checked_digest=13122342470636382642
+rejection_pair=5 extrema=0 elapsed_ms=1.0126 checked_rows=80000 checked_proposals=164593 checked_digest=13122342470636382642
+rejection_pair=5 extrema=1 elapsed_ms=0.7706 checked_rows=80000 checked_proposals=164593 checked_digest=13122342470636382642
+seats=72000 proposals=164593 assigned=72000 unmatched=8000 displaced=55831 first_choice=35061 digest=13122342470636382642
+compared_choices=320000 compared_offers=164593 final_rows=80000 differences=0
+process working_set_bytes=11567104 peak_working_set_bytes=18911232 private_bytes=4591616
+result=PASS
+competition rows=528000 input_lanes=4 method=6 scattered=0 budget=257 order=8 avx2=1 sse2=0 audit_pairs=0 seed=4242
+verified_slices=4273 verified_evictions=379392 verified_decisions=1098047
+audit_lanes=4 worker_audit_ms=4.0172 audit_equal=1
+rejection_pair=1 extrema=0 elapsed_ms=3.6868 checked_rows=528000 checked_proposals=1098047 checked_digest=4204417038586011790
+rejection_pair=1 extrema=1 elapsed_ms=2.5328 checked_rows=528000 checked_proposals=1098047 checked_digest=4204417038586011790
+rejection_pair=2 extrema=1 elapsed_ms=2.5203 checked_rows=528000 checked_proposals=1098047 checked_digest=4204417038586011790
+rejection_pair=2 extrema=0 elapsed_ms=3.931 checked_rows=528000 checked_proposals=1098047 checked_digest=4204417038586011790
+rejection_pair=3 extrema=0 elapsed_ms=5.4915 checked_rows=528000 checked_proposals=1098047 checked_digest=4204417038586011790
+rejection_pair=3 extrema=1 elapsed_ms=2.7862 checked_rows=528000 checked_proposals=1098047 checked_digest=4204417038586011790
+rejection_pair=4 extrema=1 elapsed_ms=2.6061 checked_rows=528000 checked_proposals=1098047 checked_digest=4204417038586011790
+rejection_pair=4 extrema=0 elapsed_ms=3.8331 checked_rows=528000 checked_proposals=1098047 checked_digest=4204417038586011790
+rejection_pair=5 extrema=0 elapsed_ms=3.9732 checked_rows=528000 checked_proposals=1098047 checked_digest=4204417038586011790
+rejection_pair=5 extrema=1 elapsed_ms=2.5761 checked_rows=528000 checked_proposals=1098047 checked_digest=4204417038586011790
+seats=475200 proposals=1098047 assigned=475200 unmatched=52800 displaced=379392 first_choice=225563 digest=4204417038586011790
+compared_choices=2112000 compared_offers=1098047 final_rows=528000 differences=0
+process working_set_bytes=10162176 peak_working_set_bytes=47689728 private_bytes=2875392
+result=PASS
+competition rows=800000 input_lanes=4 method=6 scattered=1 budget=3333 order=8 avx2=1 sse2=0 audit_pairs=0 seed=4242
+verified_slices=494 verified_evictions=556106 verified_decisions=1645251
+audit_lanes=4 worker_audit_ms=5.8008 audit_equal=1
+rejection_pair=1 extrema=0 elapsed_ms=5.9826 checked_rows=800000 checked_proposals=1645251 checked_digest=4845870197442482068
+rejection_pair=1 extrema=1 elapsed_ms=3.8982 checked_rows=800000 checked_proposals=1645251 checked_digest=4845870197442482068
+rejection_pair=2 extrema=1 elapsed_ms=3.9248 checked_rows=800000 checked_proposals=1645251 checked_digest=4845870197442482068
+rejection_pair=2 extrema=0 elapsed_ms=7.5823 checked_rows=800000 checked_proposals=1645251 checked_digest=4845870197442482068
+rejection_pair=3 extrema=0 elapsed_ms=6.0592 checked_rows=800000 checked_proposals=1645251 checked_digest=4845870197442482068
+rejection_pair=3 extrema=1 elapsed_ms=4.2148 checked_rows=800000 checked_proposals=1645251 checked_digest=4845870197442482068
+rejection_pair=4 extrema=1 elapsed_ms=4.1815 checked_rows=800000 checked_proposals=1645251 checked_digest=4845870197442482068
+rejection_pair=4 extrema=0 elapsed_ms=6.4184 checked_rows=800000 checked_proposals=1645251 checked_digest=4845870197442482068
+rejection_pair=5 extrema=0 elapsed_ms=7.2978 checked_rows=800000 checked_proposals=1645251 checked_digest=4845870197442482068
+rejection_pair=5 extrema=1 elapsed_ms=4.2066 checked_rows=800000 checked_proposals=1645251 checked_digest=4845870197442482068
+seats=720000 proposals=1645251 assigned=720000 unmatched=80000 displaced=556106 first_choice=350116 digest=4845870197442482068
+compared_choices=3200000 compared_offers=1645251 final_rows=800000 differences=0
+process working_set_bytes=10113024 peak_working_set_bytes=67035136 private_bytes=2883584
+result=PASS
+competition rows=800000 input_lanes=4 method=6 scattered=1 budget=131072 order=8 avx2=1 sse2=0 audit_pairs=0 seed=4242
+verified_slices=13 verified_evictions=556106 verified_decisions=1645251
+audit_lanes=4 worker_audit_ms=5.7558 audit_equal=1
+rejection_pair=1 extrema=0 elapsed_ms=5.9333 checked_rows=800000 checked_proposals=1645251 checked_digest=4845870197442482068
+rejection_pair=1 extrema=1 elapsed_ms=3.9571 checked_rows=800000 checked_proposals=1645251 checked_digest=4845870197442482068
+rejection_pair=2 extrema=1 elapsed_ms=3.9324 checked_rows=800000 checked_proposals=1645251 checked_digest=4845870197442482068
+rejection_pair=2 extrema=0 elapsed_ms=5.8258 checked_rows=800000 checked_proposals=1645251 checked_digest=4845870197442482068
+rejection_pair=3 extrema=0 elapsed_ms=5.7453 checked_rows=800000 checked_proposals=1645251 checked_digest=4845870197442482068
+rejection_pair=3 extrema=1 elapsed_ms=3.9795 checked_rows=800000 checked_proposals=1645251 checked_digest=4845870197442482068
+rejection_pair=4 extrema=1 elapsed_ms=3.8722 checked_rows=800000 checked_proposals=1645251 checked_digest=4845870197442482068
+rejection_pair=4 extrema=0 elapsed_ms=6.0087 checked_rows=800000 checked_proposals=1645251 checked_digest=4845870197442482068
+rejection_pair=5 extrema=0 elapsed_ms=9.6852 checked_rows=800000 checked_proposals=1645251 checked_digest=4845870197442482068
+rejection_pair=5 extrema=1 elapsed_ms=3.8096 checked_rows=800000 checked_proposals=1645251 checked_digest=4845870197442482068
+seats=720000 proposals=1645251 assigned=720000 unmatched=80000 displaced=556106 first_choice=350116 digest=4845870197442482068
+compared_choices=3200000 compared_offers=1645251 final_rows=800000 differences=0
+process working_set_bytes=10137600 peak_working_set_bytes=70086656 private_bytes=2887680
+result=PASS
