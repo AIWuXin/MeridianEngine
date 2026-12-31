@@ -404,8 +404,11 @@ void streams() {
             if (v.end()-v.tick()>1) THROWS_AS(std::logic_error,buffer.read(v));
         };
         sim.system(producer,source);
+        bool ranged=false;
         sim.system(consumer,[&](const StepView& v) {
             if (variant==5) return;
+            if (ranged) THROWS_AS(std::logic_error,v.read<Value>(1));
+            else CHECK(v.read<Value>(1)==(v.tick()+1)*(v.tick()+2)/2);
             const auto records=buffer.read(v);
             auto& value=v.write<Value>(2);
             if (!(v.tick()%3)) CHECK(records.empty());
@@ -415,6 +418,13 @@ void streams() {
             }
             v.emit(static_cast<Id>(value));
         });
+        // A third system with no declared edge cannot borrow a stream.
+        sim.system({30,{},{},{20}},[&](const StepView& v) {
+            if (ranged) THROWS_AS(std::logic_error,buffer.read(v));
+        });
+        sim.declare_window(30,[](const BoundaryView&,Tick end){
+            return WindowHint{end,WindowMode::consumer};
+        });
         sim.declare_window(10,[](const BoundaryView&,Tick end){
             return WindowHint{end,WindowMode::producer};
         },source);
@@ -423,7 +433,9 @@ void streams() {
         });
         sim.start();
         const auto origin=sim.freeze();
+        ranged=!variant;
         const auto fast=sim.advance_window(91);
+        ranged=false;
         if (variant) {
             CHECK(fast.steps==1 && fast.cut==WindowCut::dependency);
             CHECK(sim.stats().systems[0].bulk_calls==0);

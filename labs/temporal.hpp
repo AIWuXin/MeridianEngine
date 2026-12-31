@@ -7,8 +7,8 @@ namespace lab {
 // No option, trace or cached proof belongs to the host archive.
 struct Temporal {
     static constexpr U32 pages=1,stream=2,route=4,streets=8,transfers=16,windows=32,split=64,gates=128,cohorts=256,flows=512,lending=1024,arrivals=2048;
-    static constexpr U32 queues=4096,packs=8192,converge=16384,early=32768;
-    static constexpr U32 supported=pages|stream|route|streets|transfers|windows|split|gates|cohorts|flows|lending|arrivals|queues|packs|converge|early;
+    static constexpr U32 queues=4096,packs=8192,converge=16384,early=32768,splice=65536;
+    static constexpr U32 supported=pages|stream|route|streets|transfers|windows|split|gates|cohorts|flows|lending|arrivals|queues|packs|converge|early|splice;
     U32 flags{},width=1;
     bool enabled(U32 bit) const noexcept {return (flags&bit)!=0;}
     WorkerLending policy() const noexcept {
@@ -20,6 +20,7 @@ struct Temporal {
         Temporal result{number(argv[argc-2],0,supported),number(argv[argc-1],1,256)};
         require(!(result.flags&~supported) && ((result.width==1 && !result.enabled(split|lending)) || result.enabled(windows)),"invalid temporal options");
         require(!result.enabled(flows) || result.enabled(split),"city streams require disjoint ownership");
+        require(!result.enabled(splice) || result.enabled(converge),"combined groups require a converging frontier");
         argc-=3;
         require(!result.enabled(early) || (result.enabled(split) && result.enabled(lending)),
                 "chain lending requires a parallel window and lending");
@@ -36,8 +37,11 @@ struct Temporal {
         // frontier map can also find converging trips on a grid.
         for (auto& city:s.cities) {
             city.transport.prefer_shared_decisions(city.back && enabled(cohorts));
-            city.transport.prefer_packed_moves((city.back && enabled(packs)) || enabled(converge),
-                                                enabled(converge));
+            using Packing=Transit::MovePacking;
+            auto mode=Packing::disabled;
+            if (city.back && enabled(packs)) mode=Packing::departures;
+            if (enabled(converge)) mode=enabled(splice)?Packing::combine:Packing::converge;
+            city.transport.prefer_packed_moves(mode);
             city.transport.prefer_ordered_queues(!city.back && enabled(queues));
         }
     }

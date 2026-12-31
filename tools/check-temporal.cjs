@@ -437,7 +437,8 @@ function check(entry) {
   const mode=/ --temporal (\d+) (\d+)(?= (?:--uncapped )?--runtime(?:-ss)?$|$)/.exec(info.args);
   if (mode) {
     const mask=integer(mode[1]),width=integer(mode[2]);
-    assert.ok(mask<=65535 && (!(mask&512) || (mask&64)) && (!(mask&64) || (mask&32)) && width>=1 && width<=256 && ['replay','combined','observe'].includes(info.program));
+    assert.ok(mask<=131071 && (!(mask&512) || (mask&64)) && (!(mask&64) || (mask&32)) && width>=1 && width<=256 && ['replay','combined','observe'].includes(info.program));
+    if (mask&65536) assert.ok(mask&16384,'combining groups requires a converging frontier');
     if (mask&32768) assert.ok((mask&1024) && (mask&64),'chain lending requires a parallel window');
     if (mask) match(one(data,'temporal_mask='),{temporal_mask:mask,max_width:width});
     if (info.program==='replay') return replayRun(data,info,mask,width);

@@ -148,7 +148,8 @@ void compare(U32 seed,bool indexed,bool shared=false,bool packed=false) {
     }
     Transit t(nodes,slow.edges,2);
     t.prefer_shared_decisions(shared);
-    t.prefer_packed_moves(packed,shared);
+    t.prefer_packed_moves(!packed?Transit::MovePacking::disabled:
+        shared?Transit::MovePacking::combine:Transit::MovePacking::departures);
     if (indexed) CHECK(t.prepare_profiles(std::array<RouteProfile,4>{{{1,1},{2,2},{3,3},{1,4}}},
                                           std::array<LinkId,3>{0,2,5}));
     std::mt19937 gen(seed);
@@ -241,10 +242,12 @@ void packed_moves() {
     // capacity downstream must admit the best individuals across all runs.
     const std::vector<Link> roads{{0,1,{1,200}},{1,2,{1,200}},{2,3,{10,181}},
                                   {3,4,{1,11}},{4,5,{1,61}},{3,5,{3,5,2}}};
-    for (U32 profile=0;profile<16;++profile) {
+    for (U32 profile=0;profile<24;++profile) {
         const auto mode=profile%8;
+        const auto packing=profile<8?Transit::MovePacking::departures:
+            profile<16?Transit::MovePacking::converge:Transit::MovePacking::combine;
         Transit ref(6,roads),trial(6,roads);
-        trial.prefer_packed_moves(true,profile>=8);
+        trial.prefer_packed_moves(packing);
         trial.prefer_ordered_queues(true);
         std::array<std::uint8_t,6> filter{0,1,1,1,0,1};
         U32 seen=0;
@@ -260,8 +263,8 @@ void packed_moves() {
                 trial.change(3,p);
             }
             if (mode==2 && t==3) {
-                trial.prefer_packed_moves(false);
-                trial.prefer_packed_moves(true,profile>=8);
+                trial.prefer_packed_moves(Transit::MovePacking::disabled);
+                trial.prefer_packed_moves(packing);
             }
             if (mode==3 && t==4) {
                 CHECK(trial.restore(trial.snapshot()));
@@ -310,7 +313,32 @@ void packed_moves() {
         CHECK(seen==270 && !trial.counts().total() && !ref.packed_moves());
     }
 }
+void converging_packs() {
+    // Two non-singleton fronts reach the junction at t=2. One chain
+    // travelled one extra hop. Observe again after a bottleneck splits it.
+    const std::vector<Link> links{{0,2,{2,99}},{1,3,{1,99}},{3,2,{1,99}},
+        {2,4,{1,99}},{4,5,{1,99}},{5,6,{1,5}},{6,7,{1,99}}};
+    for (const auto width:{8u,19u,33u}) {
+        Transit a(8,links),b(8,links),c(8,links);
+        b.prefer_packed_moves(Transit::MovePacking::converge);
+        c.prefer_packed_moves(Transit::MovePacking::combine);
+        for (U32 id=0;id<width*2;++id) {
+            Request q{id,id%2,7,UINT32_MAX,(17*id)%8,1};
+            CHECK(a.submit(q) && b.submit(q) && c.submit(q));
+        }
+        for (U32 tick=0;tick<32;++tick) {
+            std::vector<Admission> x,y,z;
+            const auto result=a.step(UINT32_MAX,&x);
+            CHECK(std::ranges::equal(result,b.step(UINT32_MAX,&y)));
+            CHECK(std::ranges::equal(result,c.step(UINT32_MAX,&z)));
+            CHECK(x==y && y==z && a.snapshot()==b.snapshot() && a.snapshot()==c.snapshot());
+            if (tick==3 && width<=32) CHECK(c.packed_moves()>b.packed_moves());
+        }
+        CHECK(!a.counts().total() && !b.counts().total() && !c.counts().total());
+    }
+}
 int main() {
+    converging_packs();
     compare(247,true);
     compare(362,false);
     compare(253,true,true);

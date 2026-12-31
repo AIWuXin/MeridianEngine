@@ -17,6 +17,7 @@ class WindowStream {
     Tick first_{},next_{},end_{};
     std::weak_ptr<void> lifetime_;
     std::uint64_t dispatch_{};
+    SystemId producer_{};
     std::vector<T> values_;
     std::array<std::size_t,Runtime::max_window+1> offsets_{};
 public:
@@ -28,6 +29,7 @@ public:
             throw std::invalid_argument("invalid stream range");
         lifetime_=producer.lifetime_;
         dispatch_=producer.dispatch_id();
+        producer_=producer.system();
         values_.clear();
         first_=next_=first;
         end_=end;
@@ -42,7 +44,7 @@ public:
         const auto t=view.tick();
         if (t<first_ || t>=end_ || next_!=end_ || view.end()!=t+1 ||
             view.dispatch_id()!=dispatch_ || lifetime_.owner_before(view.lifetime_) ||
-            view.lifetime_.owner_before(lifetime_))
+            view.lifetime_.owner_before(lifetime_) || !view.consumes(producer_))
             throw std::logic_error("unpublished or stale stream");
         const auto i=t-first_;
         return std::span<const T>{values_}.subspan(offsets_[i],offsets_[i+1]-offsets_[i]);

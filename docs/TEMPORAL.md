@@ -1,0 +1,109 @@
+# 精确时间窗口 · Runtime API 2
+
+适用于 Meridian Engine 0.5.0，C++20，目标 `Meridian::Core`。
+[运行时与存读](RUNTIME.md) · [独立示例](../examples/exact_windows/) · [SS 时序](SS-CONTRACT.md) · [测量结果](TEMPORAL-REPORT.md)
+
+## 先跑一个不依赖引擎源码的程序
+
+将安装树和 `examples/exact_windows` 分别复制到一个新目录，命名为 `sdk` 和 `exact_windows`。
+下面的命令在这个新目录中执行。示例的 CMake 项目只查找已安装的 Core 和它声明的依赖。
+
+```powershell
+$package = (Resolve-Path ./sdk/lib/cmake/MeridianEngine).Path
+cmake -S exact_windows -B build -G "Visual Studio 17 2022" -A x64 "-DMeridianEngine_DIR=$package"
+cmake --build build --config Release
+ctest --test-dir build -C Release --no-tests=error --output-on-failure -V
+```
+
+* [闹钟](../examples/exact_windows/main.cpp) 中，命令所属步为 37。第一次调用停在 37，闹钟仍定在 90。处理命令后在 50、140、230 响铃。推进 250 步只需 4 次系统回调。移除声明后仍然逐步得到相同的四条事件。
+* [计数器](../examples/exact_windows/streams.cpp) 演示单向依赖。四路实例在边界 97 保存，单路实例读回，步 151 重置计数。与独立逐步调用逐事件比较，并在每次提交后校验最后一批事件与完整存档字节。513 步得到 1,026 条事件，分 5 次提交。
+
+从源码验收可运行 `./tools/temporal-sdk.ps1 -Build out/temporal -Destination "$env:TEMP/meridian-$([guid]::NewGuid())" -WithDebug`。
+脚本在仓库外先安装，再改名搬迁，禁用 CMake 包注册表，分别编译并运行两个配置。需要已配置的 VS 2022 x64 构建树。
+
+## 从 0.4 逐步迁移
+
+1. 保留逐步系统回调和存档编码，更新 `find_package(MeridianEngine 0.5.0 EXACT CONFIG REQUIRED COMPONENTS Core)` 并重编客户端。导出目标的 `MERIDIAN_RUNTIME_API` 应为 2。C++ 二进制布局可能变化。
+2. 用 `step()` 留一条独立参考。将需要每一步观察的调用保留为 `step`、`advance` 或 `advance_window(n,true)`。普通 `advance(n)` 仍循环逐步执行。
+3. 先给各系统声明保守边界，模式保持 `ordered`。再逐个启用无动作、批处理、并行或单向流。缺一份证明，整次请求退回一步。外部变化无法提前界定时直接返回当前边界。
+4. 保持系统描述、业务版本、规则、种子、命令键和存档资源相同。窗口声明、调度提示、流缓存、派工号和性能统计都不进存档。完整恢复后重建派生缓存。禁用时可随时切回普通步进，或重建实例时移除声明。
+
+### 一个安全的宿主循环
+
+```cpp
+#include <meridian/runtime.hpp>
+#include <algorithm>
+#include <vector>
+
+using namespace meridian;
+
+void pump(Runtime& sim, Tick target, Tick save_at, std::vector<Event>& log) {
+    const Tick end = std::min(target, save_at); // 调用者负责在这个边界保存
+    while (sim.now() < end) {
+        auto result = sim.advance_window(end - sim.now());
+        if (!result.steps) break;              // 暂停或停止
+        log.insert(log.end(), result.events.begin(), result.events.end());
+    }
+}
+```
+
+`advance_window(limit, observe_each=false)` 的入参是**剩余步数**，每次最多提交一段。
+`declare_window(id, probe, batch)` 的探针 `probe(const BoundaryView&, Tick proposed_end)` 接受和返回的都是**绝对边界**。先注册 `system`，在 `start` 前注册探针。例子假定资源 1 的整个可变状态都在 `Alarm` 中。
+
+```cpp
+sim.declare_window(10, [](const BoundaryView& world, Tick end) {
+    const Tick due = world.read<Alarm>(1).due;
+    return WindowHint{std::min(due, end), WindowMode::idle, WindowCut::action};
+});
+```
+
+* 在边界 `t` 观察到的是步 `t-1` 完成后的状态。提交 `[t,b)` 后，命令 `b` 保持待执行。当前步有命令、到期或反馈时，执行原生一步。命令优先级、同刻稳定裁决和事件顺序与原计划相同。
+* 每个探针只能缩短提议范围。必须对范围中**任意前缀**成立，后续系统可能进一步缩窗。探针应只读且无副作用，不可在其中改预约、抽走输入或持有资源引用。引擎会剪裁已提交的命令。外部日历、迁移、跨区消息、待保存或观察边界由应用取最小值。周期触发本身没有授权跳过工作。
+* 每次工作上限是 `Runtime::max_window`（256 步），宿主可请求更小范围。零请求、暂停、停止返回 0 步。非零请求到达 `UINT64_MAX` 后抛出溢出错误。剩余空间不足会截短，建议只在 `target > now` 时做减法。
+* `WindowResult::events` 拥有这一整段事件，按逻辑步、静态系统相位、系统内序号排列。`Runtime::events()` 保持最后一步语义，末步无事件时为空。若事件需要在下一步转为输入，必须先在反馈点截断，无法证明时用逐步模式。
+* 渲染端应复制完整边界的不可变投影。要拿到某一帧对应的中间权威状态，先把请求终点设在那里。相机、线程结束先后和墙钟都不能进入抽样或竞争裁决。
+
+## 选择系统模式
+
+| 模式 | 应用承诺 | 引擎检查与调用 |
+| --- | --- | --- |
+| `ordered` | 可在提交之间继续执行原有系统 | 保留每个步的触发与依赖顺序 |
+| `idle` | 整段没有有效读写、事件、到期和副作用 | 拒绝入边或外部写入依赖。多步窗口省掉原回调 |
+| `batch` | 对每个前缀等价，含所有可观察事件 | 系统每步触发且无依赖边和读写冲突。调用一次批回调 |
+| `parallel` | 无外部可变状态依赖，任务可重排 | 同样要求隔离，保留原触发。并行时给系统一路执行器 |
+| `producer` | 为每个步产生完整、只读的输出切片 | 无入边、每步触发、独占写入，读者全部显式声明直接依赖及 `consumer` |
+| `consumer` | 只使用当步的流切片和自身可读资源 | 依原触发执行。禁止通过 `read<T>` 读取已前推的托管生产者资源 |
+
+有写冲突、缺声明、缺批回调、边方向不符、预测过期或有逐步观察时，检查 `result.cut` 和 `stats().windows.cuts`。批回调没有取代原回调。单步、命令和回退路径仍须正确。
+引擎检查声明的读写集合。裸指针、外部捕获、宿主管理的 `channel` 需要应用自行证明所有权。
+
+### 事件、随机和流
+
+批回调使用 `view.tick()` 到 `view.end()` 的半开区间。`sample_at(t,id,k)` 与原步调用 `sample(id,k)` 取相同的随机键。每个真实抽样都要保留。`emit_at(t,payload)` 要求时间单调不减，序号逐步重置。越界采样、越界事件或逆序事件抛错。
+
+`<meridian/window_stream.hpp>` 提供 `WindowStream<T>`。每个流只能有一个写者，读者通过系统的 `after` 或生产者的 `before` 声明直接依赖。
+在生产者的派发线程调用 `stream.begin(view)`，之后按时间顺序为**每个**步调用 `stream.append(t,records)`，空步调用 `append(t)`。记录会被复制，建议使用值类型。多个线程可以分别填充不同流。
+读者在生产者返回后调用 `stream.read(view)`。未写完、错时间、跨实例、跨提交、回滚复用的读取都会被拒绝。不要保存返回的 span。普通单步同样需要生产和消费当步数据。
+生产者有即时反馈、共享写入、读者需要可变对象引用或跨分区依赖时，保留逐步执行。
+
+### 线程、暂停和恢复
+
+* `RuntimeConfig::lanes` 包含所有者和独立组的派发线程。`independent_lanes` 指定其中分给独立组的数量。`WorkerLending::disabled` 为默认。纯批处理的独立组可选 `after_partition`，主组全部完成后借用空闲通道。选 `after_chain` 可在主链完成、隔离系统尚在执行时开始借用。总线程预算不变。
+* 用块号写入独立输出，按固定键归并。借用时同一执行器的并发任务数可能超过常驻线程数。禁止按线程编号分配固定大小的任务状态。工作线程不得捕获 `StepView`，请先在派发线程取得资源，再分发互不重叠的区间。
+* `sim.start(setup)` 和 `Executor(lanes,setup)` 接受 `void(std::uint32_t)` 的启动回调。索引 0 是调用者，其他常驻线程各一次。回调可能并行，不得互相等待。可设置线程名或本地分析器，不可据此分配业务身份。初始化失败时收回已启动线程并传播异常。
+* 推进中其他线程只用 `now()`、`pause()`、`paused()` 和 `request_stop()`。无部分可见提交。暂停和停止在提交之间生效，256 步是步数上限，耗时还取决于回调。交互宿主可用较小的 `limit` 控制等待。暂停时显式 `step()` 仍可执行。
+* 系统异常会等待活动分支汇合，拒绝继续运行或导出半成品。用上一份完整的 `RuntimeImage` 恢复。解码或 `check_restore` 失败保留原状态。成功恢复会清除停止请求，暂停由宿主管理。外部副作用需要应用自行隔离。探针在写入之前运行，探针自身抛错不会推进时钟。
+
+## 可以单独采用的组件
+
+* `RenewalWheel<MaxDelay>::due_until(b)` 给出 `[now,b)` 内每个独立 ID 的首次预约，按时刻和 ID 排序。跨度最多 `MaxDelay+1`。该 ID 在窗口内的后续预约由调用者按原顺序处理，直至首次未处理的时刻。按返回顺序填入绝对时间 `next`，调用 `renew_until(b,next)`。要求 `next >= b`、`next-b < MaxDelay` 且小于 `UINT64_MAX`。批次校验失败保留轮内成员和时钟。相互依赖时用 `due/renew`，需要取消或无界时刻时用 `Calendar`。
+* `PeriodicMeters::visit_due(end,visitor)` 以原顺序交付 `(const MeterHit&, bool fixed)`。固定项已自动重启。启用固定计划后一次推进一格，修改固定项会退回显式计量。访问者不能修改调度器或借用输出，抛错前计量时钟已经推进。
+* `MembershipScratch` 可传给 `Membership::apply` 或 `Accrual::apply` 重用一次合并的暂存空间。每个并发调用独占一份。路由的 `prepare_hubs(bytes)` 有内存上限，准备失败仍可走通用查询。
+* `LocalTransit::prefer_active_mask` 在最多 64 条边时启用位集合。 `prefer_arrival_mask` 在最多 4,096 个 ID 时按位收集到达。返回值表示是否实际生效。跨图恢复后按新规模判断。
+* `Transit` 的 `prefer_shared_decisions`、`prefer_ordered_queues`、`prefer_packed_moves` 分别复用同一步相同查询、保留可验证的有序队列前缀、合并同刻同路段且路线参数相同的在途运动。第三个入口接受 `Transit::MovePacking` 枚举。`departures` 只合并相邻起步，`converge` 还能接纳中途汇入的单人，`combine` 也允许小组汇入，`disabled` 拆回独立行程。排序权、等待、跳数、独立事件和容量逐人保留，竞争、预算不足或班次约束下恢复逐人处理。以 `shared_decisions()`、`ordered_releases()`、`packed_moves()` 观察命中。缓存不需存档。
+
+## 确认真的命中
+
+`stats().windows` 的 `ranges` 和 `singles` 是多步与单步提交次数，`range_ticks + singles` 是通过窗口入口推进的逻辑步数。`idle_ticks` 和 `batch_ticks` 按系统分别累加，可能大于逻辑步数。`bulk_calls` 是实际批回调数。`stats().joins` 是实际双组汇合数，`wait_ns` 只在开启计时时统计，可能包含帮助另一组完成的工作。同一时间段的不同系统开销不能相加当作推进墙钟。
+
+验收时固定种子和逻辑输入，并行保留一份独立的逐步运行。比较有序事件、完整资源、待处理命令与自选存读边界。若程序依赖外部资源、未声明的反馈或观察时机，先缩短窗口并用原路径重放到首个分歧。

@@ -21,7 +21,9 @@ Trial cities(U32 type,U32 days,U32 method,U32 run) {
     if (method&1) c.prepare_alternative();
     if (method&2) c.transport.prefer_shared_decisions(true);
     if (method&4) c.transport.prefer_ordered_queues(true);
-    if (method&24) c.transport.prefer_packed_moves(true,(method&16)!=0);
+    using Packing=Transit::MovePacking;
+    if (method&24) c.transport.prefer_packed_moves((method&16)?
+        ((method&32)?Packing::combine:Packing::converge):Packing::departures);
     Trial t;
     const auto cpu=bench::cpu_ms();
     const auto start=ThreadWork::sample();
@@ -87,7 +89,7 @@ int main(int argc,char** argv) try {
     Executor pool(lanes);
     std::vector<U32> methods;
     for (int i=6;i<argc;++i) {
-        const auto option=number(argv[i],0,kind?31:27);
+        const auto option=number(argv[i],0,kind?63:27);
         methods.push_back(option);
     }
     std::cout<<"micro="<<kind<<" lanes="<<lanes<<" days="<<days<<" width="<<width

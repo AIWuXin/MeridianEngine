@@ -133,6 +133,7 @@ class StepView {
     friend struct detail::RuntimeState;
     template<class> friend class WindowStream;
     [[nodiscard]] std::uint64_t dispatch_id() const;
+    [[nodiscard]] bool consumes(SystemId producer) const;
     detail::StepScope* scope_{};
     std::uint64_t epoch_{};
     std::weak_ptr<void> lifetime_;

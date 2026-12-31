@@ -476,6 +476,7 @@ struct Transit::Impl {
         struct Recent { Tick tick=UINT64_MAX;Index head{}; };
         static constexpr Index capacity=1u<<14;
         std::vector<Recent> recent;
+        bool splice{};
         std::vector<Member> members;
         std::uint64_t saved{};
         // A snapshot, find or graph exchange needs concrete Journey
@@ -512,14 +513,20 @@ struct Transit::Impl {
         bool join(Index i,const Journey& j,Index front,const Journey& a) noexcept {
             if (a.link!=j.link || a.ready!=j.ready || a.entered!=j.entered ||
                 a.request.destination!=j.request.destination || a.request.units!=j.request.units ||
-                a.request.access!=j.request.access || members[front].count==UINT32_MAX) return false;
+                a.request.access!=j.request.access || members[front].count>UINT32_MAX-members[i].count) return false;
             auto& leader=members[front];
-            members[i].next=leader.next;
-            // Unsigned modular offset also represents a shorter journey.
-            // Both counts increase by one on every shared hop.
-            members[i].hop_delta=j.hops-a.hops;
+            // Always attach to the live leader already in the bucket.
+            // A bounded walk re-bases every incoming member exactly once.
+            const auto diff=j.hops-a.hops;
+            members[i].hop_delta=diff;
+            auto tail=i;
+            while (members[tail].next!=SIZE_MAX) {
+                tail=members[tail].next;
+                members[tail].hop_delta+=diff;
+            }
+            members[tail].next=leader.next;
             leader.next=i;
-            ++leader.count;
+            leader.count+=members[i].count;
             return true;
         }
     };
@@ -658,11 +665,10 @@ struct Transit::Impl {
             if constexpr (merge) {
                 moving+=packs->members[i].count;
                 if (!packs->recent.empty()) {
-                    // A collision only loses a sharing opportunity. Only a
-                    // singleton may be added to a released head, which
-                    // remains alive until the next decision phase.
+                    // Hash collisions merely lose sharing opportunities.
+                    // Only a live head is remembered through this phase.
                     auto& last_move=packs->recent[((j.link*257u)^j.request.destination)&(Packs::capacity-1)];
-                    if (last_move.tick==now && packs->members[i].count==1 &&
+                    if (last_move.tick==now && packs->members[i].count<=(packs->splice?32u:1u) &&
                         packs->join(i,j,last_move.head,slots[last_move.head])) return;
                     last_move={now,i};
                 } else if (j.start==now && j.hops==1 && !bucket->empty() &&
@@ -716,7 +722,10 @@ Transit& Transit::operator=(Transit&&) noexcept = default;
 void Transit::reserve_capacity(std::size_t n) { impl_->reserve_capacity(n); }
 void Transit::prefer_shared_decisions(bool enabled) noexcept {impl_->share=enabled;}
 std::uint64_t Transit::shared_decisions() const noexcept {return impl_->shared;}
-void Transit::prefer_packed_moves(bool enable,bool converge) {
+void Transit::prefer_packed_moves(MovePacking mode) {
+    if (mode<MovePacking::disabled || mode>MovePacking::combine)
+        throw std::invalid_argument("unknown move packing mode");
+    const bool enable=mode!=MovePacking::disabled;
     auto& p=*impl_;
     if (enable && !p.packs) {
         auto packs=std::make_unique<Impl::Packs>();
@@ -727,7 +736,10 @@ void Transit::prefer_packed_moves(bool enable,bool converge) {
         p.expand();
         p.packs.reset();
     }
-    if (enable) p.packs->recent.resize(converge?Impl::Packs::capacity:0);
+    if (enable) {
+        p.packs->recent.resize(mode>=MovePacking::converge?Impl::Packs::capacity:0);
+        p.packs->splice=mode==MovePacking::combine;
+    }
 }
 std::uint64_t Transit::packed_moves() const noexcept {return impl_->packs?impl_->packs->saved:0;}
 void Transit::prefer_ordered_queues(bool enabled) noexcept {impl_->ordered=enabled;}
@@ -1075,6 +1087,7 @@ bool Transit::restore(TransitState state) {
             next->packs=std::make_unique<Impl::Packs>();
             next->packs->members.resize(next->slots.size());
             next->packs->recent.resize(impl_->packs->recent.size());
+            next->packs->splice=impl_->packs->splice;
         }
         impl_ = std::move(next);
         return true;

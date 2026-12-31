@@ -32,6 +32,8 @@ if ($LASTEXITCODE -or !(Select-String -LiteralPath "$out/build/CMakeCache.txt" -
 foreach ($c in $variants) {
     cmake --build "$out/build" --config $c --parallel 4 *> "$out/$c-build.log"
     if ($LASTEXITCODE) {throw "client $c"}
-    & "$out/build/$c/exact_windows.exe" | Tee-Object "$out/$c.txt"
-    if ($LASTEXITCODE) {throw "client validation $c"}
+    ctest --test-dir "$out/build" -C $c --no-tests=error --output-on-failure -V | Tee-Object "$out/$c.txt"
+    if ($LASTEXITCODE -or @(Select-String -LiteralPath "$out/$c.txt" -SimpleMatch 'result=PASS').Count -ne 2) {
+        throw "client validation $c"
+    }
 }

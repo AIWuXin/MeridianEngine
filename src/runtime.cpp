@@ -106,7 +106,7 @@ struct StepScope {
     Tick at{},until{};
     WindowMode mode=WindowMode::ordered;
     bool isolated=true,has_input=false,forward=true;
-    std::vector<const StepScope*> readers;
+    std::vector<const StepScope*> readers,predecessors;
     bool bulk() const noexcept {return mode==WindowMode::batch || mode==WindowMode::producer;}
     explicit StepScope(RuntimeState* owner,SystemSpec descriptor,std::function<void(const StepView&)> function)
         :world(owner),spec(std::move(descriptor)),run(std::move(function)) {}
@@ -281,10 +281,14 @@ void RuntimeState::compile() {
         a->has_input=false;
         a->forward=true;
         a->readers.clear();
+        a->predecessors.clear();
         const auto aid=a->spec.id;
         for (const auto* b:plan) if (a!=b) {
             const auto bid=b->spec.id;
-            if (edges[bid].contains(aid)) a->has_input=true;
+            if (edges[bid].contains(aid)) {
+                a->has_input=true;
+                a->predecessors.push_back(b);
+            }
             const bool before=edges[aid].contains(bid);
             if (before) {
                 a->isolated=false;
@@ -594,6 +598,16 @@ StepScope& StepView::checked() const {
     return *scope_;
 }
 std::uint64_t StepView::dispatch_id() const {return checked().world->dispatch_id;}
+bool StepView::consumes(SystemId producer) const {
+    const auto& s=checked();
+    // An ordinary step cannot see the future. For a range the same
+    // explicit direct edge must have authorized both sides of the stream.
+    if (s.world->until-s.world->tick==1) return true;
+    return s.mode==WindowMode::consumer &&
+        std::any_of(s.predecessors.begin(),s.predecessors.end(),[&](const auto* p) {
+            return p->spec.id==producer && p->mode==WindowMode::producer;
+        });
+}
 Tick StepView::tick() const {return checked().at;}
 Tick StepView::end() const {return checked().until;}
 std::uint64_t StepView::sample_at(Tick at,std::uint64_t object,std::uint64_t occurrence) const {
@@ -615,6 +629,12 @@ void StepView::require(Id id,bool writable) const {
 }
 void* StepView::data(Id id,std::type_index type,bool writable) const {
     require(id,writable);
+    // A producer has already written the *final* value of the range.
+    // Even a declared reader must use a slice, never that future state.
+    if (!writable && scope_->mode==WindowMode::consumer && scope_->world->until-scope_->world->tick>1)
+        for (const auto* p:scope_->predecessors)
+            if (p->mode==WindowMode::producer && p->permits(id,true))
+                throw std::logic_error("read producer output through a window stream");
     const auto& resources=scope_->world->resources;
     const auto& r=resources.at(id);
     if (r.type!=type || !r.value) throw std::logic_error("resource type mismatch "+std::to_string(id));

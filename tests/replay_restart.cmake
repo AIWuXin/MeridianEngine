@@ -8,7 +8,7 @@ if(NOT "${exported}" STREQUAL "0" OR NOT first MATCHES "steps=99 .*differences=0
     message(FATAL_ERROR "Failed to export the agreed boundary: ${first}")
 endif()
 if(WINDOW_TRIAL)
-    set(extra --temporal 57063 128)
+    set(extra --temporal 122599 128)
 endif()
 execute_process(COMMAND "${REPLAY}" 600000 8 1 3 110 4 293 6 --from "${snapshot}" 1 ${extra} ${RESTART_MODE}
     RESULT_VARIABLE resumed OUTPUT_VARIABLE second)

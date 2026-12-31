@@ -109,12 +109,16 @@ public:
     // Every individual admission still competes with the entire queue.
     void prefer_shared_decisions(bool enable) noexcept;
     [[nodiscard]] std::uint64_t shared_decisions() const noexcept;
-    // Share the moving frontier of adjacent equivalent first hops. With
-    // converge, also index recently admitted heads to match trips after a
-    // merge. Waiting time, priority and hop count stay individual. Every
+    // Waiting time, priority and hop count stay individual. Every
     // journey counts against capacity and emits its own events. A limited
     // decision budget or a timetable can force individual processing.
-    void prefer_packed_moves(bool enable,bool converge=false);
+    enum class MovePacking {
+        disabled,    // The default, one entry per trip.
+        departures,  // Adjacent equivalent first hops.
+        converge,    // Index recently admitted heads, attach single trips.
+        combine      // Also attach short groups after paths meet.
+    };
+    void prefer_packed_moves(MovePacking mode);
     [[nodiscard]] std::uint64_t packed_moves() const noexcept;
     // An optional ordered prefix for contested lanes with many arrivals
     // in increasing readiness order. Rechecks new ranks before each take.

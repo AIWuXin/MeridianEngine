@@ -1,0 +1,17 @@
+@@run {"name":"endpoints","program":"temporal_endpoints","args":"122599","exit":0,"wall":27.0838313,"cpu":28.515625,"peakBytes":576638976,"utc":"2026-12-31T17:45:52.6353485Z","revision":"79f25d424a1f6df57ad88199a89e13dd96ef909d","dirty":true,"binary":"8B1A7BE34AD84C6941275FCC2BDAE72C03B92EBE1058A22BB945B7C72E4C5EB4"}
+endpoint_seed=464384013 mask=122599 rows=600000
+center=100 closures=5 first=98 last=104 endpoints=7
+center=110 closures=5 first=108 last=114 endpoints=7
+center=1300 closures=5 first=1298 last=1304 endpoints=7
+center=2799 closures=5 first=2797 last=2803 endpoints=7
+center=3000 closures=5 first=2998 last=3004 endpoints=7
+center=4199 closures=5 first=4197 last=4203 endpoints=7
+center=6000 closures=5 first=5998 last=6004 endpoints=7
+center=6100 closures=5 first=6098 last=6104 endpoints=7
+center=100 closures=0 first=98 last=104 endpoints=7
+compared_endpoints=63 ticks=252 ranges=68 singles=49 barriers=117 inputs=12 events=3976177 joins=46314 moves=11040 equal_bytes=3748689273 rejects=3 differences=0 result=PASS
+@@run {"name":"local-history","program":"temporal_lifetime","args":"3601","exit":0,"wall":0.2426638,"cpu":0.171875,"peakBytes":0,"utc":"2026-12-31T17:45:52.9140468Z","revision":"79f25d424a1f6df57ad88199a89e13dd96ef909d","dirty":true,"binary":"C108EE0300A3C826817358343DB45D6B0C0E05C89A6E9052E484A21484B2A641"}
+local_lifetime=3601 rows=1000 places=1 lanes=1 restore_lanes=4 flags=37 grain=8 temporal=2176 width=256
+local_boundary=18000000 sent=239998 arrived=239979 active=19 hops=713927 changes=0 receipt=82449664934640427 history=6080906005535116131
+local_boundary=21606000 sent=288078 arrived=288059 active=19 hops=856965 changes=0 receipt=7967403572664568578 history=5550737040019552258
+lifetime_ticks=21606000 batches=84401 reloads=2 compared_steps=128 admissions=198 arrivals=38 digest=5550737040019552258 tail_delivered=288080 tail_digest=15225935705894735385 wall_ms=119.002000 cpu_ms=109.375000 differences=0 result=PASS
