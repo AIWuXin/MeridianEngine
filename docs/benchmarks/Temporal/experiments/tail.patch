@@ -1,0 +1,146 @@
+diff --git a/labs/combined.cpp b/labs/combined.cpp
+index 2c3e4dd..e8df694 100644
+--- a/labs/combined.cpp
++++ b/labs/combined.cpp
+@@ -22,0 +23,5 @@ int main(int argc, char** argv) try {
++    const bool detail=argc>1 && std::string_view(argv[argc-1])=="--tail-detail";
++    if (detail) --argc;
++    daily::timing_probe.enabled=detail;
++    const auto lane_mode=argc>2 && std::string_view(argv[argc-2])=="--fixed-cores"?number(argv[argc-1],1,3):0u;
++    if (lane_mode) argc-=2;
+@@ -83 +88 @@ int main(int argc, char** argv) try {
+-        const auto shape=bench::Placement::choose(2);
++        const auto shape=bench::Placement::choose(1);
+@@ -89 +94,19 @@ int main(int argc, char** argv) try {
+-        owner.emplace(primary);
++        std::vector<DWORD_PTR> masks(lanes,0);
++        auto mask_at=[](DWORD_PTR eligible,U32 offset) -> DWORD_PTR {
++            while (offset-- && eligible) eligible&=eligible-1;
++            require(eligible!=0,"not enough processor slots");
++            return DWORD_PTR{1}<<std::countr_zero(eligible);
++        };
++        const auto little=static_cast<U32>(std::popcount(shape.drawing));
++        for (U32 i=0;i<lanes;++i) {
++            if (i<first) masks[i]=(lane_mode&1)?mask_at(primary,i):primary;
++            else if (!(lane_mode&2)) masks[i]=town;
++            else if (i-first<little) masks[i]=mask_at(shape.drawing,i-first);
++            else masks[i]=mask_at(town&~shape.drawing,i-first-little);
++        }
++        if (lane_mode || detail) {
++            std::cout<<"diagnostic=1 lane_mode="<<lane_mode<<" timed="<<detail<<" masks=";
++            for (const auto mask:masks) std::cout<<mask<<',';
++            std::cout<<std::endl;
++        }
++        owner.emplace(masks.front());
+@@ -91 +114 @@ int main(int argc, char** argv) try {
+-                 <<" owner_mask="<<primary<<std::endl;
++                 <<" owner_mask="<<masks.front()<<std::endl;
+@@ -93 +116 @@ int main(int argc, char** argv) try {
+-            require(SetThreadAffinityMask(GetCurrentThread(),i<first?primary:town)!=0,"pinning worker");
++            require(SetThreadAffinityMask(GetCurrentThread(),masks.at(i))!=0,"pinning worker");
+@@ -244,0 +268,6 @@ int main(int argc, char** argv) try {
++                if (daily::timing_probe.enabled) {
++                    std::cout<<"cumulative_day="<<(tick+1)/Population::period<<" primary="<<spans.primary
++                       <<" town="<<spans.town<<" wait="<<spans.wait<<" people="<<spans.people<<" city="<<spans.city
++                       <<" region="<<spans.region<<" jobs="<<spans.jobs<<'\n';
++                    daily::timing_probe.report((tick+1)/Population::period);
++                }
+diff --git a/labs/settlements.hpp b/labs/settlements.hpp
+index 4a4963a..50b5df3 100644
+--- a/labs/settlements.hpp
++++ b/labs/settlements.hpp
+@@ -23,0 +24,83 @@ using namespace meridian;
++// Diagnostic build only. Measure the span between assignment of the
++// final block and retirement of the final worker. All blocks keep their
++// original ordinal. Never delay a block or take a shared lock to sample.
++struct TailProbe {
++    bool enabled{};
++    struct alignas(64) Block {
++        double first{},last{};
++        U64 work{},cpu{};
++        U32 core{},to{};
++        std::array<std::byte,24> unused{};
++    };
++    static_assert(sizeof(Block)==64);
++    std::vector<Block> samples;
++    double span{},queued{},drain{},first{},join{},aggregate{},last_work{};
++    double front{},peak{};
++    U64 windows{},blocks{},migrated{},cycles{},last_cycles{};
++    std::array<double,64> slow{};
++    std::array<U64,64> qty{},last_qty{},ticks{};
++    Stopwatch clock;
++    void start(U32 count) {
++        samples.resize(count);
++        clock={};
++    }
++    void enter(U32 i) {
++        auto& b=samples[i];
++        b.first=clock.ms();
++        b.core=GetCurrentProcessorNumber();
++        b.work=ThreadWork::sample();
++    }
++    void leave(U32 i) {
++        auto& b=samples[i];
++        b.cpu=ThreadWork::since(b.work);
++        b.to=GetCurrentProcessorNumber();
++        b.last=clock.ms();
++    }
++    void finish(double before,double after) {
++        ++windows;
++        blocks+=samples.size();
++        if (samples.empty()) return;
++        double end_of_queue=0,begin=after;
++        const Block* last=&samples.front();
++        for (auto& b:samples) {
++            aggregate+=b.last-b.first;
++            cycles+=b.cpu;
++            migrated+=b.to!=b.core;
++            if (b.to<qty.size()) {
++                ++qty[b.to];
++                ticks[b.to]+=b.cpu;
++            }
++            end_of_queue=std::max(end_of_queue,b.first);
++            begin=std::min(begin,b.first);
++            if (b.last>last->last) last=&b;
++        }
++        span+=after-before;
++        front+=before;
++        first+=begin-before;
++        queued+=end_of_queue-begin;
++        drain+=last->last-end_of_queue;
++        join+=after-last->last;
++        last_work+=last->last-last->first;
++        last_cycles+=last->cpu;
++        peak=std::max(peak,last->last-end_of_queue);
++        if (last->to<qty.size()) {
++            ++last_qty[last->to];
++            slow[last->to]+=last->last-end_of_queue;
++        }
++    }
++    void report(Tick day) {
++        if (!enabled) return;
++        std::cout<<"tail_day="<<day<<" windows="<<windows<<" blocks="<<blocks<<" front_ms="<<front
++            <<" span_ms="<<span<<" initial_ms="<<first<<" issuing_ms="<<queued<<" drain_ms="<<drain
++            <<" join_ms="<<join<<" peak_drain_ms="<<peak<<" aggregate_ms="<<aggregate<<" work_cycles="<<cycles
++            <<" final_ms="<<last_work<<" final_cycles="<<last_cycles<<" migrations="<<migrated<<'\n';
++        for (U32 i=0;i<qty.size();++i) if (qty[i]) {
++            std::cout<<"tail_core="<<i<<" blocks="<<qty[i]<<" cycles="<<ticks[i]
++                <<" last_blocks="<<last_qty[i]<<" drain_ms="<<slow[i]<<'\n';
++        }
++        *this=TailProbe{};
++        enabled=true;
++    }
++};
++inline TailProbe timing_probe;
++
+@@ -692,0 +776,2 @@ public:
++        auto& metrics=timing_probe;
++        if (metrics.enabled) metrics.start(blocks);
+@@ -700,0 +786 @@ public:
++        const auto dispatched=metrics.enabled?metrics.clock.ms():0.;
+@@ -701,0 +788 @@ public:
++            if (metrics.enabled) metrics.enter(block);
+@@ -734,0 +822 @@ public:
++            if (metrics.enabled) metrics.leave(block);
+@@ -735,0 +824 @@ public:
++        if (metrics.enabled) metrics.finish(dispatched,metrics.clock.ms());

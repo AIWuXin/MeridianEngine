@@ -13,6 +13,8 @@ node tools/temporal-charts.cjs --check docs/benchmarks/Temporal
 if ($LASTEXITCODE) { throw "summary, chart or table differs" }
 node tools/check-temporal-legacy.cjs
 if ($LASTEXITCODE) { throw 'historical regressions' }
+node tools/temporal-tail.cjs
+if ($LASTEXITCODE) { throw "instrumented diagnostic logs" }
 node tools/test-temporal.cjs
 if ($LASTEXITCODE) { throw "negative controls" }
 ```
@@ -55,7 +57,7 @@ node tools/check-temporal.cjs --report "$run/manifest.json"
 ```powershell
 $run = Join-Path $env:TEMP ("meridian-hybrid-" + [guid]::NewGuid())
 ./tools/temporal.ps1 -Suite All -Build out/temporal-hybrid -Results $run `
-    -Lanes 20 -TownLanes 14 -PhysicalPrimary -Placement 5 -ServeSelection
+    -Lanes 20 -TownLanes 14 -PhysicalPrimary -PinLanes -Placement 5 -ServeSelection
 if (!$? -or $LASTEXITCODE) { throw "hybrid acceptance" }
 ```
 
@@ -73,6 +75,7 @@ if (!$? -or $LASTEXITCODE) { throw "hybrid acceptance" }
 | Decisions、Seats | 按人核对志愿、申请和挤出，再单列构造、求解与核账时间 |
 | YearFixed、Year | 全年原配置一次，候选布局两次。每次 2,160,000 步，按 12 个连续 30 日窗口复算 |
 | YearReserve、ProofReserve | 20/14 且指定 PhysicalPrimary 时，另测 18/12 完整两轮及四组逐事件对照。两种布局各自判定 |
+| YearPinned、ProofPinned | 在 All 中另指定 PinLanes 时，同一路数改为每条执行线程固定一个逻辑处理器，另测两个全年和四组逐事件对照 |
 | Long | 单镇 96,000 日和三千万人 513 日，和保留路径的模块记录及续跑结果对照 |
 | Flight、Owners | 同场景分别限速与不限速，10 日飞行、30 日每日重建分配。每次均绘制、保存并检验恢复 |
 | FlightInteractive、OwnersInteractive | 默认 48 步请求在 2,400 步/秒下可占 20 ms，长于一帧。两种工作负载都以宽度 8 复测限速与不限速，比较回显、复用帧、吞吐和日界等待 |
@@ -95,6 +98,8 @@ $params = @{ Build = "out/temporal"; Results = $run; Baseline = "$run/reference"
 ./tools/temporal.ps1 -Suite Proof @params -Lanes 20 -TownLanes 14
 ./tools/temporal.ps1 -Suite Year @params -Label Reserve -Lanes 18 -TownLanes 12 -PhysicalPrimary -YearRuns 2
 ./tools/temporal.ps1 -Suite Proof @params -Label Reserve -Lanes 18 -TownLanes 12
+./tools/temporal.ps1 -Suite Year @params -Label Pinned -Lanes 20 -TownLanes 14 -PinLanes -YearRuns 2
+./tools/temporal.ps1 -Suite Proof @params -Label Pinned -Lanes 20 -TownLanes 14 -PinLanes
 $masks = 515815,515814,515813,515811,515687,515303,513767,511719,483047,450279,384743,253671,482023,481447,171751
 ./tools/temporal.ps1 -Suite Tune @params -Label Features -Lanes 20 -TownLanes 14 -PhysicalPrimary `
     -Pairs 2 -Days 10 -Widths 256 -Masks $masks
@@ -140,6 +145,7 @@ $masks = 515815,515814,515813,515811,515687,515303,513767,511719,483047,450279,3
 位值仅是本仓库的实验参数，不是 SDK 存档格式。
 
 * `-PhysicalPrimary` 仅用于无画面布局试验。主组及调用线程可在每个高性能核的第一个逻辑处理器间调度，乡镇组使用其余逻辑处理器。借出的线程保持原亲和性。总模拟路数包含调用线程。
+* `-PinLanes` 是 Windows 宿主的独立可选布局。在 `Year` 或 `Proof` 中单独传入，在 `All` 中则额外运行上述两组。要求主组路数等于可用高性能物理核数，并有足够的其他逻辑处理器。主组在各高性能核的首个逻辑处理器上各占一路，乡镇组先用能效核，再用高性能核的其余逻辑处理器。掩码从进程可用拓扑产生，超限直接报错。线程优先级、电源方案和其他进程均不改变。宿主结束后恢复调用线程的亲和性。
 * 分配 `-Placement 5` 把模拟所有者和分配工作者分别放在第 2、3 个高性能核，各自的同核逻辑线程不分给其他测试线程。其余工作者、绘制与存档可在剩余处理器间调度。构造和并行核账各用 4 路，含分配工作者，二者分时使用。分配仍在原日界交付。选择回显只能从最后完成的投影中取值。
 * `-Limiter limited` 测定速体验，`-Limiter uncapped` 解开模拟限速。默认依次运行两者。绘制和显示探针仍按 60 Hz 墙钟工作。不将限速结果当作产能上限，也不把图形速度混入无画面档位。
 

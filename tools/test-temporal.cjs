@@ -143,6 +143,20 @@ for (const [test,value] of [[/next_pending_max_ms=\S+/,'next_pending_max_ms=0'],
     [/(input_to_committed_frame .*p50_ms=)\S+/,'$1999999'],
     [/concurrent_allocation n=\d+/,'concurrent_allocation n=1'],[/proposed=61677836/,'proposed=61500000']])
   expectFailure(()=>report.displays([allocation.find(e=>e!==open),corrupt(open,test,value)],true,515815));
+const {verifyLaneMasks}=require('./check-temporal.cjs');
+const {parse}=require('./check-ss.cjs');
+const layout='layout=lanes primary_mask=21 town_mask=234 efficient_mask=192 owner_mask=1 lane_masks=1,4,16,64,128,2';
+assert.equal(verifyLaneMasks(parse(layout),6,3).efficient_mask,'192');
+for (const [key,value] of [['primary_mask=21','primary_mask=20'],['town_mask=234','town_mask=235'],
+    ['owner_mask=1','owner_mask=2'],['64,128,2','2,64,128'],['16,64','16,16'],['128,2','128']])
+  expectFailure(()=>verifyLaneMasks(parse(layout.replace(key,value)),6,3));
+const diagnostic=require('./temporal-tail.cjs');
+const [tail,pinned]=readGroup(path.resolve(dir,'../experiments/tail.txt'));
+assert.equal(diagnostic.analyze(tail).days.length,12);
+assert.ok(diagnostic.analyze(pinned).days.every(v=>!v.migrated));
+expectFailure(()=>report.repeated([tail,pinned],base));
+expectFailure(()=>diagnostic.analyze(corrupt(tail,/^tail_core=.*\n/m,'')));
+expectFailure(()=>diagnostic.analyze(corrupt(tail,/issuing_ms=\S+/,'issuing_ms=0')));
 const heritage=require('./check-temporal-legacy.cjs');
 const prior=readGroup(path.resolve(dir,'../../Runtime/raw/base-matrix.sslog'));
 const rerun=readGroup(path.resolve(dir,'../legacy/base-matrix.sslog'));

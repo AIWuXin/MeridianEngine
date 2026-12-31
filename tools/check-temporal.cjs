@@ -248,6 +248,33 @@ function part(data,info) {
   }
   return {label:info.name,isolated:true,kind,lanes,days,width,repeats,visits,releases,digest,values};
 }
+function verifyLaneMasks(data,lanes,side) {
+  const record=one(data,'layout=');
+  match(record,{layout:'lanes'});
+  function cpuMask(value) {
+    assert.match(value,/^[1-9]\d*$/);
+    const bits=BigInt(value);
+    assert.ok(bits<(1n<<64n));
+    return bits;
+  }
+  const primary=cpuMask(record.primary_mask),town=cpuMask(record.town_mask),low=cpuMask(record.efficient_mask);
+  const masks=record.lane_masks.split(',').map(cpuMask);
+  assert.equal(masks.length,lanes);
+  assert.ok(side>0 && side<lanes);
+  assert.ok(!(primary&town) && (town&low)===low);
+  assert.equal(masks[0],cpuMask(record.owner_mask));
+  const split=mask=>{
+    const result=[];
+    while (mask) {
+      result.push(mask&-mask);
+      mask&=mask-1n;
+    }
+    return result;
+  };
+  assert.deepEqual(masks.slice(0,lanes-side),split(primary),'one primary lane per performance core');
+  assert.deepEqual(masks.slice(lanes-side),[...split(low),...split(town&~low)].slice(0,side),'town processor order');
+  return record;
+}
 function windowRun(data,info,mask,width) {
   assert.match(data.lines.at(-1),/ result=PASS$/);
   const h=one(data,'combined '),days=integer(h.days),lanes=integer(h.lanes),side=integer(h.town_lanes),n=days*6000;
@@ -255,13 +282,17 @@ function windowRun(data,info,mask,width) {
   const checkpoint=h.checkpoint_tick?' '+h.checkpoint_tick:'';
   const tune=info.name.startsWith('tune-');
   const physical=info.args.includes(' --physical-primary --temporal ');
+  const pinned=info.args.includes(' --pin-lanes --temporal ');
   const prefixes=data.all('cached_keys=');
   if (prefixes.length) {
     assert.ok((mask>>>19)===1 && (mask&1));
     match(one(data,'cached_keys='),{cached_keys:30000000});
   }
   const oldLayout=prefixes.length?0:mask>>>19;
-  if (physical || oldLayout) {
+  if (pinned) {
+    assert.ok(!physical && !oldLayout && !tune);
+    verifyLaneMasks(data,lanes,side);
+  } else if (physical || oldLayout) {
     assert.ok(side && (!oldLayout || (tune && !physical && oldLayout<=4)),'unknown placement');
     const layout=one(data,'layout=');
     match(layout,{layout:oldLayout||1});
@@ -271,7 +302,7 @@ function windowRun(data,info,mask,width) {
   } else assert.equal(data.all('layout=').length,0);
   const reloads=tune?0:1;
   if (tune) assert.ok(days<360 && !checkpoint);
-  assert.equal(info.args,'30000000 4 '+lanes+' '+days+' '+reloads+' 2 2 1 0 1 1 1 8 37 '+side+checkpoint+(physical?' --physical-primary':'')+' --temporal '+mask+' '+width+' --runtime');
+  assert.equal(info.args,'30000000 4 '+lanes+' '+days+' '+reloads+' 2 2 1 0 1 1 1 8 37 '+side+checkpoint+(physical?' --physical-primary':pinned?' --pin-lanes':'')+' --temporal '+mask+' '+width+' --runtime');
   match(h,{seed:464384013,rows:30000000,cities:4,reload:reloads,regions:2,trace:2,workshops:1,prepared:0,
     local:1,basins:1,capital:1,grain:8,flags:37,main_lanes:lanes-side,warmup_ticks:0});
   match(one(data,'regions='),{regions:30000,anchored_commuters:12000000,integrated_person_ticks:n*30000000});
@@ -370,27 +401,31 @@ function windowRun(data,info,mask,width) {
   }
   close(events.events_per_s,(+events.releases+ +events.arrivals+ +events.completions)*1000/wall,1);
   return {label:info.name,program:info.program,runtime:true,tune,lanes,side,grain:8,flags:37,steps:n,mask,width,
-    physical,hz,worst,windows,us:wall*1000/n,batches,p50,p95,p99,max,joins:+s.joins,singles,digest:audit.digest,
+    physical,pinned,hz,worst,windows,us:wall*1000/n,batches,p50,p95,p99,max,joins:+s.joins,singles,digest:audit.digest,
     events:+events.events_per_s,wall:info.wall,cpu:info.cpu,peakMiB:Math.round(Math.max(info.peakBytes,
       ...data.all('process ').map(p=>number(p.peak_working_set_bytes)))/1048576)};
 }
 function replayRun(data,info,mask,width) {
   assert.ok(mask&32);
   const oracle=info.args.endsWith('--runtime-ss');
-  const args=info.args.split(' --temporal ')[0];
+  const prefix=info.args.split(' --temporal ')[0];
+  const pinned=prefix.endsWith(' --pin-lanes');
+  const args=prefix.replace(/ --pin-lanes$/,'');
   assert.match(info.args,/ --runtime(?:-ss)?$/);
   assert.match(data.lines.at(-1),/ differences=0 result=PASS$/);
   const proof=one(data,'compared_event_steps='),r=one(data,'runtime_steps=');
   const result=ss.replay(data,{...info,args,oracle});
   const n=result.steps,calls=integer(proof.observations),fast=integer(proof.fast_ranges);
   const h=one(data,'ss_replay '),side=integer(h.town_lanes);
+  if (pinned) verifyLaneMasks(data,integer(h.lanes),side);
+  else assert.equal(data.all('layout=').length,0);
   match(proof,{compared_event_steps:n,grouped_town_calls:fast,fast_ticks:n-(calls-fast)});
   assert.ok(fast<=calls && calls<=n && calls*width>=n && +proof.fast_ticks<=fast*width);
   if (width>1 && n>=110 && +h.rows>=600000) assert.ok(fast>0 && calls<n,'missing batched differential');
   if (width===1) assert.equal(calls,n);
   match(r,{runtime_steps:n,runtime_boundary:n,primary:+h.lanes-side,independent:side,reattached:data.last.reads,
     joins:side?calls:0,fallback_steps:0,system_10:n,system_20:(mask&512)?calls:n,system_30:n,system_40:n,system_50:calls});
-  return {label:info.name,program:info.program,wall:info.wall,cpu:info.cpu,runtime:true,oracle,mask,width,
+  return {label:info.name,program:info.program,wall:info.wall,cpu:info.cpu,runtime:true,oracle,pinned,mask,width,
     calls,fast,rows:+h.rows,...result};
 }
 function endpoints(data,info) {
@@ -559,5 +594,5 @@ function main(args) {
   else for (const row of verify(entries)) console.log(JSON.stringify(row));
   console.log('validated='+entries.length);
 }
-module.exports={check,verify,writePack,describe,validatePairs,history,townBoundaries,rejectionPairs};
+module.exports={check,verify,verifyLaneMasks,writePack,describe,validatePairs,history,townBoundaries,rejectionPairs};
 if (require.main===module) main(process.argv.slice(2));

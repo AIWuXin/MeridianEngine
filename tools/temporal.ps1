@@ -23,6 +23,7 @@ param(
     [ValidateSet('both','limited','uncapped')][string]$Limiter='both',
     [switch]$ServeSelection,
     [switch]$PhysicalPrimary,
+    [switch]$PinLanes,
     [string]$Label=''
 )
 Set-StrictMode -Version Latest
@@ -37,7 +38,10 @@ if (!$PSBoundParameters.ContainsKey('Masks')) {
 }
 if ($Suite -eq 'Proof' -and !$PSBoundParameters.ContainsKey('Widths')) {$Widths=@(1,$CandidateWidth)}
 if ($PhysicalPrimary -and $Suite -notin 'Year','Sweep','Tune','All') {throw 'This suite uses the original affinity'}
-$pin=if ($PhysicalPrimary) {' --physical-primary'} else {''}
+if ($PinLanes -and ($Suite -notin 'Year','Proof','All' -or ($PhysicalPrimary -and $Suite -ne 'All'))) {
+    throw 'Use PinLanes on its own in Year or Proof, or with All for a separate year and proof'
+}
+$pin=if ($PinLanes) {' --pin-lanes'} elseif ($PhysicalPrimary) {' --physical-primary'} else {''}
 $tag='8a41607faf3e4f6b52174676350d702a7c0a3553'
 $head='1e535d5b949a6b84f6c53eb436f7830db181475f'
 $here=(git -C $source rev-parse HEAD)
@@ -207,7 +211,7 @@ function Invoke-Suite([string]$Kind) {
             foreach ($entry in @(@{name='independent';runtime='--runtime'},@{name='v040-solvers';runtime='--runtime-ss'})) {
                 foreach ($w in $Widths) {
                     $mode=$entry.runtime
-                    Invoke-Measurement "$($entry.name)-w$w" replay "30000000 $Lanes 1 3 6000 8 37 $TownLanes --temporal $($Masks[0]) $w $mode"
+                    Invoke-Measurement "$($entry.name)-w$w" replay "30000000 $Lanes 1 3 6000 8 37 $TownLanes$pin --temporal $($Masks[0]) $w $mode"
                 }
             }
         }
@@ -283,6 +287,6 @@ if ($Suite -eq 'All') {
     & "$PSScriptRoot/temporal-all.ps1" -Build $Build -Results $dir -Baseline $Baseline -Placement $Placement `
         -CandidateMask $CandidateMask -CandidateWidth $CandidateWidth -GraphicMask $GraphicMask -GraphicWidth $GraphicWidth `
         -JobMode $JobMode -ServeSelection:$ServeSelection -Lanes $Lanes -TownLanes $TownLanes `
-        -YearRuns $YearRuns -Pairs $Pairs -PhysicalPrimary:$PhysicalPrimary
+        -YearRuns $YearRuns -Pairs $Pairs -PhysicalPrimary:$PhysicalPrimary -PinLanes:$PinLanes
     if (!$? -or $LASTEXITCODE) {throw 'Temporal acceptance failed'}
 } else {Invoke-Suite $Suite}

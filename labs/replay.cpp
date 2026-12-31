@@ -5,6 +5,9 @@
 #include "traffic_frame.hpp"
 #include "ss_options.hpp"
 #include "temporal.hpp"
+#ifdef _WIN32
+#include "lane_placement.hpp"
+#endif
 #include <future>
 #include <string_view>
 
@@ -42,6 +45,7 @@ struct Diagnostics {
     U32 interval{};
     Temporal temporal;
     bool drop_event=false;
+    bool pinned=false;
 };
 
 struct Observer {
@@ -125,8 +129,16 @@ void run(U32 rows,U32 lanes,U32 days,U32 mode,Tick stop,Methods methods,U32 town
     const bool direct=diagnostic.ss_oracle;
     Execution oracle(direct?lanes:1,direct?town_lanes:0);
     auto& serial=oracle.main;
+    Executor::WorkerSetup setup;
+#ifdef _WIN32
+    std::optional<bench::OnCores> owner;
+    if (diagnostic.pinned) {
+        require(windows && !small,"lane placement needs a split runtime window");
+        setup=bench::pin_lanes(lanes,town_lanes,owner);
+    }
+#endif
     Execution dispatch(lanes,town_lanes,diagnostic.registered,temporal.enabled(Temporal::split),
-                       temporal.enabled(Temporal::flows),temporal.policy());
+                       temporal.enabled(Temporal::flows),temporal.policy(),setup);
     auto& pool=dispatch.main;
     auto reference=std::make_unique<Scenario>();
     auto trial=std::make_unique<Scenario>();
@@ -320,6 +332,7 @@ void run(U32 rows,U32 lanes,U32 days,U32 mode,Tick stop,Methods methods,U32 town
             if (diagnostic.interval) std::cerr<<' '<<diagnostic.interval;
         }
         if (diagnostic.drop_event) std::cerr<<" --drop-event";
+        if (diagnostic.pinned) std::cerr<<" --pin-lanes";
         if (temporal.flags) std::cerr<<" --temporal "<<temporal.flags<<' '<<temporal.width;
         if (diagnostic.registered) std::cerr<<(direct?" --runtime-ss":" --runtime");
         std::cerr<<'\n';
@@ -360,6 +373,12 @@ int main(int argc,char** argv) try {
         if (diagnostic.registered) --argc;
     }
     diagnostic.temporal=Temporal::parse(argc,argv);
+#ifdef _WIN32
+    if (argc>9 && std::string_view(argv[argc-1])=="--pin-lanes") {
+        diagnostic.pinned=true;
+        --argc;
+    }
+#endif
     if (argc>9 && std::string_view(argv[argc-1])=="--drop-event") {
         diagnostic.drop_event=true;
         --argc;
