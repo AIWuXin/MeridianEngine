@@ -1,0 +1,9 @@
+configuration=Release
+1: boundary=250 events=4 calls=4 undeclared_calls=250 result=PASS
+2: boundary=513 commits=5 events=1026 checkpoint=97 reset=151 byte_equal=1 result=PASS
+3: boundary=181 amount=567 events=2 paused_debt=40 delivery=120 stopped_debt=1 result=PASS
+configuration=Debug
+1: boundary=250 events=4 calls=4 undeclared_calls=250 result=PASS
+2: boundary=513 commits=5 events=1026 checkpoint=97 reset=151 byte_equal=1 result=PASS
+3: boundary=181 amount=567 events=2 paused_debt=40 delivery=120 stopped_debt=1 result=PASS
+relocated=1 unchanged=1 configurations=2 result=PASS

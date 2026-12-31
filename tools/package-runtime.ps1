@@ -220,7 +220,7 @@ Meridian Engine 0.5.0 · Windows x64
    if ($LASTEXITCODE) { throw "temporal validation" }
    node source/tools/check-temporal-legacy.cjs
    if ($LASTEXITCODE) { throw "legacy validation" }
-5. 运行 ./verify-windows.ps1，或在 exact_windows/README.md 按步骤构建两个无图形的 C++20 示例。
+5. 运行 ./verify-windows.ps1，或在 exact_windows/README.md 按步骤构建三个无图形的 C++20 示例。
    第一个例子演示命令截断，第二个验证逐步事件和不同线程数下的存档恢复。
 
 Rivergate/README.md 说明操作与 CLI。source/docs/RUNTIME.md 说明公共接口。

@@ -56,7 +56,7 @@ function verify(dir,seal=false) {
     'source/docs/benchmarks/Temporal/year.svg','source/docs/benchmarks/Temporal/daily.svg',
     'source/docs/benchmarks/Temporal/manifest.json','source/docs/benchmarks/Temporal/summary.json',
     'guide/examples/exact_windows/README.html','source/examples/exact_windows/CMakeLists.txt',
-    'source/examples/exact_windows/main.cpp','source/examples/exact_windows/streams.cpp',
+    'source/examples/exact_windows/main.cpp','source/examples/exact_windows/streams.cpp','source/examples/exact_windows/host.cpp',
     'source/tools/check-temporal.cjs','source/tools/temporal-report.cjs','source/tools/temporal.ps1',
     'source/tools/temporal-all.ps1','source/tools/temporal-sdk.ps1','sdk/include/meridian/window_stream.hpp',
     'guide/docs/RUNTIME.html','guide/docs/RUNTIME-REPORT.html',

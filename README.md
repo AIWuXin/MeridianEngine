@@ -2,7 +2,7 @@
 
 **精确时间推进与 C++20 SDK**。系统可以声明下次有动作的时刻，也可以一次处理多个逻辑步。运行时在命令、到期、交互和观察边界截断，交付区间内的全部有序事件。未提供窗口声明的系统继续逐步运行。
 
-[时间窗口 API](docs/TEMPORAL.md) · [两个独立示例](examples/exact_windows/README.md) · [安装与迁移](docs/RUNTIME.md) · [三千万人验收](docs/TEMPORAL-REPORT.md) · [复现实验](docs/benchmarks/Temporal/README.md)
+[时间窗口 API](docs/TEMPORAL.md) · [三个独立示例](examples/exact_windows/README.md) · [安装与迁移](docs/RUNTIME.md) · [三千万人验收](docs/TEMPORAL-REPORT.md) · [复现实验](docs/benchmarks/Temporal/README.md)
 
 Windows 用户可在 Review 包中打开 `index.html` 查看实验记录，或运行 `bin/rivergate_view.exe` 体验[双岸粮运](examples/runtime_sandbox/README.md)。SDK 包带有 `exact_windows` 和 `Rivergate`，两者均可在仓库外编译。下方的全球查看器单独提供 Viewer 包。
 

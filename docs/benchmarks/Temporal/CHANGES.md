@@ -2,14 +2,15 @@
 
 [验收结论](../../TEMPORAL-REPORT.md) · [接入 SDK](../../TEMPORAL.md) · [复现命令](README.md) · [失败实验与补丁](EXPERIMENTS.md)
 
-从审查基准 `1e535d5b949a6b84f6c53eb436f7830db181475f` 到正式测量源 `274cafa653cdd8edbfce41f9faac4b1c915dd120`，构建、引擎、客户端、实验和测试的非 Markdown 源文件共 **70** 个，增加 **5,424** 行，删除 **306** 行。以 Git 的 numstat 统计。v0.4.0 与审查基准仅差 README。测量之后的手册、校验脚本和发布工具另列。
+从审查基准 `1e535d5b949a6b84f6c53eb436f7830db181475f` 到正式测量源 `274cafa653cdd8edbfce41f9faac4b1c915dd120`，构建、引擎、客户端、实验和测试的非 Markdown 源文件共 **70** 个，增加 **5,424** 行，删除 **306** 行。以 Git 的 numstat 统计。v0.4.0 与审查基准仅差 README。测量后补充了一个只链接安装版 Core 的[变速宿主示例](../../../examples/exact_windows/host.cpp)和[对应 CMake 目标](../../../examples/exact_windows/CMakeLists.txt)。这两个文件不参与引擎或基准程序构建。手册、校验脚本和发布工具另列。
 
-在仓库内复核时，以下第一条列出表中数据，第二条检查当前版本相对测量版本的引擎差异。输出为空且退出码为零表示这些源码一致。最后两条分别列出工具和所有路径。需有相应 Git 历史。
+在仓库内复核时，第一条命令列出表中数据，第二条只列出测量后增加的客户端差量。第三条检查当前版本相对测量版本的引擎差异。输出为空且退出码为零表示这些源码一致。最后两条分别列出工具和所有路径。需有相应 Git 历史。
 
 ```powershell
 $code = 'CMakeLists.txt','cmake','examples','include','src','labs','tests',':(exclude)**/*.md'
 git diff --numstat 1e535d5 274cafa -- $code
-git diff --exit-code 274cafa HEAD -- $code
+git diff --numstat 274cafa HEAD -- examples/exact_windows ':(exclude)**/*.md'
+git diff --exit-code 274cafa HEAD -- $code ':(exclude)examples/exact_windows/host.cpp' ':(exclude)examples/exact_windows/CMakeLists.txt'
 git diff --stat 1e535d5 HEAD -- tools
 git diff --name-status 1e535d5 HEAD
 ```

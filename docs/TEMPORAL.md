@@ -17,6 +17,7 @@ ctest --test-dir build -C Release --no-tests=error --output-on-failure -V
 
 * [闹钟](../examples/exact_windows/main.cpp) 中，命令所属步为 37。第一次调用停在 37，闹钟仍定在 90。处理命令后在 50、140、230 响铃。推进 250 步只需 4 次系统回调。移除声明后仍然逐步得到相同的四条事件。
 * [计数器](../examples/exact_windows/streams.cpp) 演示单向依赖。四路实例在边界 97 保存，单路实例读回，步 151 重置计数。与独立逐步调用逐事件比较，并在每次提交后校验最后一批事件与完整存档字节。513 步得到 1,026 条事件，分 5 次提交。
+* [变速主循环](../examples/exact_windows/host.cpp) 将 `FixedClock`、`advance_window_into` 和 `ScheduledTask` 接起来。每帧最多处理 20 步，每次提交上限 8 步。积压时间保留到后续帧，后台结果在第 120 步生效。
 
 从源码验收可运行 `./tools/temporal-sdk.ps1 -Build out/temporal -Destination "$env:TEMP/meridian-$([guid]::NewGuid())" -WithDebug`。
 脚本在仓库外先安装，再改名搬迁，禁用 CMake 包注册表，分别编译并运行两个配置。需要已配置的 VS 2022 x64 构建树。
@@ -93,7 +94,7 @@ sim.declare_window(10, [](const BoundaryView& world, Tick end) {
 
 `<meridian/window_stream.hpp>` 提供 `WindowStream<T>`。每个流只能有一个写者，读者通过系统的 `after` 或生产者的 `before` 声明直接依赖。
 在生产者的派发线程调用 `stream.begin(view)`，之后按时间顺序为**每个**步调用 `stream.append(t,records)`，空步调用 `append(t)`。记录会被复制，建议使用值类型。多个线程可以分别填充不同流。
-读者在生产者返回后调用 `stream.read(view)`。未写完、错时间、跨实例、跨提交、回滚复用的读取都会被拒绝。不要保存返回的 span。普通单步同样需要生产和消费当步数据。两种路径都会拒绝没有直接依赖边的读者，生产者也不能读取自己正在写入的流。
+读者在生产者返回后调用 `stream.read(view)`。未写完、错时间、跨实例、跨提交、回滚复用的读取都会被拒绝。不要保存返回的 span。普通单步同样需要生产和消费当步数据。在多步窗口中，两个 `ordered` 系统没有声明流的读写契约，不能调用 `stream.read(view)`。需要临时退回普通流路径时，向宿主请求单步，或让探针返回当前边界。两种路径都会拒绝没有直接依赖边的读者，生产者也不能读取自己正在写入的流。
 生产者有即时反馈、共享写入、读者需要可变对象引用或跨分区依赖时，保留逐步执行。
 
 ### 线程、暂停和恢复
@@ -109,6 +110,14 @@ sim.declare_window(10, [](const BoundaryView& world, Tick end) {
 `ScheduledTask<T>::advance_wait(end, 4ms, on_wait)` 与 `advance(end)` 使用相同的逻辑许可和交付边界。到期前只记许可。到达交付步后，每次等待超时才在所有者线程同步调用 `on_wait()`，直到工作完成。等待间隔必须为正，工作提前完成时可以一次也不回调。回调不能修改权威状态，不能在同一任务上再次推进。回调抛错时可以再次调用 `advance(due())` 等待交付。工作者抛错时在到期点传播。
 
 应用可在交付步之前保存最后一份完整的显示投影，等待时只从这份投影响应选择。不能读取尚未交付的结果或显示新增世界时间。这个方法不降低日界墙钟成本。分别测量选择回显和下一份已推进世界的显示时间，渲染同一边界仍计入复用帧。
+
+### 用帧时间驱动模拟
+
+[完整主循环](../examples/exact_windows/host.cpp)用固定的帧间隔重演变速、积压和暂停，可直接替换为宿主实测的单调时钟间隔。令 `FixedClock` 按帧接收时间，只对已经成功提交的 `result.steps` 调用 `consume`。命令会把请求截短，用请求长度扣除时间会少算后续帧。
+
+* 暂停时传入倍率 0，也要暂停运行时。前者使新的墙钟间隔不产生时间债务，后者阻止推进已经积压的逻辑步。恢复后按帧预算补足，停止时保留尚未消费的时间。
+* 对宿主调度的任务，先把请求上限缩到 `job.due() - sim.now()`。到期时先交付，再开始下一次请求。示例在边界 120 提交属于步 120 的命令。工作者提前完成不会改变它生效的步号。
+* `FixedClock` 和后台任务不随 `RuntimeImage` 自动保存。`channel` 模式需要应用自管输入和存档，不能调用 `submit`、`freeze` 和 `restore`。可在交付后保存，或自行保存可重建任务的输入、到期边界和许可进度。示例仅展示实时调度，另一个[计数器示例](../examples/exact_windows/streams.cpp)展示存读。
 
 ## 可以单独采用的组件
 

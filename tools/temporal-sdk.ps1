@@ -33,7 +33,7 @@ foreach ($c in $variants) {
     cmake --build "$out/build" --config $c --parallel 4 *> "$out/$c-build.log"
     if ($LASTEXITCODE) {throw "client $c"}
     ctest --test-dir "$out/build" -C $c --no-tests=error --output-on-failure -V | Tee-Object "$out/$c.txt"
-    if ($LASTEXITCODE -or @(Select-String -LiteralPath "$out/$c.txt" -SimpleMatch 'result=PASS').Count -ne 2) {
+    if ($LASTEXITCODE -or @(Select-String -LiteralPath "$out/$c.txt" -SimpleMatch 'result=PASS').Count -ne 3) {
         throw "client validation $c"
     }
 }

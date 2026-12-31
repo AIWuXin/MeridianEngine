@@ -36,7 +36,7 @@ if (!$? -or $LASTEXITCODE) { throw "SDK" }
 ```
 
 `Quick` 自动构建所需 Release 目标，运行窗口、预约、调度、成员迁移、交通、分配、错误注入和恢复等测试。
-随后在 60 万行上分别用一路和分组执行回放，另用 8 万人核对申请与分配。第二条脚本安装并搬迁 SDK，在引擎仓库外编译[两个独立客户端](../../../examples/exact_windows/README.md)。
+随后在 60 万行上分别用一路和分组执行回放，另用 8 万人核对申请与分配。第二条脚本安装并搬迁 SDK，在引擎仓库外编译[三个独立客户端](../../../examples/exact_windows/README.md)。
 已有安装包则可以直接用示例目录的 CMake 命令，不需要实验程序和 Git 历史。
 
 ## 一次运行完整矩阵
@@ -75,7 +75,7 @@ if (!$? -or $LASTEXITCODE) { throw "hybrid acceptance" }
 | YearReserve、ProofReserve | 20/14 且指定 PhysicalPrimary 时，另测 18/12 完整两轮及四组逐事件对照。两种布局各自判定 |
 | Long | 单镇 96,000 日和三千万人 513 日，和保留路径的模块记录及续跑结果对照 |
 | Flight、Owners | 同场景分别限速与不限速，10 日飞行、30 日每日重建分配。每次均绘制、保存并检验恢复 |
-| FlightInteractive | 默认 48 步请求在 2,400 步/秒下可占 20 ms，长于一帧。另以宽度 8 复测限速与不限速，比较回显、复用帧与吞吐 |
+| FlightInteractive、OwnersInteractive | 默认 48 步请求在 2,400 步/秒下可占 20 ms，长于一帧。两种工作负载都以宽度 8 复测限速与不限速，比较回显、复用帧、吞吐和日界等待 |
 | older、old040、legacy040 | v0.3.0 参考程序、原 SS 和运行时矩阵、旧版本 SDK 拒绝、存档互读和数据测试 |
 
 ## 分段运行
@@ -103,6 +103,7 @@ $masks = 515815,515814,515813,515811,515687,515303,513767,511719,483047,450279,3
 ./tools/temporal.ps1 -Suite Flight @params
 ./tools/temporal.ps1 -Suite Flight @params -Label Interactive -GraphicWidth 8
 ./tools/temporal.ps1 -Suite Owners @params -Lanes 11 -TownLanes 7 -Placement 5 -ServeSelection
+./tools/temporal.ps1 -Suite Owners @params -Label Interactive -Lanes 11 -TownLanes 7 -Placement 5 -ServeSelection -GraphicWidth 8
 ```
 
 每个目录写入环境记录、标准输出、标准错误和进程统计。组名与 `-Label` 合成目录名。

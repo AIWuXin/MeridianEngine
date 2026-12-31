@@ -76,6 +76,7 @@ for target in runtime windows renewal_windows periodic_stream regions flow_refer
 done
 run ./windows-build/exact_windows
 run ./windows-build/exact_streams
+run ./windows-build/exact_host
 run ./app-build/registration
 run ./app-build/river_checks ./app/inputs
 echo "sanitizer=$san result=PASS"
