@@ -163,6 +163,15 @@ assert.equal(verifyLaneMasks(parse(layout),6,3).efficient_mask,'192');
 for (const [key,value] of [['primary_mask=21','primary_mask=20'],['town_mask=234','town_mask=235'],
     ['owner_mask=1','owner_mask=2'],['64,128,2','2,64,128'],['16,64','16,16'],['128,2','128']])
   expectFailure(()=>verifyLaneMasks(parse(layout.replace(key,value)),6,3));
+const boundYears=measurements('candidate-pinned');
+const bound=report.repeated(boundYears,base);
+assert.equal(bound.tiers[1].misses.length,13);
+assert.ok(bound.years.every(v=>v.pinned));
+expectFailure(()=>report.repeated([boundYears[0],yearly[1]],base));
+for (const [pattern,replacement] of [[/lane_masks=1,4,/,'lane_masks=1,1,'],
+     [/owner_mask=1 /,'owner_mask=4 '],[/efficient_mask=1044480 /,'efficient_mask=1044481 '],
+     [/lane_masks=1,4,16/,'lane_masks=1,16,4'],[/^layout=lanes .*\n/m,'']])
+  expectFailure(()=>report.repeated([boundYears[0],corrupt(boundYears[1],pattern,replacement)],base));
 const diagnostic=require('./temporal-tail.cjs');
 const [tail,pinned]=readGroup(path.resolve(dir,'../experiments/tail.txt'));
 assert.equal(diagnostic.analyze(tail).days.length,12);

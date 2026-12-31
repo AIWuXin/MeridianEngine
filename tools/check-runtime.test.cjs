@@ -25,6 +25,29 @@ test('A and B account for each loaf, release and arrival',()=>{
   assert.equal(readBranch(branch('B'),'B',4,'0.4.0').completed,30);
   assert.throws(()=>readBranch(branch('B'),'A',4,'0.4.0'));
 });
+test('both v0.5 installed hosts match the v0.4 trace, including every digit in the 64-bit signals',()=>{
+  const current=path.join(proof,'../Temporal');
+  const summaries=['rivergate.json','rivergate-696ff5f.json'].map(name=>
+    JSON.parse(fs.readFileSync(path.join(current,name),'utf8')));
+  assert.deepEqual(summaries[0].default,summaries[1].default);
+  assert.deepEqual(summaries[0].changed,summaries[1].changed);
+  for(const key of ['A','B']) {
+    const raw=folder=>fs.readFileSync(path.join(folder,'trace-'+key+'.txt'),'utf8')
+      .trimEnd().split(/\r?\n/);
+    const before=raw(proof),after=raw(current);
+    // Compare text before parsing. Number rounds many values in the signal field.
+    assert.deepEqual(after,before.map(s=>s.replace(/^\{"v":"0\.4\.0"/,'{"v":"0.5.0"')));
+    const observed=readBranch(after.map(s=>JSON.parse(s)),key,4);
+    const {sha256,...record}=summaries[0].default.branches.find(b=>b.branch===key);
+    assert.match(sha256,/^[0-9a-f]{64}$/);
+    assert.deepEqual(observed,record);
+    for(const row of summaries) {
+      assert.equal(row.windows[key].records,after.length);
+      assert.equal(row.windows.restored.records,row.default.resumed_records);
+      assert.equal(row.result,'PASS');
+    }
+  }
+});
 test('a correct terminal snapshot cannot hide an interrupted journey',()=>{
   for(const change of [
     rows=>rows.splice(rows.findIndex(r=>r.reason==='received' && r.object===5),1),

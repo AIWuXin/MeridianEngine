@@ -1,0 +1,189 @@
+[configure]
+-- Selecting Windows SDK version 10.0.26100.0 to target Windows 10.0.26300.
+-- The CXX compiler identification is MSVC 19.31.31106.2
+
+[Release CTest]
+  1/133 Test   #1: Core.event_order .................   Passed    0.34 sec
+  2/133 Test   #3: Core.foundation ..................   Passed    0.19 sec
+  3/133 Test   #4: Core.runtime .....................   Passed    0.34 sec
+  4/133 Test   #5: Core.periodic_stream .............   Passed    0.29 sec
+  5/133 Test   #7: Core.renewal_windows .............   Passed    0.15 sec
+  6/133 Test   #8: Core.entities ....................   Passed    0.18 sec
+  7/133 Test   #9: Core.road_network ................   Passed    0.17 sec
+  8/133 Test   #2: Core.sorting .....................   Passed    1.00 sec
+  9/133 Test  #10: Core.calendar ....................   Passed    0.18 sec
+ 10/133 Test  #11: Core.regions .....................   Passed    0.70 sec
+ 11/133 Test  #12: Core.paged_array .................   Passed    0.38 sec
+ 12/133 Test  #13: Core.block_store .................   Passed    0.79 sec
+ 13/133 Test  #14: Core.meters ......................   Passed    0.44 sec
+ 14/133 Test   #6: Core.windows .....................   Passed    2.35 sec
+ 15/133 Test  #15: Core.matching ....................   Passed    0.54 sec
+ 16/133 Test  #16: Core.apportion ...................   Passed    0.32 sec
+ 17/133 Test  #17: Core.scheduled ...................   Passed    0.36 sec
+ 18/133 Test  #18: Core.site_grid ...................   Passed    0.26 sec
+ 19/133 Test  #19: Core.site_plan ...................   Passed    0.16 sec
+ 20/133 Test  #20: Core.site_view ...................   Passed    0.36 sec
+ 21/133 Test  #21: Core.routes ......................   Passed    0.27 sec
+ 22/133 Test  #23: Core.route_chains ................   Passed    0.75 sec
+ 23/133 Test  #22: Core.region_routes ...............   Passed    1.23 sec
+ 24/133 Test  #24: Core.hubs ........................   Passed    1.35 sec
+ 25/133 Test  #25: Core.directions ..................   Passed    0.98 sec
+ 26/133 Test  #26: Core.hub_scan ....................   Passed    0.97 sec
+ 27/133 Test  #27: Core.transit .....................   Passed    0.53 sec
+ 28/133 Test  #29: Core.transit_partitions ..........   Passed    0.81 sec
+ 29/133 Test  #31: Core.sleeping ....................   Passed    0.24 sec
+ 30/133 Test  #30: Core.local_transit ...............   Passed    0.74 sec
+ 31/133 Test  #32: Core.flow_reference ..............   Passed    0.21 sec
+ 32/133 Test  #33: Core.services ....................   Passed    0.33 sec
+ 33/133 Test  #34: Core.exchange ....................   Passed    0.21 sec
+ 34/133 Test  #35: Core.ledger ......................   Passed    0.28 sec
+ 35/133 Test  #36: Core.archive .....................   Passed    0.18 sec
+ 36/133 Test  #37: Core.packing .....................   Passed    0.23 sec
+ 37/133 Test  #28: Core.range_transit ...............   Passed    1.85 sec
+ 38/133 Test  #39: Core.journal .....................   Passed    0.14 sec
+ 39/133 Test  #41: Core.loading .....................   Passed    0.17 sec
+ 40/133 Test  #42: Core.retirement ..................   Passed    0.20 sec
+ 41/133 Test  #43: Core.paged .......................   Passed    0.21 sec
+ 42/133 Test  #38: Core.history .....................   Passed    0.64 sec
+ 43/133 Test  #44: Core.cow_block ...................   Passed    0.26 sec
+ 44/133 Test  #45: Core.publication .................   Passed    0.17 sec
+ 45/133 Test  #40: Core.command_log .................   Passed    0.87 sec
+ 46/133 Test  #47: Planet.grid_projection ...........   Passed    0.18 sec
+ 47/133 Test  #46: Planet.planet ....................   Passed    0.49 sec
+ 48/133 Test  #48: Planet.flood .....................   Passed    0.30 sec
+ 49/133 Test  #49: Planet.access ....................   Passed    0.19 sec
+ 50/133 Test  #52: Planet.corridor_graph ............   Passed    0.19 sec
+ 51/133 Test  #51: Planet.access_codec ..............   Passed    0.39 sec
+ 52/133 Test  #50: Planet.access_flow ...............   Passed    0.52 sec
+ 53/133 Test  #53: Planet.surface ...................   Passed    0.19 sec
+ 54/133 Test  #54: Planet.spatial_queries ...........   Passed    0.33 sec
+ 55/133 Test  #55: Planet.surface_totals ............   Passed    0.22 sec
+ 56/133 Test  #56: Planet.surface_layer .............   Passed    0.13 sec
+ 57/133 Test  #58: Planet.stream ....................   Passed    0.26 sec
+ 58/133 Test  #59: Pixels.pixels ....................   Passed    0.17 sec
+ 59/133 Test  #60: Pixels.mip_atlas .................   Passed    0.23 sec
+ 60/133 Test  #61: Pixels.clusters ..................   Passed    0.23 sec
+ 61/133 Test  #57: Planet.tiles .....................   Passed    0.69 sec
+ 62/133 Test  #62: D3D11.render .....................   Passed    0.53 sec
+ 63/133 Test  #63: D3D11.sprite_layer ...............   Passed    0.59 sec
+ 64/133 Test  #66: Labs.settlements .................   Passed    1.76 sec
+ 65/133 Test  #64: Labs.live ........................   Passed    2.30 sec
+ 66/133 Test  #69: Labs.allocation_audit ............   Passed    0.14 sec
+ 67/133 Test  #70: Labs.visit_trial .................   Passed    0.16 sec
+ 68/133 Test  #71: Labs.marks .......................   Passed    0.14 sec
+ 69/133 Test  #72: Labs.city_sites ..................   Passed    0.17 sec
+ 70/133 Test  #73: Labs.streets .....................   Passed    0.50 sec
+ 71/133 Test  #74: Labs.street_session ..............   Passed    1.85 sec
+ 72/133 Test  #75: Labs.decisions_corrupt ...........   Passed    0.12 sec
+ 73/133 Test  #76: Labs.competition_local ...........   Passed    0.12 sec
+ 74/133 Test  #68: Labs.phase .......................   Passed    3.71 sec
+ 75/133 Test  #78: Labs.competition_blocks ..........   Passed    0.05 sec
+ 76/133 Test  #79: Labs.competition_simd ............   Passed    0.04 sec
+ 77/133 Test  #77: Labs.competition_scattered .......   Passed    0.20 sec
+ 78/133 Test  #80: Labs.competition_wide ............   Passed    0.05 sec
+ 79/133 Test  #81: Labs.competition_packed ..........   Passed    0.04 sec
+ 80/133 Test  #82: Labs.competition_separate ........   Passed    0.04 sec
+ 81/133 Test  #83: Labs.decisions_31 ................   Passed    0.06 sec
+ 82/133 Test  #84: Labs.decisions_32 ................   Passed    0.06 sec
+ 83/133 Test  #85: Labs.decisions_33 ................   Passed    0.07 sec
+ 84/133 Test  #86: Labs.decisions_64 ................   Passed    0.06 sec
+ 85/133 Test  #87: Labs.decisions_131072 ............   Passed    0.06 sec
+ 86/133 Test  #88: Labs.decisions_local .............   Passed    0.05 sec
+ 87/133 Test  #67: Labs.long_run ....................   Passed    5.72 sec
+ 88/133 Test  #89: Labs.decisions_leaf_1 ............   Passed    0.06 sec
+ 89/133 Test  #90: Labs.decisions_leaf_31 ...........   Passed    0.06 sec
+ 90/133 Test  #91: Labs.decisions_leaf_32 ...........   Passed    0.07 sec
+ 91/133 Test  #92: Labs.decisions_leaf_33 ...........   Passed    0.07 sec
+ 92/133 Test  #93: Labs.decisions_leaf_77 ...........   Passed    0.07 sec
+ 93/133 Test  #94: Labs.decisions_leaf_127 ..........   Passed    0.07 sec
+ 94/133 Test  #96: Labs.decisions_local_7 ...........   Passed    0.05 sec
+ 95/133 Test  #95: Labs.decisions_scattered_7 .......   Passed    0.10 sec
+ 96/133 Test  #97: Labs.decisions_reset_7 ...........   Passed    0.09 sec
+ 97/133 Test  #99: Labs.decisions_local_8 ...........   Passed    0.05 sec
+ 98/133 Test  #98: Labs.decisions_scattered_8 .......   Passed    0.09 sec
+ 99/133 Test #100: Labs.decisions_reset_8 ...........   Passed    0.09 sec
+100/133 Test #102: Labs.competition_recycle .........   Passed    0.05 sec
+101/133 Test #101: Labs.competition_detached ........   Passed    0.19 sec
+102/133 Test #103: Labs.competition_recycle_local ...   Passed    0.23 sec
+103/133 Test  #65: Labs.workshops ...................   Passed    6.69 sec
+104/133 Test #105: Labs.ranges ......................   Passed    0.14 sec
+105/133 Test #107: Labs.range_proof .................   Passed    0.15 sec
+106/133 Test #106: Labs.range_split .................   Passed    0.16 sec
+107/133 Test #104: Labs.recording ...................   Passed    0.54 sec
+108/133 Test #108: Labs.meters ......................   Passed    0.33 sec
+109/133 Test #110: Labs.layers ......................   Passed    0.23 sec
+110/133 Test #109: Labs.forecast ....................   Passed    0.33 sec
+111/133 Test #111: Labs.blocks ......................   Passed    0.25 sec
+112/133 Test #113: Labs.visits ......................   Passed    0.17 sec
+113/133 Test #114: Labs.visit_prep ..................   Passed    0.10 sec
+114/133 Test #112: Labs.street_audit ................   Passed    0.45 sec
+115/133 Test #118: Labs.reasons .....................   Passed    0.51 sec
+116/133 Test #115: Labs.work_orders .................   Passed    1.39 sec
+117/133 Test #116: Labs.choices .....................   Passed    1.40 sec
+118/133 Test #117: Labs.ferry .......................   Passed    2.90 sec
+119/133 Test #120: Labs.replay ......................   Passed    4.96 sec
+120/133 Test #121: Labs.replay_restart ..............   Passed    8.11 sec
+121/133 Test #122: Labs.runtime_restart .............   Passed    8.16 sec
+122/133 Test #125: Labs.temporal_lifetime ...........   Passed    0.17 sec
+123/133 Test #123: Labs.runtime_replay ..............   Passed    5.53 sec
+124/133 Test #126: Labs.temporal_negative ...........   Passed    1.35 sec
+125/133 Test #119: Labs.capital .....................   Passed   17.46 sec
+126/133 Test #129: Labs.networks ....................   Passed    1.29 sec
+127/133 Test #128: Labs.revisit .....................   Passed    6.87 sec
+128/133 Test #131: D3D11.text_board .................   Passed    0.15 sec
+129/133 Test #127: Labs.temporal_restart ............   Passed    8.71 sec
+130/133 Test #130: Labs.linked ......................   Passed    1.11 sec
+131/133 Test #132: Labs.lookup ......................   Passed    1.30 sec
+132/133 Test #133: Labs.retained ....................   Passed    1.27 sec
+133/133 Test #124: Labs.temporal_endpoints ..........   Passed   30.83 sec
+100% tests passed, 0 tests failed out of 133
+Total Test time (real) =  57.05 sec
+
+[Node]
+# tests 149
+# suites 0
+# pass 149
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 597.6161
+
+[Component and client checks]
+implementation=67 headers=56 examples=18 sandbox=16 local_includes=305 installed=Core,Planet,Pixels,D3D11 result=PASS
+implementation=67 headers=56 examples=18 sandbox=16 local_includes=305 installed=Core,Planet,Pixels,D3D11 result=PASS
+configuration=Release d3d11=True headers=55 applications=18 result=PASS
+configuration=Debug d3d11=True headers=55 applications=18 result=PASS
+canonical_archives=20 result=PASS
+
+[SDK rule]
+recipe=4 branch=A courier=5 completion=18
+recipe=4 branch=B courier=5 completion=30
+recipe=6 branch=A courier=5 completion=20
+recipe=6 branch=B courier=5 completion=36
+sdk_files=69 changed=0 incompatible_recipe_rejected=1 resumed_bytes_equal=1
+
+[SDK prior recipe]
+rivergate: unsupported runtime archive or rules
+
+[Relocated Release]
+1: before_input=37 due=90
+1: boundary=250 events=4 calls=4 undeclared_calls=250 result=PASS
+1/3 Test #1: External.windows .................   Passed    0.15 sec
+2: boundary=513 commits=5 events=1026 checkpoint=97 reset=151 byte_equal=1 result=PASS
+2/3 Test #2: External.streams .................   Passed    0.12 sec
+3: boundary=181 amount=567 events=2 paused_debt=40 delivery=120 stopped_debt=1 result=PASS
+3/3 Test #3: External.host ....................   Passed    0.09 sec
+100% tests passed, 0 tests failed out of 3
+Total Test time (real) =   0.43 sec
+
+[Relocated Debug]
+1: before_input=37 due=90
+1: boundary=250 events=4 calls=4 undeclared_calls=250 result=PASS
+1/3 Test #1: External.windows .................   Passed    0.09 sec
+2: boundary=513 commits=5 events=1026 checkpoint=97 reset=151 byte_equal=1 result=PASS
+2/3 Test #2: External.streams .................   Passed    0.10 sec
+3: boundary=181 amount=567 events=2 paused_debt=40 delivery=120 stopped_debt=1 result=PASS
+3/3 Test #3: External.host ....................   Passed    0.09 sec
+100% tests passed, 0 tests failed out of 3
+Total Test time (real) =   0.34 sec

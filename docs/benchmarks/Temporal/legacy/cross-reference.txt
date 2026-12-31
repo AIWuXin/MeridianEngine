@@ -1,0 +1,13 @@
+ss_replay version=1 seed=464384013 rows=100000 cities=1 days=1 until=260 reference_lanes=1 lanes=4 camera=1 grain=8 flags=37 town_lanes=0 exhaustive=1 input=bridge_cycle_v1
+checkpoint=0 crc=2099119206 byte_equal=7388371
+checkpoint=100 crc=916671265 byte_equal=9968851
+ byte_equal=9968851 corrupt_rejected=1
+resume=100 byte_equal=9968851
+checkpoint=101 crc=3715492383 byte_equal=9979447
+checkpoint=110 crc=3083792080 byte_equal=10085287
+background_equal=10085287 tick=110
+checkpoint=260 crc=4006340384 byte_equal=10328107
+runtime_steps=260 runtime_boundary=260 archive_schema=259 reattached=1 primary=4 independent=0 joins=0 fallback_steps=0 system_10=260 system_20=260 system_30=260 system_40=260 system_50=260
+process working_set_bytes=60452864 peak_working_set_bytes=73728000 private_bytes=60686336
+steps=260 batches=13 pauses=3 publications=131 snapshots=6 compared_bytes=57835350 reads=1 departures=40000 admissions=2041910 arrivals=23668 settlements=103668 moves=0 completions=658 differences=0 result=PASS
+cross_reference=windows rows=100000 tick=260 sha256=64AE28923CB49F39B9329F4DB2054D0D9291E4CDFDF28E5E0111A1F2743BBA08 v030_equal=1 result=PASS
